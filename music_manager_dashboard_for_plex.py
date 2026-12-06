@@ -2472,9 +2472,12 @@ def history_refresh(days=None):
         if r.get("rk"):
             bytk.setdefault(_tkey(r["track"]), []).append((datetime.fromisoformat(r["ts"]), r["rk"]))
 
-    def _linked_dup(rk, title, dt):
+    def _linked_dup(rk, title, dt, dur=0):
+        # Plex traegt die verknuepfte Veroeffentlichung je nach Abspielweg (Player, Plexamp, Vinyl) mit unterschiedlichem Zeitstempel ein
+        # (z. B. Wiedergabebeginn statt Ende). Derselbe Titel auf einer anderen Veroeffentlichung innerhalb einer Titellaenge gilt daher als Doppel.
+        win = min(600, max(120, (dur or 0) / 1000 + 60))
         for d2, rk2 in bytk.get(_tkey(title), ()):
-            if rk2 != rk and abs((dt - d2).total_seconds()) <= 10:
+            if rk2 != rk and abs((dt - d2).total_seconds()) <= win:
                 return True
         return False
     with LIBX["lock"]:
@@ -2505,7 +2508,7 @@ def history_refresh(days=None):
             dtr = datetime.fromisoformat(r["ts"])
             if matched is None and any(abs((dtr - o2).total_seconds()) <= 60 for o2 in byrk.get(rk, [])):
                 continue          # derselbe Titel zaehlt innerhalb von 60 s nur einmal
-            if matched is None and _linked_dup(rk, r["track"], dtr):
+            if matched is None and _linked_dup(rk, r["track"], dtr, r.get("dur")):
                 continue          # Doppeleintrag der verknuepften Veroeffentlichung
             byrk.setdefault(rk, []).append(dtr)
             bytk.setdefault(_tkey(r["track"]), []).append((dtr, rk))
@@ -2540,7 +2543,7 @@ def history_refresh(days=None):
                 dt = datetime.fromtimestamp(int(lv))
                 if any(abs((dt - o2).total_seconds()) <= 180 for o2 in near.get(rk, [])) or _was_deleted(rk, dt):
                     continue
-                if _linked_dup(rk, g.get("title") or "", dt):
+                if _linked_dup(rk, g.get("title") or "", dt, g.get("duration")):
                     continue
                 i = rki.get(rk)
                 lt = ix["lib"][i] if i is not None else {}
