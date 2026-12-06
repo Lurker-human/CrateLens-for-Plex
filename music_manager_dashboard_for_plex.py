@@ -235,6 +235,9 @@ TEMPLATE = r'''<!DOCTYPE html>
   .res{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px}
   .res div{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  table.altab th:nth-child(n+3),table.altab td:nth-child(n+3){width:1%;white-space:nowrap;text-align:right}
+  table.altab td.act{white-space:nowrap}
+  table.altab th:first-child,table.altab td:first-child{width:1%;white-space:nowrap;padding-right:18px}
   #exchips .exh{margin-top:10px;padding:3px 8px;border-radius:6px;background:rgba(128,128,128,.18);font-size:12px;font-weight:600;color:var(--ink)}
   #exchips .chips{margin:6px 0 4px 2px}
   #exchips .chip{background:var(--card);border:1px solid var(--line)}
@@ -1146,8 +1149,8 @@ function showAlbum(all){
   const mmss = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
   const multi = new Set(tr.map(t => t.disc || 1)).size > 1;
   let h = `<div class="plbar"><button id="aback">← Back</button>${cov('album', t0.alb, 300)}<h2 style="margin:0;flex:1;font-size:16px">${esc(t0.album)} <small class="hint">${kind} · ${t0.year || '–'} · ${tr.length} tracks · ${plays} Plays${dur ? ' · ' + fmtTime(dur) : ''}</small><br><a href="#" class="lnk" id="aart" style="font-weight:400">${esc(t0.aartist ?? t0.artist)}</a><br><span style="font-weight:400">${stars('a', t0.alb, t0.ra)}</span></h2><button id="aplay">▶ Play album</button><button id="avinyl" title="Counts every track once as played in Plex (time: now) without playing any audio">💿 Scrobble vinyl</button><button data-menu="1" id="aadd">+</button></div>`;
-  h += `<table><thead><tr><th>#</th><th>Tracks</th><th>Duration</th><th>Plays</th><th>Rating</th><th>Recently played</th><th></th></tr></thead><tbody>${tr.map((t, i) =>
-    `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${t.plays}</td><td>${stars('t', t.rk, t.r)}</td><td>${dstr(t.last)}</td><td class="act"><button class="play" data-p="${i}">▶</button> ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
+  h += `<table class="altab"><thead><tr><th>#</th><th>Tracks</th><th>Duration</th><th>Rating</th><th>Plays</th><th>Recently played</th><th></th></tr></thead><tbody>${tr.map((t, i) =>
+    `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${stars('t', t.rk, t.r)}</td><td>${t.plays}</td><td>${dstr(t.last)}</td><td class="act"><button class="play" data-p="${i}">▶</button> ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
   libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, 0);
   $('aback').onclick = navBack;
   $('aart').onclick = ev => { ev.preventDefault(); showArtist({name: t0.aartist ?? t0.artist}); };
