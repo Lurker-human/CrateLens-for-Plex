@@ -3033,20 +3033,22 @@ def _feat_form(t):
             feat = m.group(1)
             break
     if feat is None:
-        return ("J", frozenset(art)) if len(art) >= 2 else None
+        return ("J", frozenset(art), (frozenset(art), frozenset())) if len(art) >= 2 else None
     names = _parts(feat)
-    return ("F", frozenset(art | names)) if names and len(art | names) >= 2 else None
+    return ("F", frozenset(art | names), (frozenset(art), frozenset(names))) if names and len(art | names) >= 2 else None
 
 
 def _merge_feat_forms(lib_, clusters, compat, info=None):
-    """Zusatzregel: 'Artist A & Artist B - Titel' gilt als Dublette von 'Artist A - Titel (feat. Artist B)' bzw. 'Artist B - Titel (feat. Artist A)'.
+    """Zusatzregel: Titel mit gleichem Namen und derselben Menge Beteiligter (Haupt-Artists plus feat.-Artists) gelten als Dublette, wenn die Aufteilung
+    verschieden geschrieben ist: 'A & B - Titel', 'A - Titel (feat. B)', 'B - Titel (feat. A)' oder bei drei Beteiligten 'A - Titel (feat. B & C)',
+    'A & B - Titel (feat. C)', 'A & C - Titel (feat. B)'.
     Abweichend von der Grundregel (Plays an den zuerst hinzugefuegten Titel) geht hier alles an den NEUEREN Eintrag.
     Nur die Zusammenfassung der Anzeige aendert sich, gespeichert wird nichts."""
     cand = {}
     for k, cl in enumerate(clusters):
         f = _feat_form(lib_[cl[0]])
         if f:
-            cand.setdefault((_tkey(lib_[cl[0]]["title"]), f[1]), []).append((k, f[0]))
+            cand.setdefault((_tkey(lib_[cl[0]]["title"]), f[1]), []).append((k, f[2]))
     par = list(range(len(clusters)))
 
     def find(x):
@@ -3054,11 +3056,11 @@ def _merge_feat_forms(lib_, clusters, compat, info=None):
             par[x] = par[par[x]]; x = par[x]
         return x
     for grp in cand.values():
-        if len({f for _, f in grp}) < 2:        # beide Schreibweisen muessen vorkommen
+        if len({f for _, f in grp}) < 2:        # mindestens zwei verschiedene Schreibweisen muessen vorkommen
             continue
         for a in grp:
             for b in grp:
-                if a[1] == "J" and b[1] == "F" and any(compat(i, j) for i in clusters[a[0]] for j in clusters[b[0]]):
+                if a[1] != b[1] and any(compat(i, j) for i in clusters[a[0]] for j in clusters[b[0]]):
                     par[find(a[0])] = find(b[0])
     comp = {}
     for k in range(len(clusters)):
