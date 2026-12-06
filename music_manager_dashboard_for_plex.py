@@ -2561,6 +2561,7 @@ def history_refresh(days=None):
                     if r["ts"] > ix["LST"][i]:
                         ix["LST"][i] = r["ts"]; ix["LSN"][i] = _digits(r["ts"])
                 near.setdefault(rk, []).append(dt)
+                bytk.setdefault(_tkey(r["track"]), []).append((dt, rk))      # sonst wuerde die verknuepfte Version desselben Durchlaufs als zweiter Play zaehlen
                 new.append({"row": r, "alb": lt.get("alb"), "art": lt.get("art"), "matched": matched is not None})
         except Exception:
             pass
@@ -3219,6 +3220,16 @@ def _view_count(b, t, rk):
 def counted_elsewhere(b, t, rk, since):
     """True, wenn waehrend der laufenden Wiedergabe schon jemand anderes (z. B. Plexamp) diesen Titel in Plex gezaehlt hat.
     Pruefung 1: Zaehlstand seit Wiedergabebeginn gestiegen. Pruefung 2: Verlaufseintrag, der nach Wiedergabebeginn entstanden ist."""
+    if since:      # schon bekannte Zeilen (Verlauf/Live) mit demselben Titel - auch einer verknuepften Version - seit Wiedergabebeginn?
+        try:
+            ix = ensure_index()
+            lt = next((x for x in ix["lib"] if x["rk"] == rk), None)
+            if lt:
+                tk = _tkey(lt["title"]); lim = (datetime.now() - timedelta(seconds=float(since) + 5)).isoformat()
+                if any(r.get("rk") and r["ts"] >= lim and _tkey(r["track"]) == tk for r in list(STATE["rows"][-300:]) + LIVE):
+                    return True
+        except Exception:
+            pass
     base = PSTART.get(rk)
     if base is not None:
         vc = _view_count(b, t, rk)
