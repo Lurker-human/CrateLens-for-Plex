@@ -58,7 +58,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - Load a plex_history.json file for offline analysis.
 
 ## Library
-- Three views (Tracks / Albums / Artists) with instant search, genre, year, rating and single/EP/album filters, and a separate, remembered sort order for each view (⇅ reverses it). The checkbox “Apply ‘statistics filter’” next to it hides in the library whatever you hid in the statistics.
+- Three views (Tracks / Albums / Artists) with instant, case-insensitive search (Artists: artist or album artist tag; Tracks: artist, album artist or title tag; Albums: artist, album artist or album tag; several words must all match, in any order), genre, year, rating and single/EP/album filters, and a separate, remembered sort order for each view (⇅ reverses it). The checkbox “Apply ‘statistics filter’” next to it hides in the library whatever you hid in the statistics.
 - Endless scrolling over very large libraries (the query runs in the program, the page receives only visible rows).
 - Artist pages: latest release, most played albums and tracks, all releases grouped into albums, EPs and singles, Wikipedia links.
 - Album pages: tracks with play counts, ratings, "sonically similar albums" (from Plex's sound analysis), play album, scrobble the whole album as vinyl.

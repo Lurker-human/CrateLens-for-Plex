@@ -2839,7 +2839,9 @@ def ensure_index():
         anames, aidx, bmeta, bidx, by_a, by_b, sing = [], {}, [], {}, [], [], []
         for i, t in enumerate(lib):
             artist, album, rk = t["artist"], t["album"], t["rk"]
-            S[i] = f"{t['title']} {artist} {album} {t.get('tartist') or ''}".lower()
+            # Suchtexte je Ansicht: Artist = Interpret- oder Album-Interpret-Tag; Titel = zusaetzlich Titel; Album = zusaetzlich Album
+            sa = f"{artist} {t.get('tartist') or ''}".lower()
+            S[i] = (sa, f"{sa} {t['title']}".lower(), f"{sa} {album}".lower())
             PLY[i] = plays.get(rk, 0)
             l = last.get(rk, "")
             LST[i] = l
@@ -2902,13 +2904,16 @@ def _filtered(ix, body):
     q, g = (body.get("q") or "").strip().lower(), body.get("genre") or ""
     yf, yt = body.get("yf") or None, body.get("yt") or None
     minr = int(body.get("minr") or 0) if body.get("view") in ("trk", "alb") else 0       # Mindestbewertung in Plex-Skala 0-10 (2 = 1 Stern)
-    key = json.dumps([q, g, yf, yt, hide, minr, body.get("view") if minr else None, RAT.get("ts") if minr else None], sort_keys=True)
+    view = body.get("view") if body.get("view") in ("art", "alb", "trk") else "trk"
+    key = json.dumps([q, g, yf, yt, hide, minr, view if (minr or q) else None, RAT.get("ts") if minr else None], sort_keys=True)
     if ix.get("fcache") and ix["fcache"][0] == key:
         return ix["fcache"][1], ix["fcache"][2]
     base = _hidden(ix, hide)
     idx, lib, S = base, ix["lib"], ix["S"]
     if q:
-        idx = [i for i in idx if q in S[i]]
+        vi = {"art": 0, "trk": 1, "alb": 2}[view]
+        words = q.split()                       # jedes Wort muss im Suchtext der Ansicht vorkommen (Gross-/Kleinschreibung egal)
+        idx = [i for i in idx if all(w in S[i][vi] for w in words)]
     if g:
         idx = [i for i in idx if g in (lib[i].get("genres") or [])]
     if yf or yt:
