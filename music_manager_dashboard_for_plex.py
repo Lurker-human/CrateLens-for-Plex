@@ -263,6 +263,8 @@ TEMPLATE = r'''<!DOCTYPE html>
   #qpanel .qr .qt{flex:1;min-width:0;display:flex;gap:8px;align-items:baseline;white-space:nowrap}
   #qpanel .qr .qt .qn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   #qpanel .qr .qt .qa{flex:0 1 auto;max-width:45%;min-width:6em;overflow:hidden;text-overflow:ellipsis}
+  #qpanel .qr .stars{font-size:13px;flex:0 0 auto}
+  #p-stars .stars{font-size:14px}
   #qpanel .qr button{padding:0 6px;border:0;background:none;cursor:pointer;color:var(--mute)}
   #qpanel .qr button:hover{color:var(--acc)}
   #qpanel .qr.dragover{box-shadow:0 -2px 0 var(--acc)}
@@ -485,7 +487,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </div>
 <div id="player" hidden>
   <div id="p-cov"></div>
-  <div class="pinfo"><b id="p-title"></b><br><span id="p-artist" class="hint"></span></div>
+  <div class="pinfo"><b id="p-title"></b><br><span id="p-artist" class="hint"></span> <span id="p-stars"></span></div>
   <button id="p-prev" title="Back">⏮</button><audio id="aud" controls></audio><button id="p-next" title="Next">⏭</button><button id="p-mode" title=""></button><button id="p-queue" title="Show and edit the queue">☰ <span id="p-qn">0</span></button><button id="p-close" title="Close player">✕</button>
 </div>
 <div id="qpanel" hidden></div>
@@ -677,7 +679,7 @@ function list(id, items, limit, kind){
     goLib(() => kind === 'artist' ? showArtistByName(e.name) : showAlbumBy(e.name, e.sub), a.closest('li').querySelector('img.cov')); });
   el.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => trackHistory(SHOWN[id][+b.dataset.th]));
   if(kind) el.querySelectorAll('.hide').forEach(b => b.onclick = () => hideItem(kind, SHOWN[id][+b.dataset.i]));
-  if(kind==='track') el.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(SHOWN[id].map(x => ({rk:x.rk, title:x.name, artist:x.sub, dur:x.n ? x.ms/x.n : 0})), +a.dataset.pl); });
+  if(kind==='track') el.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(SHOWN[id].map(x => ({rk:x.rk, title:x.name, artist:x.sub, dur:x.n ? x.ms/x.n : 0, r: undefined})), +a.dataset.pl); });
 }
 
 function render(){
@@ -814,7 +816,7 @@ function renderDetail(){
       <td class="act">${it.rk ? HBT('data-th', i) : ''} ${scBtn(it.rk, it.title, it.duration)}${ro?'':`<button data-a="up" data-i="${i}" ${i===0?'disabled':''}>↑</button> <button data-a="down" data-i="${i}" ${i===PL.items.length-1?'disabled':''}>↓</button> <button class="danger" data-a="rm" data-i="${i}">✕</button>`}</td></tr>`).join('')
       || '<tr><td colspan="7" class="empty">Empty</td></tr>'}</tbody></table>
     ${ro?'':'<div class="hint" style="margin-top:8px">Tip: rows can be reordered by drag &amp; drop.</div><h2 style="margin-top:16px">Add tracks</h2><div id="d-search"></div>'}`;
-  d.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(PL.items.map(it => ({rk:it.rk, title:it.title, artist:it.artist, dur:it.duration, alb:it.alb})), +a.dataset.pl); });
+  d.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(PL.items.map(it => ({rk:it.rk, title:it.title, artist:it.artist, dur:it.duration, alb:it.alb, r:it.r})), +a.dataset.pl); });
   d.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const it = PL.items[+b.dataset.th]; trackHistory({rk: it.rk, name: it.title, sub: it.artist}); });
   const applyQ = () => {      /* Suche in der Playlist: Zeilen nur ausblenden, damit die Positionen (und Verschieben) unveraendert bleiben */
     const q = ($('d-q').value || '').trim().toLowerCase(); PL.q = $('d-q').value; let n = 0;
@@ -853,7 +855,7 @@ function renderDetail(){
   });
   $('d-ren').onclick = async () => { const t = prompt('New name:', p.title); if(!t || !t.trim() || t === p.title) return;
     try { await call('POST', `/api/playlists/${p.id}/rename`, {title:t.trim()}); await loadPlaylists(true); } catch(e){ alert('Error: ' + e.message); } };
-  $('d-play').onclick = () => playQueue(PL.items.map(it => ({rk: it.rk, title: it.title, artist: it.artist, dur: it.duration, alb: it.alb})), 0);
+  $('d-play').onclick = () => playQueue(PL.items.map(it => ({rk: it.rk, title: it.title, artist: it.artist, dur: it.duration, alb: it.alb, r: it.r})), 0);
   d.querySelectorAll('td.act button:not(.hist)').forEach(b => b.onclick = async () => {
     const i = +b.dataset.i, it = PL.items[i], a = b.dataset.a;
     try {
@@ -1093,7 +1095,7 @@ const cmpStr = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'en', {s
 const cmpTrack = (a, b) => (a.year || 0) - (b.year || 0) || cmpStr(a.album, b.album) || (a.disc || 1) - (b.disc || 1) || (a.ix || 0) - (b.ix || 0) || cmpStr(a.title, b.title);
 const dstr = s => s ? String(s).slice(0, 10) : '–';
 const astr = e => e ? new Date(e * 1000).toISOString().slice(0, 10) : '–';
-const toItems = tracks => tracks.map(x => ({rk: x.rk, title: x.title, artist: x.artist, dur: x.dur, alb: x.alb}));
+const toItems = tracks => tracks.map(x => ({rk: x.rk, title: x.title, artist: x.artist, dur: x.dur, alb: x.alb, r: x.r}));
 let LSHOWN = [];
 const relKind = sub => { const s = (sub || '').trim().toLowerCase(); return s === 'single' ? 'Single' : s === 'ep' ? 'EP' : 'Album'; };   // Albumtyp aus Plex; alles andere gilt als Album
 
@@ -1409,6 +1411,13 @@ function playQueue(items, idx){
 }
 /* Warteschlange: laeuft bereits ein Titel, wird ein weiterer an erster Stelle (direkt nach dem laufenden) eingereiht statt sofort gespielt */
 const isPlaying = () => PLAY.i >= 0 && !!PLAY.q[PLAY.i] && !$('player').hidden && !aud.ended;
+/* Bewertungen fuer Eintraege ohne bekannten Wert (z. B. aus der Statistik) nachladen und im Player/in der Warteschlange anzeigen */
+async function ensureRat(items){
+  const need = items.filter(x => x && x.rk && x.r === undefined); if(!need.length) return;
+  try { const r = (await call('POST', '/api/track/ratings', {rks: [...new Set(need.map(x => x.rk))]})).r; need.forEach(x => { x.r = r[x.rk] ?? null; });
+    paintPlayerStars(); if(!$('qpanel').hidden) renderQueue(); } catch(e){}
+}
+function paintPlayerStars(){ const t = PLAY.q[PLAY.i]; $('p-stars').innerHTML = t && t.rk ? stars('t', t.rk, t.r === undefined ? null : t.r) : ''; }
 let CLICKQ = true;     // Klick auf einen Titel waehrend der Wiedergabe: true = als Naechstes einreihen, false = sofort abspielen
 const clickQReflect = () => { const b = $('p-mode'); b.textContent = CLICKQ ? '⤵ Queue' : '▶ Now'; b.title = CLICKQ ? 'Clicking a track queues it as next if something is already playing (click to switch to “play immediately”)' : 'Clicking a track plays it immediately, even if something is already playing (click to switch to “queue”)'; };
 $('p-mode').onclick = () => { CLICKQ = !CLICKQ; clickQReflect(); try { if(SESSION) call('POST', '/api/prefs', {clickq: CLICKQ}).catch(() => {}); else localStorage.setItem('clickq', CLICKQ ? '1' : '0'); } catch(e){} };
@@ -1421,12 +1430,12 @@ function clickTrack(items, idx, single){
   playQueue(single ? [it] : items, single ? 0 : idx);
 }
 function enqueue(item){ PLAY.q.splice(PLAY.i + 1, 0, item); updQ(); note(`Up next: ${item.title}`, 2500); }
-function updQ(){ $('p-qn').textContent = Math.max(0, PLAY.q.length - PLAY.i - 1); if(!$('qpanel').hidden) renderQueue(); }
+function updQ(){ $('p-qn').textContent = Math.max(0, PLAY.q.length - PLAY.i - 1); paintPlayerStars(); ensureRat(PLAY.q.slice(Math.max(0, PLAY.i))); if(!$('qpanel').hidden) renderQueue(); }
 function renderQueue(){
   const box = $('qpanel'), cur = PLAY.q[PLAY.i], up = PLAY.q.slice(PLAY.i + 1);
   box.innerHTML = `<div class="qh"><span>Queue (${up.length})</span><span><button id="q-clear" ${up.length ? '' : 'disabled'} style="border:0;background:none;cursor:pointer;color:var(--mute)">Leeren</button> <button id="q-x" style="border:0;background:none;cursor:pointer;color:var(--mute)">✕</button></span></div>` +
-    (cur ? `<div class="qr cur"><span>▶</span><span class="qt" title="${esc(cur.title)} – ${esc(cur.artist)}"><b class="qn">${esc(cur.title)}</b><small class="hint qa">${esc(cur.artist)}</small></span></div>` : '') +
-    (up.length ? up.map((x, j) => `<div class="qr" draggable="true" data-j="${j}"><button data-go="${j}" title="Jetzt abspielen">▶</button><span class="qt" title="${esc(x.title)} – ${esc(x.artist)}"><span class="qn">${esc(x.title)}</span><small class="hint qa">${esc(x.artist)}</small></span><button data-up="${j}" title="Nach oben">↑</button><button data-dn="${j}" title="Nach unten">↓</button><button data-rm="${j}" title="Entfernen">✕</button></div>`).join('') : '<div class="empty" style="padding:10px">No more tracks</div>');
+    (cur ? `<div class="qr cur"><span>▶</span><span class="qt" title="${esc(cur.title)} – ${esc(cur.artist)}"><b class="qn">${esc(cur.title)}</b><small class="hint qa">${esc(cur.artist)}</small></span>${stars('t', cur.rk, cur.r === undefined ? null : cur.r)}</div>` : '') +
+    (up.length ? up.map((x, j) => `<div class="qr" draggable="true" data-j="${j}"><button data-go="${j}" title="Jetzt abspielen">▶</button><span class="qt" title="${esc(x.title)} – ${esc(x.artist)}"><span class="qn">${esc(x.title)}</span><small class="hint qa">${esc(x.artist)}</small></span>${stars('t', x.rk, x.r === undefined ? null : x.r)}<button data-up="${j}" title="Nach oben">↑</button><button data-dn="${j}" title="Nach unten">↓</button><button data-rm="${j}" title="Entfernen">✕</button></div>`).join('') : '<div class="empty" style="padding:10px">No more tracks</div>');
   const base = PLAY.i + 1, mv = (a, b) => { if(b < 0 || b >= up.length) return; const [x] = PLAY.q.splice(base + a, 1); PLAY.q.splice(base + b, 0, x); updQ(); };
   $('q-x').onclick = () => { box.hidden = true; };
   $('q-clear').onclick = () => { PLAY.q.length = PLAY.i + 1; updQ(); };
@@ -3854,6 +3863,8 @@ def handle(method, path, query, body):
         return {"tracks": search_tracks(query.get("q", [""])[0])}
     if method == "GET" and len(p) == 3 and p[:2] == ["api", "playlists"]:
         return {"items": pl_items(p[2])}
+    if method == "POST" and p == ["api", "track", "ratings"]:
+        return {"r": {str(int(rk)): RAT["t"].get(int(rk)) for rk in (body.get("rks") or [])[:500]}}
     if method == "POST" and p == ["api", "track", "albums"]:
         ix = ensure_index()
         with LIBX["lock"]:
