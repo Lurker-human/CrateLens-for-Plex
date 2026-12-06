@@ -9,10 +9,26 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 
 *Click the picture to watch the demo video on YouTube.*
 
-## Install and start
-- **Python:** install Python 3.9+ (with tkinter, included in the Windows installer), then run `python music_manager_dashboard_for_plex.py` (or double-click it).
-- **Windows .exe:** put the files from `build_windows/` next to `music_manager_dashboard_for_plex.py` and run the `.bat`; the exe appears in `dist/`.
-- Click "Sign in with Plex (recommended)" or enter server address (default `http://localhost:32400`) and token. All data is stored in the `Music_Manager_Data` folder shown in the window.
+## Installation
+
+### Option 1: ready-made Windows exe (easiest)
+1. Open the **[Releases](../../releases)** page of this repository and download `Music_Manager_and_Dashboard_for_Plex.exe` from the latest release.
+2. Copy it to any folder and start it with a double-click. No installation and no Python needed.
+3. Windows may show a "Windows protected your PC" (SmartScreen) warning because the file is not code-signed. Click **More info → Run anyway** if you trust the download. If you prefer, use option 2 or 3 and run or build it yourself from the readable source code.
+
+### Option 2: run the Python file
+1. Install Python 3.9 or newer (on Windows use the installer from python.org; tkinter is included).
+2. Download `music_manager_dashboard_for_plex.py` from this repository.
+3. Start it with a double-click or `python music_manager_dashboard_for_plex.py`. No extra packages are needed.
+
+### Option 3: build the exe yourself
+Put the files from `build_windows/` (the `.bat` and the `.ico`) next to `music_manager_dashboard_for_plex.py` and run the `.bat`. After 1-2 minutes the exe is in the `dist` folder.
+
+### First start
+- Click **Sign in with Plex (recommended)** and confirm in your browser, or enter the server address (default `http://localhost:32400`) and your Plex token manually.
+- The first start reads your complete play history and library once; this can take a while with large libraries. Afterwards only new plays are loaded.
+- All data is stored in the `Music_Manager_Data` folder next to the program (the path is shown in the window). Delete that folder to reset everything.
+- The program only talks to your Plex server and never deletes or changes your music files.
 
 ## External services
 Only your Plex server is contacted. Optionally, the artist-image picker queries Deezer's public search (no account or key needed).
