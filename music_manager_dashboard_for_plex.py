@@ -302,6 +302,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   #aliasdlg .box,#histdlg .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(520px,92vw);max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
   #aliasdlg .hrow,#histdlg .hrow{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
   #aliasdlg .hrow span,#histdlg .hrow span{flex:1}
+  #vl-body tr.vl-dup td{background:rgba(255,214,0,.30)}
   .stars{display:inline-block;font-size:15px;line-height:1;cursor:pointer;white-space:nowrap;user-select:none;color:transparent;
          background:linear-gradient(90deg,#f5b301 var(--p,0%),var(--bar,#555) var(--p,0%));-webkit-background-clip:text;background-clip:text}
   table.reltab{table-layout:fixed;width:100%}
@@ -763,7 +764,7 @@ const PL = {list:[], cur:null, items:[], staged:[], creating:false, drag:null};
 async function loadPlaylists(keep){
   try { PL.list = (await call('GET','/api/playlists')).playlists; }
   catch(e){ $('pllist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-  renderPlList();
+  smartApply(); renderPlList();
   if(keep && PL.cur) openPlaylist(PL.cur.id);
 }
 function renderPlList(){
@@ -788,10 +789,17 @@ function renderPlList(){
       try { await call('POST', '/api/playlist-order', {order: PL.list.map(x => x.id)}); } catch(e){ note('Could not save the order: ' + e.message, 6000); } };
   });
 }
+/* Smart-Playlists: Plex meldet in der Liste veraltete Titelzahl/Dauer. Die echten Werte stehen erst nach dem Abruf der Titel fest und werden beim Oeffnen
+   gemerkt; beim Verlassen der Smart-Playlist (andere Playlist oder anderer Reiter) wird die Liste damit aktualisiert - ohne zusaetzliche Abfragen. */
+const SMARTSTAT = {};
+function smartStat(p){ if(p && p.smart && PL.items){ SMARTSTAT[p.id] = {count: PL.items.length, duration: PL.items.reduce((a, x) => a + (x.duration || 0), 0)}; } }
+function smartApply(){ PL.list.forEach(p => { const s = SMARTSTAT[p.id]; if(p.smart && s){ p.count = s.count; p.duration = s.duration; } }); }
+function smartLeave(){ if(PL.cur && PL.cur.smart){ smartStat(PL.cur); smartApply(); renderPlList(); } }
 async function openPlaylist(id){
+  if(PL.cur && PL.cur.id !== id) smartLeave();
   const prev = PL.cur && PL.cur.id; PL.cur = PL.list.find(p=>p.id===id); if(!PL.cur) return; if(prev !== id) PL.q = '';
   try { PL.items = (await call('GET','/api/playlists/'+id)).items; } catch(e){ return alert('Error: ' + e.message); }
-  if(PL.cur.smart){ PL.cur.count = PL.items.length; PL.cur.duration = PL.items.reduce((a, x) => a + (x.duration || 0), 0); }   // Plex-Angaben der Smart-Playlist sind oft veraltet
+  smartStat(PL.cur);
   renderPlList(); renderDetail();
 }
 function searchBox(host, onPick){
@@ -826,6 +834,7 @@ function renderDetail(){
     $('d-qn').textContent = q ? `${n} of ${PL.items.length} tracks` : '';
   };
   $('d-q').oninput = applyQ; applyQ();
+  $('d-play').onclick = () => playQueue(PL.items.map(it => ({rk: it.rk, title: it.title, artist: it.artist, dur: it.duration, alb: it.alb, r: it.r})), 0);
   if(ro) return;
   d.querySelectorAll('tbody tr[data-i]').forEach(tr => {
     tr.draggable = true;
@@ -856,7 +865,6 @@ function renderDetail(){
   });
   $('d-ren').onclick = async () => { const t = prompt('New name:', p.title); if(!t || !t.trim() || t === p.title) return;
     try { await call('POST', `/api/playlists/${p.id}/rename`, {title:t.trim()}); await loadPlaylists(true); } catch(e){ alert('Error: ' + e.message); } };
-  $('d-play').onclick = () => playQueue(PL.items.map(it => ({rk: it.rk, title: it.title, artist: it.artist, dur: it.duration, alb: it.alb, r: it.r})), 0);
   d.querySelectorAll('td.act button:not(.hist)').forEach(b => b.onclick = async () => {
     const i = +b.dataset.i, it = PL.items[i], a = b.dataset.a;
     try {
@@ -1558,7 +1566,16 @@ $('vl').addEventListener('click', ev => { if(ev.target.closest('a.lnk[data-artis
 $('vl').onclick = ev => { if(ev.target === $('vl')) $('vl').hidden = true; };
 $('vlbtn').onclick = () => { $('vl').hidden = false; loadVerlauf(true); };
 const vlRows = () => [...$('vl-body').querySelectorAll('tr[data-ts]')];
-function vlSel(){ const n = vlRows().filter(r => r.querySelector('.vl-c').checked).length; const b = $('vl-del');
+/* Gelb markieren: derselbe Titel zweimal direkt hintereinander mit hoechstens 120 s Abstand (nur Anzeige, es wird nichts geloescht) */
+function vlMark(){
+  const rows = vlRows(); rows.forEach(r => { r.classList.remove('vl-dup'); r.title = ''; });
+  for(let i = 1; i < rows.length; i++){ const a = rows[i - 1], b = rows[i];
+    const ka = a.dataset.cl != null ? 'c' + a.dataset.cl : 'r' + a.dataset.rk, kb = b.dataset.cl != null ? 'c' + b.dataset.cl : 'r' + b.dataset.rk;
+    if(ka !== kb) continue;
+    const gap = Math.abs(new Date(a.dataset.ts) - new Date(b.dataset.ts)) / 1000;
+    if(gap <= 120){ [a, b].forEach(r => { r.classList.add('vl-dup'); r.title = `Duplicate: same track twice in a row (${Math.round(gap)} s apart)`; }); } }
+}
+function vlSel(){ vlMark(); const n = vlRows().filter(r => r.querySelector('.vl-c').checked).length; const b = $('vl-del');
   b.disabled = !n || VL.del; b.textContent = VL.del ? `Deleting … ${VL.done}/${VL.tot}` : (n ? `${n} delete selected` : 'Delete selected'); $('vl-all').checked = !!n && n === vlRows().length; }
 let VLLAST = -1;
 function vlRenum(tr){      /* nach dem Loeschen: spaetere Plays desselben Titels ruecken eine Nummer nach vorn (ausser bei gleichem Zeitpunkt) */
@@ -1778,6 +1795,7 @@ $('hsearch').oninput = async () => {      /* Eingabe auf der Startseite: weiter 
 };
 const loadTrkMaps = tab => SESSION ? call('POST', '/api/track/merge', {}).then(r => { const n = JSON.stringify(r.map) + JSON.stringify(r.tart) + (r.missing || []).length; if(n !== JSON.stringify(TRKMAP) + JSON.stringify(TRKART) + MISSING.size){ TRKMAP = r.map; TRKART = r.tart || {}; MISSING = new Set(r.missing || []); $('missnote').textContent = MISSING.size ? (MISSING.size === 1 ? '1 track with plays is' : `${fmt(MISSING.size)} tracks with plays are`) + ' no longer in the library.' : ''; STATS_DIRTY = true; if(tab === 'ana') { STATS_DIRTY = false; render(); } } }).catch(() => {}) : null;
 function showTab(t){
+  if(t !== 'pl' && !$('pl').hidden) smartLeave();      /* Smart-Playlist wird verlassen: Titelzahl in der Liste aktualisieren */
   $('app').hidden = t !== 'ana' || !DATA.length; $('pl').hidden = t !== 'pl'; $('lib').hidden = t !== 'lib'; $('home').hidden = t !== 'home'; 
   ['home','ana','lib','pl'].forEach(x => $('tab-'+x).classList.toggle('on', t===x));
   if(t==='home') renderHome();
@@ -2188,32 +2206,11 @@ def _pl_cover(b, t, p):
 PL_DIAG = []
 
 
-SMART_CNT = {}     # Playlist-ID -> (Zeitpunkt, Titelanzahl, Dauer): Plex liefert bei Smart-Playlists veraltete leafCount-/duration-Werte
-
-
-def _smart_stats(b, t, pid, force=False):
-    """Echte Titelanzahl und Dauer einer Smart-Playlist (Plex wertet sie erst beim Abruf der Titel neu aus)."""
-    c = SMART_CNT.get(pid)
-    if c and not force and time.time() - c[0] < 90:
-        return c[1], c[2]
-    try:
-        its = paged(b, t, f"/playlists/{int(pid)}/items", lambda m: None, "")
-        SMART_CNT[pid] = (time.time(), len(its), sum(int(i.get("duration") or 0) for i in its))
-        return SMART_CNT[pid][1], SMART_CNT[pid][2]
-    except Exception:
-        return (c[1], c[2]) if c else (None, None)
-
-
 def pl_list():
     b, t = conn()
     mc = api(b, t, "/playlists", playlistType="audio")
     out = [{"id": str(p["ratingKey"]), "title": p.get("title", ""), "smart": bool(int(p.get("smart") or 0)),
             "count": p.get("leafCount", 0), "duration": p.get("duration", 0)} for p in mc.get("Metadata", [])]
-    for o in out:
-        if o["smart"]:
-            n, d = _smart_stats(b, t, o["id"])
-            if n is not None:
-                o["count"], o["duration"] = n, d
     th = {}
     for p in mc.get("Metadata", []):
         c = _pl_cover(b, t, p)
