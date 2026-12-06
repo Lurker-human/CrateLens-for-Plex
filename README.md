@@ -57,7 +57,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - **No double counting with Plexamp:** before the player counts a play, it checks in Plex whether the track was already counted during this playback (higher Plex play count, or a new history entry) – for example because Plexamp was opened in parallel. If so, nothing is counted a second time.
 - Star ratings of the current track (player bar) and of every track in the queue can be changed right there (click on the left/right half of a star).
 - In the play history (statistics), plays of the same track twice in a row within 120 seconds are highlighted in yellow (display only, nothing is deleted).
-- Smart playlists: the track count and duration shown in the list are updated from the real contents when you leave the smart playlist (Plex's own values for smart playlists are often outdated).
+- Smart playlists: the track count and duration shown in the list are updated from the real contents when you leave the smart playlist and remembered permanently (Plex's own values for smart playlists are often outdated).
 - Scrobble a track or a whole album without playing audio (e.g. for vinyl).
 - In every track row (statistics, library, album, artist page, home, playlists) a click on the **track title** plays it, and the **clock icon** opens the play history of that track. If something is already playing, the click either **queues** the track as "up next" (default) or **plays it immediately**; switch with the button in the player bar ("Queue" / "Now", remembered). If nothing is playing, playback starts at that track and continues with the following rows.
 

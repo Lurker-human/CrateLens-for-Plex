@@ -764,7 +764,7 @@ const PL = {list:[], cur:null, items:[], staged:[], creating:false, drag:null};
 async function loadPlaylists(keep){
   try { PL.list = (await call('GET','/api/playlists')).playlists; }
   catch(e){ $('pllist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-  smartApply(); renderPlList();
+  await smartLoad(); smartApply(); renderPlList();
   if(keep && PL.cur) openPlaylist(PL.cur.id);
 }
 function renderPlList(){
@@ -794,7 +794,11 @@ function renderPlList(){
 const SMARTSTAT = {};
 function smartStat(p){ if(p && p.smart && PL.items){ SMARTSTAT[p.id] = {count: PL.items.length, duration: PL.items.reduce((a, x) => a + (x.duration || 0), 0)}; } }
 function smartApply(){ PL.list.forEach(p => { const s = SMARTSTAT[p.id]; if(p.smart && s){ p.count = s.count; p.duration = s.duration; } }); }
-function smartLeave(){ if(PL.cur && PL.cur.smart){ smartStat(PL.cur); smartApply(); renderPlList(); } }
+function smartLeave(){ if(PL.cur && PL.cur.smart){ smartStat(PL.cur); smartApply(); renderPlList();
+  if(SESSION){ const s = SMARTSTAT[PL.cur.id]; call('POST', '/api/prefs', {smartstat: {[PL.cur.id]: s}}).catch(() => {}); } } }      /* dauerhaft merken (ansicht.json) */
+let SMARTLOADED = false;
+async function smartLoad(){ if(SMARTLOADED || !SESSION) return; SMARTLOADED = true;
+  try { const pr = await call('GET', '/api/prefs'); Object.entries(pr.smartstat || {}).forEach(([k, v]) => { if(!(k in SMARTSTAT)) SMARTSTAT[k] = v; }); } catch(e){ SMARTLOADED = false; } }
 async function openPlaylist(id){
   if(PL.cur && PL.cur.id !== id) smartLeave();
   const prev = PL.cur && PL.cur.id; PL.cur = PL.list.find(p=>p.id===id); if(!PL.cur) return; if(prev !== id) PL.q = '';
@@ -3824,6 +3828,13 @@ def handle(method, path, query, body):
             d["homehide"] = bool(body.get("homehide"))
         if "clickq" in body:
             d["clickq"] = bool(body.get("clickq"))
+        ss = body.get("smartstat")
+        if isinstance(ss, dict):       # zuletzt bekannte Titelzahl/Dauer der Smart-Playlists (Plex meldet veraltete Werte)
+            cur = d.get("smartstat") if isinstance(d.get("smartstat"), dict) else {}
+            for k, v in list(ss.items())[:200]:
+                if str(k).isdigit() and isinstance(v, dict):
+                    cur[str(k)] = {"count": int(v.get("count") or 0), "duration": int(v.get("duration") or 0)}
+            d["smartstat"] = cur
         DATA.mkdir(exist_ok=True)
         PREFS.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
         return {"ok": True}
