@@ -1,0 +1,112 @@
+# Music Manager and Dashboard for Plex
+
+An unofficial, single-file tool (Python 3, no extra packages) for your own Plex Media Server: statistics dashboard, fast library browser, playlist/collection tools and a small player.
+
+> Not affiliated with, endorsed by or sponsored by Plex Inc. "Plex" and "Plexamp" are trademarks of Plex Inc. Provided as is (MIT License). Back up your Plex database before bulk operations such as "Transfer plays".
+
+## Install and start
+- **Python:** install Python 3.9+ (with tkinter, included in the Windows installer), then run `python music_manager_dashboard_for_plex.py` (or double-click it).
+- **Windows .exe:** put the files from `build_windows/` next to `music_manager_dashboard_for_plex.py` and run the `.bat`; the exe appears in `dist/`.
+- Click "Sign in with Plex (recommended)" or enter server address (default `http://localhost:32400`) and token. All data is stored in the `Music_Manager_Data` folder shown in the window.
+
+## External services
+Only your Plex server is contacted. Optionally, the artist-image picker queries Deezer's public search (no account or key needed).
+
+## Setup and privacy
+- Sign in with Plex in your browser (PIN flow) or enter server address and token manually; the server is found automatically.
+- Runs only on your computer (local web server on a random port, protected by a session key). Nothing is sent anywhere except to your Plex server (and, only if you use it, a Deezer image search for artist pictures).
+- Optional "stay signed in": the token is stored encrypted with your Windows account (DPAPI); on other systems it is stored as plain text in the data folder. All data lives in one folder, shown in the program window.
+- First start reads the complete play history and library once; afterwards only new plays and new tracks are loaded (incremental). "Reload everything" also detects deleted tracks.
+- Can be started as a .py file (double-click) or built into a Windows .exe with the included .bat file.
+
+## Home
+- Heavy Rotation: most played tracks and albums of the last weeks, with a click-through to the statistics.
+- Top artists with a release this year, rows for your Plex smart collections (new releases, favorite albums, anniversaries), your playlists, and a time-of-day row ("what you usually listen to now").
+- Global search box that continues in the library.
+- **Collection rows:** the rows “New releases”, “Favorite albums” and “Anniversaries” show the albums of your Plex collections whose name contains “new release”, “favorite album” or “anniversar” (case-insensitive). If a collection is missing, the row says so. To create one, click the plus in the library's album view and create a collection with exactly that name (for example “Favorite albums”). For changing entries, create a Smart Collection with exactly that name in the Plex Web App and set its sort order to “Random”.
+- A checkbox “Hide empty sections” above the rows hides every row that has no entries (for example missing collections); the choice is remembered.
+- The time-of-day row (“Your Morning / Midday / Afternoon / Evening / Night rotation”) shows your most played albums at the current time of day, from your whole history.
+
+## Statistics
+- Rankings for artists, tracks, albums, genres and release decades; key figures (plays, listening time, artists, tracks, albums, plays per day); plays-per-day or per-month timeline; weekday activity pattern.
+- Filters: period (presets or custom), release year or decade, genre (multiple), user, metric (number of plays or listening time), length of the rankings.
+- Handles duplicates sensibly: the same track under several releases is merged, identical timestamps count once.
+- Hide artists, albums, tracks or "all plays" from every analysis (kept across restarts).
+- Create a Plex playlist directly from the shown top tracks.
+- Export as CSV (artists, tracks, albums or individual plays) for Excel, R or SPSS.
+- Load a plex_history.json file for offline analysis.
+
+## Library
+- Three views (Tracks / Albums / Artists) with instant search, genre, year, rating and single/EP/album filters, and a separate, remembered sort order for each view (⇅ reverses it). The checkbox “Apply ‘statistics filter’” next to it hides in the library whatever you hid in the statistics.
+- Endless scrolling over very large libraries (the query runs in the program, the page receives only visible rows).
+- Artist pages: latest release, most played albums and tracks, all releases grouped into albums, EPs and singles, Wikipedia links.
+- Album pages: tracks with play counts, ratings, "sonically similar albums" (from Plex's sound analysis), play album, scrobble the whole album as vinyl.
+- Star ratings (half stars) read from and written to Plex.
+- Multi-select: add many tracks to a playlist, many albums or artists to a collection.
+- Change an artist picture: choose from Plex's own suggestions, Deezer search results, a pasted image URL, or use the latest cover as a fallback.
+- "Refresh images" re-reads current artist pictures and covers from Plex.
+
+## Playlists and collections
+- Create, rename, delete and reorder playlists (drag and drop), add/remove tracks, search within a playlist.
+- Add to existing or new playlists and album/artist collections from anywhere; recently used targets appear first.
+- Smart playlists are shown read-only.
+
+## Player
+- Plays your tracks in the browser through the local server (with transcoding), with queue, "up next", previous/next, seek and volume.
+- Reports "now playing" to Plex and counts a play exactly once (scrobble) so statistics and Plex stay in sync.
+- Scrobble a track or a whole album without playing audio (e.g. for vinyl).
+
+## History and maintenance tools
+- **History**: every individual play, newest first, with play number per track, filter, links to album and artist, and delete (also removes the entry from the Plex history).
+- **Check history**: pulls missed plays (for example from Plexamp or other clients) from the last 60 days; also runs automatically in the background.
+- **Transfer plays**: finds old/renamed tracks (for example "A & B – Title" vs. "A – Title (feat. B)"), and moves their plays to the new track, with multi-select and background processing.
+- **Assign tracks**: manually or automatically map the plays of a deleted or retagged track onto its new version without touching Plex.
+- Shows Plex's own play count next to the number of history entries, so differences are visible.
+
+## Rules in detail
+
+### How plays are counted
+- **Source:** every play comes from the Plex history (any client, e.g. Plexamp) plus plays counted by this tool. New plays are fetched incrementally; "Check history" looks back 60 days and also runs automatically in the background.
+- **Same moment counts once:** identical entries with the same timestamp are counted once. When Plex records a play on two linked releases of the same track at (almost) the same time, only one is kept.
+- **Plex play count vs. history entries:** Plex keeps its own play counter per track. It does not go down when you delete history entries, and older plays may exist only as a number. The History window shows both ("Plex play count" / "history entries") and marks plays known only to the manager as "local only". A difference is normal, it is not an error.
+
+### Tracks counted as the same ("double-assigned" tracks)
+Tracks are merged for rankings and play counts when they meet **all** of these conditions:
+1. same artist and same title (upper/lower case ignored),
+2. durations differ by at most 2 seconds,
+3. release years differ by at most 1 year (missing years do not block a merge).
+
+For a merged group:
+- All plays of every version are added up and shown under the version that was **added to your library first** (the "main" track). The Plex play count of the other versions is not changed.
+- The same timestamp is never counted twice, so a track that sits on an album and on a compilation does not get double plays.
+- Artist totals use the de-duplicated plays; album totals use the plays of that album's own tracks.
+- Nothing is written to Plex or to your files; only the display and the statistics are merged, and it takes effect automatically.
+
+### Scrobble buttons
+- **Track button (💿):** counts one track once as played in Plex, without playing audio. The play gets the current time.
+- **"Scrobble vinyl" on an album:** counts every track of the album once, one after another (about 1 second per track). Do not interrupt it; a second run cannot start while one is active.
+- **Protection:** the same track is not counted again within 60 seconds. Plays are also added immediately to statistics and library, and are replaced by Plex's own entry at the next history check.
+- Counted plays can be removed again in the History window (this also removes them from the Plex history).
+- The built-in player reports "now playing" to Plex but deliberately stays below Plex's own counting threshold; the play is then counted exactly once by this tool (scrobble), so it is never counted twice.
+
+### Transfer plays (feat. duplicates)
+For cases such as **"A & B – Title"** (new tag) versus **"A – Title (feat. B)"** (old entry), where the old entry has plays and the new one is the one now in your library:
+- The tool only offers pairs it recognises by its rule: same title, same participating artists in either form ("feat.", "ft.", "featuring", "with", "mit" in brackets or after the title), same duration and year tolerance as above.
+- For **each play of the older entry**, one new play is counted for the newer track in Plex (dated *now*, because Plex cannot backdate), and the **oldest history entry of the old track is deleted** in Plex. This cannot be undone and the original play dates are lost.
+- You can select several cases (or "Select all") and start them together; they run in the background one after another, about 1–2 seconds per play, and you can keep working. Progress is shown next to the button.
+- Each pair is verified again before it is processed; pairs the rule no longer recognises are skipped.
+- Back up your Plex database before large transfers.
+
+### Assign tracks
+- For tracks that no longer exist in the library but whose new version has the same name (for example after retagging): suggestions are shown; you can accept one or all.
+- Assigned plays are moved to the new track in statistics, albums and artists. The original stays stored and **"Undo" restores it**. Plex itself is not changed.
+
+### Hiding in the statistics
+- The ✕ in the artist list hides an artist **only from the artist ranking** (plays still count in tracks, albums, genres and key figures).
+- ✕ on an album, a track, or "hide all plays" removes those plays from **all** analyses and exports.
+- Library and playlists always show everything, unless you tick "Apply ‘statistics filter’" in the library.
+
+## Good to know
+- The interface is a local web page; the window only starts and stops it.
+- The tool is an independent hobby project and not affiliated with Plex Inc.; "Plex" and "Plexamp" are trademarks of Plex Inc.
+- Changes in Plex (ratings, scrobbles, playlists, collections, history deletions, artist images) are made through the regular Plex API; back up your Plex database before bulk operations such as "Transfer plays".

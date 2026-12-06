@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+Music_Manager_Data/
+build/
+dist/
+*.spec
