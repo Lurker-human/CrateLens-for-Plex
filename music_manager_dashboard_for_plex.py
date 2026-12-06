@@ -3055,11 +3055,13 @@ def _merge_feat_forms(lib_, clusters, compat, info=None):
         while par[x] != x:
             par[x] = par[par[x]]; x = par[x]
         return x
-    for grp in cand.values():
+    for (tk_, people), grp in cand.items():
         if len({f for _, f in grp}) < 2:        # mindestens zwei verschiedene Schreibweisen muessen vorkommen
             continue
         for a in grp:
             for b in grp:
+                if len(people) == 2 and a[1][1] and b[1][1]:      # Ausnahme bei nur zwei Beteiligten: 'A - Titel (feat. B)' und 'B - Titel (feat. A)' sind keine Dubletten
+                    continue
                 if a[1] != b[1] and any(compat(i, j) for i in clusters[a[0]] for j in clusters[b[0]]):
                     par[find(a[0])] = find(b[0])
     comp = {}
