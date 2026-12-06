@@ -1,4 +1,4 @@
-# Music Manager and Dashboard for Plex
+# Tracklens for Plex
 
 An unofficial, single-file tool (Python 3, no extra packages) for your own Plex Media Server: statistics dashboard, fast library browser, playlist/collection tools and a small player.
 
@@ -12,18 +12,18 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 ## Installation
 
 ### Option 1: ready-made Windows exe (easiest)
-1. Open the **[Releases](../../releases)** page of this repository and download `Music_Manager_and_Dashboard_for_Plex.exe` from the latest release.
+1. Open the **[Releases](../../releases)** page of this repository and download `Tracklens_for_Plex.exe` from the latest release.
 2. Copy it to any folder and start it with a double-click. No installation and no Python needed.
 3. Windows may show a "Windows protected your PC" (SmartScreen) warning because the file is not code-signed. Click **More info → Run anyway** if you trust the download. If you prefer, use option 2 or 3 and run or build it yourself from the readable source code.
 4. **Updating:** to update, just replace the old `.exe` in your program folder with the new one. All settings, your sign-in and the loaded data are kept, because they live in the `Music_Manager_Data` folder next to the exe.
 
 ### Option 2: run the Python file
 1. Install Python 3.9 or newer (on Windows use the installer from python.org; tkinter is included).
-2. Download `music_manager_dashboard_for_plex.py` from this repository.
-3. Start it with a double-click or `python music_manager_dashboard_for_plex.py`. No extra packages are needed.
+2. Download `tracklens_for_plex.py` from this repository.
+3. Start it with a double-click or `python tracklens_for_plex.py`. No extra packages are needed.
 
 ### Option 3: build the exe yourself
-Put the files from `build_windows/` (the `.bat` and the `.ico`) next to `music_manager_dashboard_for_plex.py` and run the `.bat`. After 1-2 minutes the exe is in the `dist` folder.
+Put the files from `build_windows/` (the `.bat` and the `.ico`) next to `tracklens_for_plex.py` and run the `.bat`. After 1-2 minutes the exe is in the `dist` folder.
 
 ### First start
 - Click **Sign in with Plex (recommended)** and confirm in your browser, or enter the server address (default `http://localhost:32400`) and your Plex token manually.
@@ -32,15 +32,16 @@ Put the files from `build_windows/` (the `.bat` and the `.ico`) next to `music_m
 - The program only talks to your Plex server and never deletes or changes your music files.
 
 ## External services
-Only your Plex server is contacted. Optionally, the artist-image picker queries Deezer's public search (no account or key needed).
+Only your Plex server is contacted. Optionally, the artist-image picker queries the public search of Deezer and TheAudioDB (the artist name is sent; no account or personal key needed, TheAudioDB's shared test key is used).
 
 ## Setup and privacy
 - Sign in with Plex in your browser (PIN flow) or enter server address and token manually; the server is found automatically.
-- Runs only on your computer (local web server on a random port, protected by a session key). Nothing is sent anywhere except to your Plex server (and, only if you use it, a Deezer image search for artist pictures).
+- Runs only on your computer (local web server on a random port, protected by a session key). Nothing is sent anywhere except to your Plex server (and, only when you open the artist-picture picker, the artist name is sent to Deezer's and TheAudioDB's public search for picture suggestions).
 - Optional "stay signed in": the token is stored encrypted with your Windows account (DPAPI); on other systems it is stored as plain text in the data folder. All data lives in one folder, shown in the program window.
 - First start reads the complete play history and library once; afterwards only new plays and new tracks are loaded (incremental). "Reload everything" also detects deleted tracks.
 - Can be started as a .py file (double-click) or built into a Windows .exe with the included .bat file.
 - **Updating the exe:** just replace the old `.exe` in your program folder with the new one. All settings, your sign-in and the loaded data stay in the `Music_Manager_Data` folder next to it and are kept.
+- **Renamed:** this tool was previously called "Music Manager and Dashboard for Plex". It is the same program under a new name. Replace the old exe with `Tracklens_for_Plex.exe`; the data folder keeps its name `Music_Manager_Data`, so all settings and your sign-in carry over.
 
 ## Home
 - Heavy Rotation: most played tracks and albums of the last weeks, with a click-through to the statistics.
@@ -66,7 +67,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - Album pages: tracks with play counts, ratings, "sonically similar albums" (from Plex's sound analysis), play album, scrobble the whole album as vinyl.
 - Star ratings (half stars) read from and written to Plex.
 - Multi-select: add many tracks to a playlist, many albums or artists to a collection.
-- Change an artist picture: choose from Plex's own suggestions, Deezer search results, a pasted image URL, or use the latest cover as a fallback.
+- Change an artist picture: choose from Plex's own suggestions, Deezer or TheAudioDB search results, a pasted image URL, or use the latest cover as a fallback.
 - "Refresh images" re-reads current artist pictures and covers from Plex.
 
 ## Playlists and collections
