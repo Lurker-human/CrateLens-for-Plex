@@ -1611,7 +1611,7 @@ async function openFeat(){
   const draw = async () => {
     let r; try { r = await call('GET', '/api/feat/info'); } catch(e){ return note('Could not be loaded: ' + e.message, 6000); }
     dlg.innerHTML = `<div class="box" style="width:min(860px,95vw)"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Transfer plays (${r.items.length})</h3><button id="ft-x">✕</button></div>
-      <div class="hint" style="margin:6px 0 10px"><b>Warning:</b> For every play of the older entry, a new play is counted for the newer track in Plex (<b>date: now</b>, Plex cannot backdate) and the old history entry in Plex is <b>deleted</b> – this cannot be undone. The original play times are lost as a result. Each play takes about 1–2 seconds; the transfer continues in the background, so you can close this window and keep working.<br>The star rating is also copied from the old track to the new one, provided the new track has no rating yet (an existing rating is never overwritten).</div>
+      <div class="hint" style="margin:6px 0 10px"><b>Warning:</b> For every play of the older entry, a new play is counted for the newer track in Plex (<b>date: now</b>, Plex cannot backdate) and the old history entry in Plex is <b>deleted</b> – this cannot be undone. The original play times are lost as a result. Each play takes about 1–2 seconds; the transfer continues in the background, so you can close this window and keep working.<br>The star rating is also copied from the old track to the new one, provided the new track has no rating yet. If the old track has no rating, the new one gets 5 stars from 5 transferred plays upwards and 4 stars below that. An existing rating on the new track is never changed.</div>
       ${r.items.length ? `<div class="hrow" style="position:sticky;top:0;background:var(--card);z-index:1"><label style="flex:1;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ft-all" style="width:auto"> Select all</label><button id="ft-sel" class="primary" disabled>Transfer selected</button></div>` : '<div class="empty">No cases found.</div>'}
       ${r.items.map((e, i) => `<div class="hrow"><input type="checkbox" data-ck="${i}" style="width:auto"${XFER.q.includes(e.head.rk) ? ' disabled' : ''}><span><b>New (stays):</b> ${line(e.head)} <small class="hint">${esc(e.head.album || '')} · ${e.head.plays} Plays</small>${rt(e.head)}<br>${e.olds.map(o => `<b>Old:</b> ${line(o)} <small class="hint">${esc(o.album || '')} · ${o.plays} plays (${o.first} – ${o.last})</small>${rt(o)}`).join('<br>')}</span><button data-go="${i}" class="primary"${XFER.q.includes(e.head.rk) ? ' disabled' : ''}>${XFER.q.includes(e.head.rk) ? 'being transferred …' : e.plays + ' plays to transfer'}</button></div>`).join('')}
       <div id="ft-st" class="hint" style="margin-top:8px"></div></div>`;
@@ -3146,15 +3146,18 @@ def _user_rating(b, t, rk):
 
 
 def feat_rating(head, old):
-    """Sternebewertung vom alten auf den neuen Titel uebertragen, aber nur wenn der neue noch keine hat (eine vorhandene Bewertung wird nie ueberschrieben).
-    Gibt True zurueck, wenn eine Bewertung uebertragen wurde. Fehler hier stoppen die Uebertragung der Plays nicht."""
+    """Sternebewertung beim Uebertragen: Hat der alte Titel eine, geht sie auf den neuen ueber; hat er keine, bekommt der neue ab 5 uebertragenen Plays
+    5 Sterne, darunter 4 Sterne. Eine vorhandene Bewertung des neuen Titels wird nie ueberschrieben. Fehler stoppen die Play-Uebertragung nicht."""
     try:
         b, t = conn()
         if _user_rating(b, t, head) is not None:
             return False
         ro = _user_rating(b, t, old)
         if ro is None:
-            return False
+            n = sum(1 for r in list(STATE["rows"]) + list(LIVE) if r.get("rk") == old)
+            if not n:
+                return False
+            ro = 10.0 if n >= 5 else 8.0
         rate_item("t", head, ro / 2)
         return True
     except Exception:
