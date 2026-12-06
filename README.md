@@ -4,6 +4,11 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 
 > Not affiliated with, endorsed by or sponsored by Plex Inc. "Plex" and "Plexamp" are trademarks of Plex Inc. Provided as is (MIT License). Back up your Plex database before bulk operations such as "Transfer plays".
 
+## Demo
+[![Demo video on YouTube](https://img.youtube.com/vi/0yTNOlqyKT8/hqdefault.jpg)](https://www.youtube.com/watch?v=0yTNOlqyKT8)
+
+*Click the picture to watch the demo video on YouTube.*
+
 ## Install and start
 - **Python:** install Python 3.9+ (with tkinter, included in the Windows installer), then run `python music_manager_dashboard_for_plex.py` (or double-click it).
 - **Windows .exe:** put the files from `build_windows/` next to `music_manager_dashboard_for_plex.py` and run the `.bat`; the exe appears in `dist/`.
