@@ -255,12 +255,14 @@ TEMPLATE = r'''<!DOCTYPE html>
   #player audio{flex:1;min-width:200px;height:34px}
   body.hasplayer{padding-bottom:64px}
   body.hasplayer #note{bottom:72px}
-  #qpanel{position:fixed;right:14px;bottom:58px;width:min(420px,94vw);max-height:55vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:8px;z-index:10;font-size:13px}
+  #qpanel{position:fixed;right:14px;bottom:58px;width:min(680px,94vw);max-height:55vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:8px;z-index:10;font-size:13px}
   #qpanel .qh{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px;font-weight:600}
   #qpanel .qr{display:flex;align-items:center;gap:6px;padding:4px;border-radius:6px}
   #qpanel .qr:hover{background:var(--bar)}
   #qpanel .qr.cur{background:color-mix(in srgb,var(--acc) 12%,transparent)}
-  #qpanel .qr .qt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #qpanel .qr .qt{flex:1;min-width:0;display:flex;gap:8px;align-items:baseline;white-space:nowrap}
+  #qpanel .qr .qt .qn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #qpanel .qr .qt .qa{flex:0 1 auto;max-width:45%;min-width:6em;overflow:hidden;text-overflow:ellipsis}
   #qpanel .qr button{padding:0 6px;border:0;background:none;cursor:pointer;color:var(--mute)}
   #qpanel .qr button:hover{color:var(--acc)}
   #qpanel .qr.dragover{box-shadow:0 -2px 0 var(--acc)}
@@ -1423,8 +1425,8 @@ function updQ(){ $('p-qn').textContent = Math.max(0, PLAY.q.length - PLAY.i - 1)
 function renderQueue(){
   const box = $('qpanel'), cur = PLAY.q[PLAY.i], up = PLAY.q.slice(PLAY.i + 1);
   box.innerHTML = `<div class="qh"><span>Queue (${up.length})</span><span><button id="q-clear" ${up.length ? '' : 'disabled'} style="border:0;background:none;cursor:pointer;color:var(--mute)">Leeren</button> <button id="q-x" style="border:0;background:none;cursor:pointer;color:var(--mute)">✕</button></span></div>` +
-    (cur ? `<div class="qr cur"><span>▶</span><span class="qt"><b>${esc(cur.title)}</b> <small class="hint">${esc(cur.artist)}</small></span></div>` : '') +
-    (up.length ? up.map((x, j) => `<div class="qr" draggable="true" data-j="${j}"><button data-go="${j}" title="Jetzt abspielen">▶</button><span class="qt">${esc(x.title)} <small class="hint">${esc(x.artist)}</small></span><button data-up="${j}" title="Nach oben">↑</button><button data-dn="${j}" title="Nach unten">↓</button><button data-rm="${j}" title="Entfernen">✕</button></div>`).join('') : '<div class="empty" style="padding:10px">No more tracks</div>');
+    (cur ? `<div class="qr cur"><span>▶</span><span class="qt" title="${esc(cur.title)} – ${esc(cur.artist)}"><b class="qn">${esc(cur.title)}</b><small class="hint qa">${esc(cur.artist)}</small></span></div>` : '') +
+    (up.length ? up.map((x, j) => `<div class="qr" draggable="true" data-j="${j}"><button data-go="${j}" title="Jetzt abspielen">▶</button><span class="qt" title="${esc(x.title)} – ${esc(x.artist)}"><span class="qn">${esc(x.title)}</span><small class="hint qa">${esc(x.artist)}</small></span><button data-up="${j}" title="Nach oben">↑</button><button data-dn="${j}" title="Nach unten">↓</button><button data-rm="${j}" title="Entfernen">✕</button></div>`).join('') : '<div class="empty" style="padding:10px">No more tracks</div>');
   const base = PLAY.i + 1, mv = (a, b) => { if(b < 0 || b >= up.length) return; const [x] = PLAY.q.splice(base + a, 1); PLAY.q.splice(base + b, 0, x); updQ(); };
   $('q-x').onclick = () => { box.hidden = true; };
   $('q-clear').onclick = () => { PLAY.q.length = PLAY.i + 1; updQ(); };
