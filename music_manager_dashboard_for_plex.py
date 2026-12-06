@@ -484,7 +484,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 <div id="player" hidden>
   <div id="p-cov"></div>
   <div class="pinfo"><b id="p-title"></b><br><span id="p-artist" class="hint"></span></div>
-  <button id="p-prev" title="Back">⏮</button><audio id="aud" controls></audio><button id="p-next" title="Next">⏭</button><button id="p-queue" title="Show and edit the queue">☰ <span id="p-qn">0</span></button><button id="p-close" title="Close player">✕</button>
+  <button id="p-prev" title="Back">⏮</button><audio id="aud" controls></audio><button id="p-next" title="Next">⏭</button><button id="p-mode" title=""></button><button id="p-queue" title="Show and edit the queue">☰ <span id="p-qn">0</span></button><button id="p-close" title="Close player">✕</button>
 </div>
 <div id="qpanel" hidden></div>
 <div id="note"></div>
@@ -675,7 +675,7 @@ function list(id, items, limit, kind){
     goLib(() => kind === 'artist' ? showArtistByName(e.name) : showAlbumBy(e.name, e.sub), a.closest('li').querySelector('img.cov')); });
   el.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => trackHistory(SHOWN[id][+b.dataset.th]));
   if(kind) el.querySelectorAll('.hide').forEach(b => b.onclick = () => hideItem(kind, SHOWN[id][+b.dataset.i]));
-  if(kind==='track') el.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(SHOWN[id].map(x => ({rk:x.rk, title:x.name, artist:x.sub, dur:x.n ? x.ms/x.n : 0})), +a.dataset.pl); });
+  if(kind==='track') el.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(SHOWN[id].map(x => ({rk:x.rk, title:x.name, artist:x.sub, dur:x.n ? x.ms/x.n : 0})), +a.dataset.pl); });
 }
 
 function render(){
@@ -812,7 +812,7 @@ function renderDetail(){
       <td class="act">${it.rk ? HBT('data-th', i) : ''} ${scBtn(it.rk, it.title, it.duration)}${ro?'':`<button data-a="up" data-i="${i}" ${i===0?'disabled':''}>↑</button> <button data-a="down" data-i="${i}" ${i===PL.items.length-1?'disabled':''}>↓</button> <button class="danger" data-a="rm" data-i="${i}">✕</button>`}</td></tr>`).join('')
       || '<tr><td colspan="7" class="empty">Empty</td></tr>'}</tbody></table>
     ${ro?'':'<div class="hint" style="margin-top:8px">Tip: rows can be reordered by drag &amp; drop.</div><h2 style="margin-top:16px">Add tracks</h2><div id="d-search"></div>'}`;
-  d.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(PL.items.map(it => ({rk:it.rk, title:it.title, artist:it.artist, dur:it.duration, alb:it.alb})), +a.dataset.pl); });
+  d.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(PL.items.map(it => ({rk:it.rk, title:it.title, artist:it.artist, dur:it.duration, alb:it.alb})), +a.dataset.pl); });
   d.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const it = PL.items[+b.dataset.th]; trackHistory({rk: it.rk, name: it.title, sub: it.artist}); });
   const applyQ = () => {      /* Suche in der Playlist: Zeilen nur ausblenden, damit die Positionen (und Verschieben) unveraendert bleiben */
     const q = ($('d-q').value || '').trim().toLowerCase(); PL.q = $('d-q').value; let n = 0;
@@ -1162,7 +1162,7 @@ function showAlbum(all){
   $('aplay').onclick = () => playQueue(toItems(tr), 0);
   $('aadd').title = 'Add to album collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'album', t0.alb, t0.album);
   $('avinyl').onclick = () => vinylScrobble(tr); vinylBtn();
-  box.querySelectorAll('a[data-p]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(toItems(tr), +a.dataset.p); });
+  box.querySelectorAll('a[data-p]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(tr), +a.dataset.p); });
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = tr[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => openMenu(b, [tr[+b.dataset.m]]));
   loadSimilar(t0, box);
@@ -1238,7 +1238,7 @@ async function showArtist(e){
   const aw = $('aimgw'); if(aw){ call('GET', '/api/artist/fb/' + e.art).then(r => { if(r.fallback) { aw.classList.add('fb'); aw.title = 'Placeholder image (cover of the latest release) – right-click: change artist image'; } }).catch(() => {}); aw.oncontextmenu = ev => { ev.preventDefault(); openArtistImg(e); }; aw.ondblclick = () => openArtistImg(e); }
   $('aplay').onclick = () => playQueue(toItems(albs.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).flatMap(a => a.tracks)), 0);
   $('aadd').title = 'Add to artist collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'artist', e.art, e.name);
-  box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(toItems(topT), +a.dataset.tp); });
+  box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(topT), +a.dataset.tp); });
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = topT[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-tm]').forEach(b => b.onclick = () => openMenu(b, [topT[+b.dataset.tm]]));
   box.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => playQueue(toItems(groups[b.dataset.g][+b.dataset.p].tracks), 0));
@@ -1373,8 +1373,7 @@ async function renderLib(){
       try { playQueue(toItems(await libTracks({view: v, key: e.key})), 0); } catch(err){ note('Error: ' + err.message, 6000); } });
     sel('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault();
       const e = LSHOWN[+a.dataset.tp];
-      try { const it = toItems([e])[0];                  // Titelansicht: nur dieser Titel; laeuft schon einer, kommt er in die Warteschlange
-        if(isPlaying()) enqueue(it); else playQueue([it], 0);
+      try { clickTrack(toItems([e]), 0, true);           // Titelansicht: nur dieser Titel
       } catch(err){ note('Error: ' + err.message, 6000); } });
     sel('button[data-th]').forEach(b => b.onclick = () => { const e = LSHOWN[+b.dataset.th]; trackHistory({rk: e.rk, name: e.title, sub: e.artist}); });
     sel('a.lnk[data-i]').forEach(a => a.onclick = ev => { ev.preventDefault(); const e = LSHOWN[+a.dataset.i];
@@ -1408,6 +1407,17 @@ function playQueue(items, idx){
 }
 /* Warteschlange: laeuft bereits ein Titel, wird ein weiterer an erster Stelle (direkt nach dem laufenden) eingereiht statt sofort gespielt */
 const isPlaying = () => PLAY.i >= 0 && !!PLAY.q[PLAY.i] && !$('player').hidden && !aud.ended;
+let CLICKQ = true;     // Klick auf einen Titel waehrend der Wiedergabe: true = als Naechstes einreihen, false = sofort abspielen
+const clickQReflect = () => { const b = $('p-mode'); b.textContent = CLICKQ ? '⤵ Queue' : '▶ Now'; b.title = CLICKQ ? 'Clicking a track queues it as next if something is already playing (click to switch to “play immediately”)' : 'Clicking a track plays it immediately, even if something is already playing (click to switch to “queue”)'; };
+$('p-mode').onclick = () => { CLICKQ = !CLICKQ; clickQReflect(); try { if(SESSION) call('POST', '/api/prefs', {clickq: CLICKQ}).catch(() => {}); else localStorage.setItem('clickq', CLICKQ ? '1' : '0'); } catch(e){} };
+async function loadClickPref(){ try { if(SESSION){ const pr = await call('GET', '/api/prefs'); if(pr.clickq != null) CLICKQ = !!pr.clickq; } else { const v = localStorage.getItem('clickq'); if(v != null) CLICKQ = v === '1'; } } catch(e){} clickQReflect(); }
+loadClickPref();
+/* Klick auf einen Titel: laeuft schon etwas und ist „einreihen“ gewaehlt, kommt nur dieser Titel als Naechstes; sonst startet die Wiedergabe ab diesem Titel */
+function clickTrack(items, idx, single){
+  const it = items[idx]; if(!it || !it.rk) return;
+  if(CLICKQ && isPlaying()) return enqueue(it);
+  playQueue(single ? [it] : items, single ? 0 : idx);
+}
 function enqueue(item){ PLAY.q.splice(PLAY.i + 1, 0, item); updQ(); note(`Up next: ${item.title}`, 2500); }
 function updQ(){ $('p-qn').textContent = Math.max(0, PLAY.q.length - PLAY.i - 1); if(!$('qpanel').hidden) renderQueue(); }
 function renderQueue(){
@@ -1740,7 +1750,7 @@ async function renderHome(){
   if(!renderHome.prefs){ renderHome.prefs = true; loadHomePref(); }
   box.querySelectorAll('a[data-stat]').forEach(a => a.onclick = ev => { ev.preventDefault(); showTab('ana'); setRangeDays(+a.dataset.stat); const l = $(a.dataset.list); if(l && l.parentElement) l.parentElement.scrollIntoView({block: 'start'}); });
   box.querySelectorAll('.hpl').forEach(el => el.onclick = async () => { showTab('pl'); await loadPlaylists(); PL.creating = false; openPlaylist(el.dataset.pl); });
-  box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(toItems(T), +a.dataset.tp); });
+  box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(T), +a.dataset.tp); });
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = T[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-tm]').forEach(b => b.onclick = () => openMenu(b, [T[+b.dataset.tm]]));
   box.querySelectorAll('button[data-ap]').forEach(b => b.onclick = async () => { try { playQueue(toItems(await libTracks({view: 'alb', key: A[+b.dataset.ap].bid})), 0); } catch(e){ note('Error: ' + e.message, 5000); } });
@@ -3748,6 +3758,8 @@ def handle(method, path, query, body):
             d["libsort"] = {v: {"k": str((ls.get(v) or {}).get("k") or "")[:20], "rev": bool((ls.get(v) or {}).get("rev"))} for v in ("trk", "alb", "art")}
         if "homehide" in body:
             d["homehide"] = bool(body.get("homehide"))
+        if "clickq" in body:
+            d["clickq"] = bool(body.get("clickq"))
         DATA.mkdir(exist_ok=True)
         PREFS.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
         return {"ok": True}
