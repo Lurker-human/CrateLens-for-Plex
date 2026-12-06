@@ -72,7 +72,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 
 ### How plays are counted
 - **Source:** every play comes from the Plex history (any client, e.g. Plexamp) plus plays counted by this tool. New plays are fetched incrementally; "Check history" looks back 60 days and also runs automatically in the background.
-- **Same moment counts once:** identical entries with the same timestamp are counted once. When Plex records a play on two linked releases of the same track (same title, different release) within about one track length (at least 2 minutes) of each other, only one is kept – whichever way the track was played (player, Plexamp, vinyl button).
+- **Same moment counts once:** identical entries with the same timestamp are counted once. When Plex records a play on two linked releases of the same track (same title, different release) within about one track length (at least 2 minutes) of each other, only one is kept – whichever way the track was played (player, Plexamp, vinyl button). **Recording follows what was actually played:** the version that is playing right now (player or Plexamp, read from Plex's active sessions) is the one recorded; its linked versions are ignored. Your merging rules are applied afterwards, only when counting.
 - **Plex play count vs. history entries:** Plex keeps its own play counter per track. It does not go down when you delete history entries, and older plays may exist only as a number. The History window shows both ("Plex play count" / "history entries") and marks plays known only to the manager as "local only". A difference is normal, it is not an error.
 
 ### Tracks counted as the same ("double-assigned" tracks)

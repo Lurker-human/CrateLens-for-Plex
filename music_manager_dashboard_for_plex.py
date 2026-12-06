@@ -2452,6 +2452,16 @@ def history_refresh(days=None):
             STATE["accounts"] = {str(a["id"]): a.get("name") or f"Konto {a['id']}" for a in api(b, t, "/accounts").get("Account", [])}
         except Exception:
             STATE["accounts"] = {}
+    try:        # was laeuft gerade (auch in Plexamp)? Diese Version ist die, die aufgezeichnet wird
+        for m_ in api(b, t, "/status/sessions").get("Metadata", []):
+            if m_.get("type") == "track" and m_.get("ratingKey"):
+                NOWPLAY[_tkey(m_.get("title") or "")] = (int(m_["ratingKey"]), time.time())
+    except Exception:
+        pass
+
+    def _other_version_played(rk, title):
+        v = NOWPLAY.get(_tkey(title))
+        return bool(v and v[0] != rk and time.time() - v[1] <= 300)
     iso0 = datetime.fromtimestamp(since).isoformat() if since else ""
     known, byrk = set(), {}
     for r in reversed(rows):
@@ -2508,6 +2518,8 @@ def history_refresh(days=None):
             dtr = datetime.fromisoformat(r["ts"])
             if matched is None and any(abs((dtr - o2).total_seconds()) <= 60 for o2 in byrk.get(rk, [])):
                 continue          # derselbe Titel zaehlt innerhalb von 60 s nur einmal
+            if matched is None and _other_version_played(rk, r["track"]):
+                continue          # verknuepfte Version: aufgezeichnet wird die tatsaechlich abgespielte Version
             if matched is None and _linked_dup(rk, r["track"], dtr, r.get("dur")):
                 continue          # Doppeleintrag der verknuepften Veroeffentlichung
             byrk.setdefault(rk, []).append(dtr)
@@ -2543,7 +2555,7 @@ def history_refresh(days=None):
                 dt = datetime.fromtimestamp(int(lv))
                 if any(abs((dt - o2).total_seconds()) <= 180 for o2 in near.get(rk, [])) or _was_deleted(rk, dt):
                     continue
-                if _linked_dup(rk, g.get("title") or "", dt, g.get("duration")):
+                if _other_version_played(rk, g.get("title") or "") or _linked_dup(rk, g.get("title") or "", dt, g.get("duration")):
                     continue
                 i = rki.get(rk)
                 lt = ix["lib"][i] if i is not None else {}
@@ -3205,6 +3217,7 @@ def feat_step(head, old, check=True):
     return {"ok": True, "remaining": rem, "play": play, "deleted": res, "ts": ts}
 
 
+NOWPLAY = {}      # Titelschluessel -> (ratingKey, Zeitpunkt): die Version, die gerade tatsaechlich abgespielt wird (Player oder Plexamp)
 PSTART = {}      # Titel-ID -> Plex-Zaehlstand (viewCount) zu Beginn der laufenden Wiedergabe im Player
 
 
@@ -3226,7 +3239,7 @@ def counted_elsewhere(b, t, rk, since):
             lt = next((x for x in ix["lib"] if x["rk"] == rk), None)
             if lt:
                 tk = _tkey(lt["title"]); lim = (datetime.now() - timedelta(seconds=float(since) + 5)).isoformat()
-                if any(r.get("rk") and r["ts"] >= lim and _tkey(r["track"]) == tk for r in list(STATE["rows"][-300:]) + LIVE):
+                if any(r.get("rk") == rk and r["ts"] >= lim for r in list(STATE["rows"][-300:]) + LIVE):
                     return True
         except Exception:
             pass
@@ -3993,6 +4006,12 @@ def handle(method, path, query, body):
         b, t = conn()
         if body.get("first"):
             PSTART[rk] = _view_count(b, t, rk)
+        try:
+            _lt = next((x for x in ensure_index()["lib"] if x["rk"] == rk), None)
+            if _lt and body.get("state") == "playing":
+                NOWPLAY[_tkey(_lt["title"])] = (rk, time.time())
+        except Exception:
+            pass
         api(b, t, "/:/timeline", ratingKey=rk, key=f"/library/metadata/{rk}", identifier="com.plexapp.plugins.library",
             state=st, time=max(0, int(body.get("time") or 0)), duration=max(1, int(body.get("dur") or 1)), hasMDE=1)
         return {"ok": True}
