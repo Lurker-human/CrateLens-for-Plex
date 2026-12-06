@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Tracklens for Plex: window + local web interface (statistics, library, playlists).
-Requires only Python 3 (no pip install). Double-click or run:  python tracklens_for_plex.py
+"""Cratelens for Plex: window + local web interface (statistics, library, playlists).
+Requires only Python 3 (no pip install). Double-click or run:  python cratelens_for_plex.py
 
 An unofficial, community-made tool. Not affiliated with, endorsed by or sponsored by Plex Inc.
 "Plex" and "Plexamp" are trademarks of Plex Inc.
@@ -76,7 +76,7 @@ def _client_id():
             return v
     except Exception:
         pass
-    v = "tracklens-" + secrets.token_hex(8)
+    v = "cratelens-" + secrets.token_hex(8)
     try:
         CID_FILE.write_text(v)
     except Exception:
@@ -102,7 +102,7 @@ def _dpapi(data, encrypt):
     inb = BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
     out = BLOB()
     if encrypt:
-        ok = crypt32.CryptProtectData(ctypes.byref(inb), "Tracklens Token", None, None, None, 0, ctypes.byref(out))
+        ok = crypt32.CryptProtectData(ctypes.byref(inb), "Cratelens Token", None, None, None, 0, ctypes.byref(out))
     else:
         ok = crypt32.CryptUnprotectData(ctypes.byref(inb), None, None, None, None, 0, ctypes.byref(out))
     if not ok:
@@ -155,7 +155,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tracklens for Plex</title>
+<title>Cratelens for Plex</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231f2328%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2222%22 fill=%22%232f3540%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%227%22 fill=%22%23e5a00d%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%222%22 fill=%22%231f2328%22/%3E%3Cpath d=%22M32 14a18 18 0 0 1 18 18%22 fill=%22none%22 stroke=%22%23e5a00d%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <style>
   :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#76736c;--line:#e4e1da;--acc:#c2410c;--bar:#f1c9b4;--danger:#b91c1c}
@@ -354,7 +354,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#e5a00d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#e5a00d" stroke-width="4" stroke-linecap="round"/></svg><span>Tracklens for Plex</span></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#e5a00d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#e5a00d" stroke-width="4" stroke-linecap="round"/></svg><span>Cratelens for Plex</span></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -1847,8 +1847,8 @@ def set_thumbs(albums, athumb):
 # ---------------- Plex-API ----------------
 def _hdrs():
     return {"Accept": "application/json", "X-Plex-Client-Identifier": CLIENT_ID,
-            "X-Plex-Product": "Tracklens for Plex", "X-Plex-Version": "1.0",
-            "X-Plex-Device-Name": "Tracklens for Plex"}
+            "X-Plex-Product": "Cratelens for Plex", "X-Plex-Version": "1.0",
+            "X-Plex-Device-Name": "Cratelens for Plex"}
 
 
 def api(base, token, path, method="GET", **params):
@@ -2041,7 +2041,7 @@ def pin_login(log, open_url, timeout=300):
     """Anmeldung wie bei der Plex-App: Browser oeffnen, dort anmelden, Token wird uebergeben."""
     pin = tv("POST", "/api/v2/pins", strong="true")
     open_url(AUTH_BASE + "/auth#?" + urllib.parse.urlencode(
-        {"clientID": CLIENT_ID, "code": pin["code"], "context[device][product]": "Tracklens for Plex"}))
+        {"clientID": CLIENT_ID, "code": pin["code"], "context[device][product]": "Cratelens for Plex"}))
     log("Please sign in to Plex in the browser window that has opened and confirm ...")
     end = time.time() + timeout
     while time.time() < end:
@@ -4192,7 +4192,7 @@ def thumb_path(kind, id_):
     return f"/playlists/{id_}/composite" if kind == "playlist" else f"/library/metadata/{id_}/thumb"
 
 
-_UA = {"User-Agent": "Mozilla/5.0 (TracklensForPlex)"}
+_UA = {"User-Agent": "Mozilla/5.0 (CratelensForPlex)"}
 
 
 def artist_name_of(aid):
@@ -4447,7 +4447,7 @@ def _stream(self, rk, mode):
         url = b.rstrip("/") + "/music/:/transcode/universal/start.mp3?" + urllib.parse.urlencode(
             {"path": f"/library/metadata/{rk}", "mediaIndex": 0, "partIndex": 0, "protocol": "http", "directPlay": 0,
              "directStream": 0, "maxAudioBitrate": 320, "X-Plex-Token": t, "X-Plex-Client-Identifier": CLIENT_ID,
-             "X-Plex-Product": "Tracklens for Plex"})
+             "X-Plex-Product": "Cratelens for Plex"})
     else:
         url = b.rstrip("/") + part_key(rk) + "?" + urllib.parse.urlencode({"X-Plex-Token": t})
     h = {"X-Plex-Client-Identifier": CLIENT_ID}
@@ -4492,7 +4492,7 @@ def start_server():
 class App:
     def __init__(self, root):
         self.root, self.q, self.libs = root, queue.Queue(), []
-        root.title("Tracklens for Plex")
+        root.title("Cratelens for Plex")
         try:        # Fenster- und Taskleisten-Symbol (gleiches Bild wie das Browser-Icon)
             self._icon = tk.PhotoImage(data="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")
             root.iconphoto(True, self._icon)
@@ -4640,7 +4640,7 @@ class App:
 if __name__ == "__main__":
     try:        # eigene Windows-Programmkennung: Taskleiste zeigt das eigene Symbol statt "Python" und gruppiert das Fenster getrennt
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("TracklensForPlex.App")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("CratelensForPlex.App")
     except Exception:
         pass
     root = tk.Tk(); App(root); root.mainloop()
