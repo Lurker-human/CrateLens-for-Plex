@@ -15,6 +15,7 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 1. Open the **[Releases](../../releases)** page of this repository and download `Music_Manager_and_Dashboard_for_Plex.exe` from the latest release.
 2. Copy it to any folder and start it with a double-click. No installation and no Python needed.
 3. Windows may show a "Windows protected your PC" (SmartScreen) warning because the file is not code-signed. Click **More info → Run anyway** if you trust the download. If you prefer, use option 2 or 3 and run or build it yourself from the readable source code.
+4. **Updating:** to update, just replace the old `.exe` in your program folder with the new one. All settings, your sign-in and the loaded data are kept, because they live in the `Music_Manager_Data` folder next to the exe.
 
 ### Option 2: run the Python file
 1. Install Python 3.9 or newer (on Windows use the installer from python.org; tkinter is included).
@@ -39,6 +40,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - Optional "stay signed in": the token is stored encrypted with your Windows account (DPAPI); on other systems it is stored as plain text in the data folder. All data lives in one folder, shown in the program window.
 - First start reads the complete play history and library once; afterwards only new plays and new tracks are loaded (incremental). "Reload everything" also detects deleted tracks.
 - Can be started as a .py file (double-click) or built into a Windows .exe with the included .bat file.
+- **Updating the exe:** just replace the old `.exe` in your program folder with the new one. All settings, your sign-in and the loaded data stay in the `Music_Manager_Data` folder next to it and are kept.
 
 ## Home
 - Heavy Rotation: most played tracks and albums of the last weeks, with a click-through to the statistics.
