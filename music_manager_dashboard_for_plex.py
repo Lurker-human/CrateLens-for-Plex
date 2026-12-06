@@ -1446,10 +1446,10 @@ $('p-queue').onclick = () => { const b = $('qpanel'); b.hidden = !b.hidden; if(!
 /* Live-Meldung an Plex ("Jetzt läuft"): alle 10 s und bei Start/Pause/Stopp. Die gemeldete Position bleibt unter 90 %,
    damit Plex nicht zusätzlich selbst zählt – gezählt wird nur einmal durch den Manager (scrobble). */
 const TL = {t: null, timer: null};
-function tlSend(state, t, beacon){
+function tlSend(state, t, beacon, first){
   t = t || TL.t; if(!t || !SESSION) return;
   const d = isFinite(aud.duration) && aud.duration > 0 ? aud.duration * 1000 : (t.dur || 0); if(!d) return;
-  const body = {rk: t.rk, state, time: Math.round(Math.min((aud.currentTime || 0) * 1000, d * 0.85)), dur: Math.round(d)};
+  const body = {rk: t.rk, state, first: !!first, time: Math.round(Math.min((aud.currentTime || 0) * 1000, d * 0.85)), dur: Math.round(d)};
   if(beacon){ try { navigator.sendBeacon('/api/timeline?k=' + encodeURIComponent(SESSION), new Blob([JSON.stringify(body)], {type: 'application/json'})); } catch(e){} return; }
   call('POST', '/api/timeline', body).catch(() => {});
 }
@@ -1457,7 +1457,7 @@ function tlStop(){ clearInterval(TL.timer); TL.timer = null; if(TL.t){ tlSend('s
 function loadCurrent(mode){
   const t = PLAY.q[PLAY.i]; if(!t) return;
   tlStop();
-  PLAY.scrobbled = false; PLAY.mode = mode;
+  PLAY.scrobbled = false; PLAY.mode = mode; PLAY.t0 = Date.now(); PLAY.tl1 = false;
   $('p-title').textContent = t.title; $('p-artist').textContent = t.artist; $('p-cov').innerHTML = cov('album', t.alb, 48);
   if(t.alb == null){        // Titel ohne Albumangabe (z. B. aus der Statistik): Cover nachtraeglich ueber die Bibliothek ermitteln
     call('POST', '/api/track/albums', {rks: [t.rk]}).then(r => { const a = r.albs[t.rk]; if(a != null){ t.alb = a; if(PLAY.q[PLAY.i] === t) $('p-cov').innerHTML = cov('album', a, 48); } }).catch(() => {}); }
@@ -1472,7 +1472,9 @@ $('p-cov').onclick = () => { const t = PLAY.q[PLAY.i]; if(!t) return;
 function nextTrack(d){ const n = PLAY.i + d; if(n >= 0 && n < PLAY.q.length){ PLAY.i = n; loadCurrent('direct'); } }
 async function scrobble(){
   if(PLAY.scrobbled) return; PLAY.scrobbled = true; const t = PLAY.q[PLAY.i]; if(!t) return;
-  try { const r = await call('POST', '/api/scrobble', {rk: t.rk, dur: t.dur || 0}); note(`Counted: ${t.title}`, 2500); if(r.play) liveCounted(r.play); }
+  try { const r = await call('POST', '/api/scrobble', {rk: t.rk, dur: t.dur || 0, guard: true, since: Math.round((Date.now() - (PLAY.t0 || Date.now())) / 1000)});
+    if(r.external){ note(`Already counted in Plex (e.g. by Plexamp): ${t.title}`, 4000); refreshHistory(1); }
+    else { note(`Counted: ${t.title}`, 2500); if(r.play) liveCounted(r.play); } }
   catch(e){ note('Counting failed: ' + e.message, 5000); }
 }
 aud.ontimeupdate = () => {
@@ -1480,7 +1482,7 @@ aud.ontimeupdate = () => {
   const d = isFinite(aud.duration) && aud.duration > 0 ? aud.duration : (t.dur || 0) / 1000;
   if(d > 0 && aud.currentTime / d >= 0.9) scrobble();
 };
-aud.onplaying = () => { const t = PLAY.q[PLAY.i]; if(!t) return; TL.t = t; tlSend('playing', t); clearInterval(TL.timer); TL.timer = setInterval(() => { if(!aud.paused) tlSend('playing', TL.t); }, 10000); };
+aud.onplaying = () => { const t = PLAY.q[PLAY.i]; if(!t) return; TL.t = t; tlSend('playing', t, false, !PLAY.tl1); PLAY.tl1 = true; clearInterval(TL.timer); TL.timer = setInterval(() => { if(!aud.paused) tlSend('playing', TL.t); }, 10000); };
 aud.onpause = () => { if(aud.ended || !TL.t) return; clearInterval(TL.timer); TL.timer = null; tlSend('paused', TL.t); };
 aud.onended = () => { scrobble(); tlStop(); nextTrack(1); };
 window.addEventListener('beforeunload', () => { if(TL.t) tlSend('stopped', TL.t, true); });
@@ -3167,6 +3169,38 @@ def feat_step(head, old, check=True):
     return {"ok": True, "remaining": rem, "play": play, "deleted": res, "ts": ts}
 
 
+PSTART = {}      # Titel-ID -> Plex-Zaehlstand (viewCount) zu Beginn der laufenden Wiedergabe im Player
+
+
+def _view_count(b, t, rk):
+    """Plex-Zaehlstand (viewCount) eines Titels; None, wenn nicht lesbar."""
+    try:
+        m = (api(b, t, f"/library/metadata/{int(rk)}").get("Metadata") or [{}])[0]
+        return int(m.get("viewCount") or 0)
+    except Exception:
+        return None
+
+
+def counted_elsewhere(b, t, rk, since):
+    """True, wenn waehrend der laufenden Wiedergabe schon jemand anderes (z. B. Plexamp) diesen Titel in Plex gezaehlt hat.
+    Pruefung 1: Zaehlstand seit Wiedergabebeginn gestiegen. Pruefung 2: Verlaufseintrag, der nach Wiedergabebeginn entstanden ist."""
+    base = PSTART.get(rk)
+    if base is not None:
+        vc = _view_count(b, t, rk)
+        if vc is not None and vc > base:
+            return True
+    if since:
+        try:
+            hh = api(b, t, "/status/sessions/history/all", metadataItemID=rk, sort="viewedAt:desc",
+                     **{"X-Plex-Container-Start": 0, "X-Plex-Container-Size": 5}).get("Metadata", [])
+            lim = time.time() - float(since) - 5
+            if any(int(h["viewedAt"]) >= lim for h in hh if h.get("viewedAt")):
+                return True
+        except Exception:
+            pass
+    return False
+
+
 def _user_rating(b, t, rk):
     """Sternebewertung (Plex userRating 0-10) eines Titels direkt aus Plex lesen; None = unbewertet."""
     m = (api(b, t, f"/library/metadata/{int(rk)}").get("Metadata") or [{}])[0]
@@ -3902,6 +3936,8 @@ def handle(method, path, query, body):
         st = body.get("state") if body.get("state") in ("playing", "paused", "stopped") else "playing"
         rk = int(body["rk"])
         b, t = conn()
+        if body.get("first"):
+            PSTART[rk] = _view_count(b, t, rk)
         api(b, t, "/:/timeline", ratingKey=rk, key=f"/library/metadata/{rk}", identifier="com.plexapp.plugins.library",
             state=st, time=max(0, int(body.get("time") or 0)), duration=max(1, int(body.get("dur") or 1)), hasMDE=1)
         return {"ok": True}
@@ -3920,6 +3956,8 @@ def handle(method, path, query, body):
         for r0 in list(STATE["rows"][-200:]) + LIVE:      # derselbe Titel zaehlt innerhalb von 60 s nur einmal
             if r0.get("rk") == rk and abs((datetime.fromisoformat(r0["ts"]) - nowd).total_seconds()) <= 60:
                 return {"ok": True, "play": None, "skipped": True}
+        if body.get("guard") and counted_elsewhere(b, t, rk, body.get("since")):      # nur Player: schon von Plexamp/Plex gezaehlt
+            return {"ok": True, "play": None, "skipped": True, "external": True}
         try:
             api(b, t, "/:/scrobble", identifier="com.plexapp.plugins.library", key=rk)
         except Exception as e1:
