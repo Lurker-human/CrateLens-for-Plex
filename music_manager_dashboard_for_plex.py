@@ -791,6 +791,7 @@ function renderPlList(){
 async function openPlaylist(id){
   const prev = PL.cur && PL.cur.id; PL.cur = PL.list.find(p=>p.id===id); if(!PL.cur) return; if(prev !== id) PL.q = '';
   try { PL.items = (await call('GET','/api/playlists/'+id)).items; } catch(e){ return alert('Error: ' + e.message); }
+  if(PL.cur.smart){ PL.cur.count = PL.items.length; PL.cur.duration = PL.items.reduce((a, x) => a + (x.duration || 0), 0); }   // Plex-Angaben der Smart-Playlist sind oft veraltet
   renderPlList(); renderDetail();
 }
 function searchBox(host, onPick){
@@ -2187,11 +2188,32 @@ def _pl_cover(b, t, p):
 PL_DIAG = []
 
 
+SMART_CNT = {}     # Playlist-ID -> (Zeitpunkt, Titelanzahl, Dauer): Plex liefert bei Smart-Playlists veraltete leafCount-/duration-Werte
+
+
+def _smart_stats(b, t, pid, force=False):
+    """Echte Titelanzahl und Dauer einer Smart-Playlist (Plex wertet sie erst beim Abruf der Titel neu aus)."""
+    c = SMART_CNT.get(pid)
+    if c and not force and time.time() - c[0] < 90:
+        return c[1], c[2]
+    try:
+        its = paged(b, t, f"/playlists/{int(pid)}/items", lambda m: None, "")
+        SMART_CNT[pid] = (time.time(), len(its), sum(int(i.get("duration") or 0) for i in its))
+        return SMART_CNT[pid][1], SMART_CNT[pid][2]
+    except Exception:
+        return (c[1], c[2]) if c else (None, None)
+
+
 def pl_list():
     b, t = conn()
     mc = api(b, t, "/playlists", playlistType="audio")
     out = [{"id": str(p["ratingKey"]), "title": p.get("title", ""), "smart": bool(int(p.get("smart") or 0)),
             "count": p.get("leafCount", 0), "duration": p.get("duration", 0)} for p in mc.get("Metadata", [])]
+    for o in out:
+        if o["smart"]:
+            n, d = _smart_stats(b, t, o["id"])
+            if n is not None:
+                o["count"], o["duration"] = n, d
     th = {}
     for p in mc.get("Metadata", []):
         c = _pl_cover(b, t, p)
