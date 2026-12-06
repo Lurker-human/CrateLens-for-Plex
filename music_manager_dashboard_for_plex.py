@@ -248,6 +248,8 @@ TEMPLATE = r'''<!DOCTYPE html>
   li:hover button.hide{opacity:1;color:var(--danger)}
   button.play{padding:0 6px;border:none;background:transparent;opacity:.55;font-size:12px}
   button.play:hover,li:hover button.play{opacity:1;color:var(--acc)}
+  button.hist{padding:0 6px;border:none;background:transparent;opacity:.55;font-size:13px}
+  button.hist:hover,li:hover button.hist,tr:hover button.hist{opacity:1;color:var(--acc)}
   #player{--card:#000;--bg:#000;--ink:#f2f0ea;--mute:#a39f95;--line:#2c2c2a;color-scheme:dark;color:var(--ink);position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--line);padding:8px 16px;display:flex;gap:10px;align-items:center;z-index:8}
   #player .pinfo{min-width:140px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #player audio{flex:1;min-width:200px;height:34px}
@@ -498,6 +500,8 @@ const fmtTime = ms => { const m = Math.round(ms/60000); if(m < 60) return m + ' 
 let DATA = [], CUR = {}, METRIC = 'n', nameEdited = false;
 const state = { genres: new Set() };
 const val = it => METRIC === 'ms' ? it.ms : it.n;
+const HBT = (attr, i) => `<button class="hist" ${attr}="${i}" title="Show play history">🕘</button>`;
+const TRLNK = (attr, i, txt) => `<a href="#" class="lnk" ${attr}="${i}" title="Play">${esc(txt)}</a>`;
 const show = v => METRIC === 'ms' ? fmtTime(v.ms) : fmt(v.n);
 
 function note(msg, ms=3000){ const n=$('note'); n.textContent=msg; n.classList.add('show'); clearTimeout(note.t); note.t=setTimeout(()=>n.classList.remove('show'), Math.min(ms, 5000)); }
@@ -665,13 +669,13 @@ function list(id, items, limit, kind){
   el.innerHTML = items.slice(0, limit).map((e,i) =>
     `<li><div class="fill" style="width:${(val(e)/max*100).toFixed(1)}%"></div><span class="rk">${i+1}</span>` +
     (kind === 'artist' ? covq('artist', {n: e.name}, 32, true) : kind === 'album' ? covq('album', {n: e.name, s: e.sub}, 32) : kind === 'track' ? covq('track', {rk: e.rk}, 32) : '') +
-    `<span class="nm" title="${esc(e.name)}${e.sub?' – '+esc(e.sub):''}">${SESSION&&(kind==='artist'||kind==='album')?`<a href="#" class="lnk" data-go="${i}">${esc(e.name)}</a>`:SESSION&&kind==='track'&&e.rk?`<a href="#" class="lnk" data-th="${i}" title="Show play history">${esc(e.name)}</a>`:esc(e.name)}${e.sub?`<small>${SESSION&&(kind==='album'||kind==='track')?aLnk(e.sub):esc(e.sub)}</small>`:''}</span>` +
-    `<span class="ct">${show(e)}</span>${kind==='track'&&SESSION&&e.rk?`<button class="play" data-i="${i}" title="Abspielen">▶</button>`:''}${kind?`<button class="hide" data-i="${i}" title="${kind==='artist'?'Hide from the artist ranking only':'Hide'}">✕</button>`:''}</li>`).join('');
+    `<span class="nm" title="${esc(e.name)}${e.sub?' – '+esc(e.sub):''}">${SESSION&&(kind==='artist'||kind==='album')?`<a href="#" class="lnk" data-go="${i}">${esc(e.name)}</a>`:SESSION&&kind==='track'&&e.rk?TRLNK('data-pl', i, e.name):esc(e.name)}${e.sub?`<small>${SESSION&&(kind==='album'||kind==='track')?aLnk(e.sub):esc(e.sub)}</small>`:''}</span>` +
+    `<span class="ct">${show(e)}</span>${kind==='track'&&SESSION&&e.rk?HBT('data-th', i):''}${kind?`<button class="hide" data-i="${i}" title="${kind==='artist'?'Hide from the artist ranking only':'Hide'}">✕</button>`:''}</li>`).join('');
   el.querySelectorAll('a[data-go]').forEach(a => a.onclick = ev => { ev.preventDefault(); const e = SHOWN[id][+a.dataset.go];
     goLib(() => kind === 'artist' ? showArtistByName(e.name) : showAlbumBy(e.name, e.sub), a.closest('li').querySelector('img.cov')); });
-  el.querySelectorAll('a[data-th]').forEach(a => a.onclick = ev => { ev.preventDefault(); trackHistory(SHOWN[id][+a.dataset.th]); });
+  el.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => trackHistory(SHOWN[id][+b.dataset.th]));
   if(kind) el.querySelectorAll('.hide').forEach(b => b.onclick = () => hideItem(kind, SHOWN[id][+b.dataset.i]));
-  if(kind==='track') el.querySelectorAll('.play').forEach(b => b.onclick = () => playQueue(SHOWN[id].map(x => ({rk:x.rk, title:x.name, artist:x.sub, dur:x.n ? x.ms/x.n : 0})), +b.dataset.i));
+  if(kind==='track') el.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(SHOWN[id].map(x => ({rk:x.rk, title:x.name, artist:x.sub, dur:x.n ? x.ms/x.n : 0})), +a.dataset.pl); });
 }
 
 function render(){
@@ -804,11 +808,12 @@ function renderDetail(){
     ${ro?'<div class="hint" style="margin-bottom:8px">Smart playlist – maintained by Plex based on rules and read-only here.</div>':''}
     <div class="plbar"><input type="search" id="d-q" placeholder="Search this playlist (track, artist, album) …" style="flex:1;max-width:520px" value="${esc(PL.q || '')}"><span class="hint" id="d-qn"></span></div>
     <table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Artists</th><th>Album</th><th>Duration</th><th>Rating</th><th></th></tr></thead><tbody>
-    ${PL.items.map((it,i)=>`<tr data-i="${i}"><td>${ro ? i+1 : `<input type="number" class="pos" min="1" max="${PL.items.length}" value="${i+1}" data-i="${i}" title="Enter a position and press Enter to move the track there">`}</td><td>${cov('album',it.alb,32)}</td><td>${esc(it.title)}</td><td>${aLnk(it.artist)}</td><td>${bLnk(it.album, null, it.aartist || it.artist)}</td><td>${fmtTime(it.duration)}</td><td>${stars('t', it.rk, it.r)}</td>
-      <td class="act"><button class="play" data-a="play" data-i="${i}" title="Abspielen">▶</button> ${scBtn(it.rk, it.title, it.duration)}${ro?'':`<button data-a="up" data-i="${i}" ${i===0?'disabled':''}>↑</button> <button data-a="down" data-i="${i}" ${i===PL.items.length-1?'disabled':''}>↓</button> <button class="danger" data-a="rm" data-i="${i}">✕</button>`}</td></tr>`).join('')
+    ${PL.items.map((it,i)=>`<tr data-i="${i}"><td>${ro ? i+1 : `<input type="number" class="pos" min="1" max="${PL.items.length}" value="${i+1}" data-i="${i}" title="Enter a position and press Enter to move the track there">`}</td><td>${cov('album',it.alb,32)}</td><td>${it.rk ? TRLNK('data-pl', i, it.title) : esc(it.title)}</td><td>${aLnk(it.artist)}</td><td>${bLnk(it.album, null, it.aartist || it.artist)}</td><td>${fmtTime(it.duration)}</td><td>${stars('t', it.rk, it.r)}</td>
+      <td class="act">${it.rk ? HBT('data-th', i) : ''} ${scBtn(it.rk, it.title, it.duration)}${ro?'':`<button data-a="up" data-i="${i}" ${i===0?'disabled':''}>↑</button> <button data-a="down" data-i="${i}" ${i===PL.items.length-1?'disabled':''}>↓</button> <button class="danger" data-a="rm" data-i="${i}">✕</button>`}</td></tr>`).join('')
       || '<tr><td colspan="7" class="empty">Empty</td></tr>'}</tbody></table>
     ${ro?'':'<div class="hint" style="margin-top:8px">Tip: rows can be reordered by drag &amp; drop.</div><h2 style="margin-top:16px">Add tracks</h2><div id="d-search"></div>'}`;
-  d.querySelectorAll('button[data-a=play]').forEach(b => b.onclick = () => playQueue(PL.items.map(it => ({rk:it.rk, title:it.title, artist:it.artist, dur:it.duration, alb:it.alb})), +b.dataset.i));
+  d.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(PL.items.map(it => ({rk:it.rk, title:it.title, artist:it.artist, dur:it.duration, alb:it.alb})), +a.dataset.pl); });
+  d.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const it = PL.items[+b.dataset.th]; trackHistory({rk: it.rk, name: it.title, sub: it.artist}); });
   const applyQ = () => {      /* Suche in der Playlist: Zeilen nur ausblenden, damit die Positionen (und Verschieben) unveraendert bleiben */
     const q = ($('d-q').value || '').trim().toLowerCase(); PL.q = $('d-q').value; let n = 0;
     d.querySelectorAll('tbody tr[data-i]').forEach(tr => { const it = PL.items[+tr.dataset.i];
@@ -847,7 +852,7 @@ function renderDetail(){
   $('d-ren').onclick = async () => { const t = prompt('New name:', p.title); if(!t || !t.trim() || t === p.title) return;
     try { await call('POST', `/api/playlists/${p.id}/rename`, {title:t.trim()}); await loadPlaylists(true); } catch(e){ alert('Error: ' + e.message); } };
   $('d-play').onclick = () => playQueue(PL.items.map(it => ({rk: it.rk, title: it.title, artist: it.artist, dur: it.duration, alb: it.alb})), 0);
-  d.querySelectorAll('td.act button:not([data-a=play])').forEach(b => b.onclick = async () => {
+  d.querySelectorAll('td.act button:not(.hist)').forEach(b => b.onclick = async () => {
     const i = +b.dataset.i, it = PL.items[i], a = b.dataset.a;
     try {
       if(a==='rm'){ if(!confirm(`Remove “${it.title}” from “${p.title}”?\n(The track stays in your library.)`)) return;
@@ -1150,14 +1155,15 @@ function showAlbum(all){
   const multi = new Set(tr.map(t => t.disc || 1)).size > 1;
   let h = `<div class="plbar"><button id="aback">← Back</button>${cov('album', t0.alb, 300)}<h2 style="margin:0;flex:1;font-size:16px">${esc(t0.album)} <small class="hint">${kind} · ${t0.year || '–'} · ${tr.length} tracks · ${plays} Plays${dur ? ' · ' + fmtTime(dur) : ''}</small><br><a href="#" class="lnk" id="aart" style="font-weight:400">${esc(t0.aartist ?? t0.artist)}</a><br><span style="font-weight:400">${stars('a', t0.alb, t0.ra)}</span></h2><button id="aplay">▶ Play album</button><button id="avinyl" title="Counts every track once as played in Plex (time: now) without playing any audio">💿 Scrobble vinyl</button><button data-menu="1" id="aadd">+</button></div>`;
   h += `<table class="altab"><thead><tr><th>#</th><th>Tracks</th><th>Duration</th><th>Rating</th><th>Plays</th><th>Recently played</th><th></th></tr></thead><tbody>${tr.map((t, i) =>
-    `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${stars('t', t.rk, t.r)}</td><td>${t.plays}</td><td>${dstr(t.last)}</td><td class="act"><button class="play" data-p="${i}">▶</button> ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
+    `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${t.rk ? TRLNK('data-p', i, t.title) : esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${stars('t', t.rk, t.r)}</td><td>${t.plays}</td><td>${dstr(t.last)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
   libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, 0);
   $('aback').onclick = navBack;
   $('aart').onclick = ev => { ev.preventDefault(); showArtist({name: t0.aartist ?? t0.artist}); };
   $('aplay').onclick = () => playQueue(toItems(tr), 0);
   $('aadd').title = 'Add to album collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'album', t0.alb, t0.album);
   $('avinyl').onclick = () => vinylScrobble(tr); vinylBtn();
-  box.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => playQueue(toItems(tr), +b.dataset.p));
+  box.querySelectorAll('a[data-p]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(toItems(tr), +a.dataset.p); });
+  box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = tr[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => openMenu(b, [tr[+b.dataset.m]]));
   loadSimilar(t0, box);
 }
@@ -1221,7 +1227,7 @@ async function showArtist(e){
       <div style="display:flex;gap:6px;margin-top:10px"><button id="aplay">▶ Play all</button><button data-menu="1" id="aadd">+</button></div></div>${latTile}</div>`;
   h += '<section class="hsec" style="margin-top:12px"><div class="topbox" style="margin:0;background:none;border:0;padding:0"><div><h3 style="margin:2px 0 6px">Most played albums</h3>' + (topA.length ? `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th></th><th>Album</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${topA.map((a, i) => row(a, i, 'a')).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div>';
   h += '<div><h3 style="margin:2px 0 6px">Most played tracks</h3>' + (topT.length ? `<table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Album</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${topT.map((t, i) =>
-    `<tr><td>${i + 1}</td><td>${cov('album', t.alb, 32)}</td><td>${esc(t.title)}</td><td>${bLnk(t.album, t.bid)}</td><td>${P(t)}</td><td>${stars('t', t.rk, t.r)}</td><td class="act"><button class="play" data-tp="${i}">▶</button> ${scBtn(t.rk, t.title, t.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div></div></section><div class="relhead">All releases</div>';
+    `<tr><td>${i + 1}</td><td>${cov('album', t.alb, 32)}</td><td>${t.rk ? TRLNK('data-tp', i, t.title) : esc(t.title)}</td><td>${bLnk(t.album, t.bid)}</td><td>${P(t)}</td><td>${stars('t', t.rk, t.r)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div></div></section><div class="relhead">All releases</div>';
   for(const k of kinds){
     const g = albs.filter(a => a.kind === k).sort((a, b) => (b.year || 0) - (a.year || 0) || cmpStr(a.name, b.name)); groups[k] = g; if(!g.length) continue;
     h += `<section class="hsec"><h3>${{Album: 'Albums', EP: 'EPs', Single: 'Singles'}[k]} (${g.length})</h3><table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th></th><th>Album</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${g.map((a, i) => row(a, i, k)).join('')}</tbody></table></section>`; }
@@ -1232,7 +1238,8 @@ async function showArtist(e){
   const aw = $('aimgw'); if(aw){ call('GET', '/api/artist/fb/' + e.art).then(r => { if(r.fallback) { aw.classList.add('fb'); aw.title = 'Placeholder image (cover of the latest release) – right-click: change artist image'; } }).catch(() => {}); aw.oncontextmenu = ev => { ev.preventDefault(); openArtistImg(e); }; aw.ondblclick = () => openArtistImg(e); }
   $('aplay').onclick = () => playQueue(toItems(albs.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).flatMap(a => a.tracks)), 0);
   $('aadd').title = 'Add to artist collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'artist', e.art, e.name);
-  box.querySelectorAll('button[data-tp]').forEach(b => b.onclick = () => playQueue(toItems(topT), +b.dataset.tp));
+  box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(toItems(topT), +a.dataset.tp); });
+  box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = topT[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-tm]').forEach(b => b.onclick = () => openMenu(b, [topT[+b.dataset.tm]]));
   box.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => playQueue(toItems(groups[b.dataset.g][+b.dataset.p].tracks), 0));
   box.querySelectorAll('button[data-m]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => { const a = groups[b.dataset.g][+b.dataset.m]; openCollMenu(b, 'album', a.alb, a.name); }; });
@@ -1347,8 +1354,8 @@ async function renderLib(){
   $('lthead').innerHTML = '<tr>' + heads.map(h => `<th>${h}</th>`).join('') + '</tr>';
   const rowHtml = (e, i) => {
     const c = `<td style="width:48px">${cov(v === 'art' ? 'artist' : 'album', v === 'art' ? e.art : e.alb, 40, v === 'art')}</td>`;
-    const nm = v === 'trk' ? `<td>${esc(e.name)}</td>` : `<td><a href="#" class="lnk" data-i="${i}" title="${v === 'art' ? 'Open artist page' : 'Open album page'}">${esc(e.name)}</a></td>`;
-    const act = `<td class="act"><button class="play" data-p="${i}" title="Abspielen">▶</button> ${v === 'trk' ? scBtn(e.rk, e.title, e.dur) : ''}<button data-i="${i}" data-menu="1" title="${v === 'trk' ? 'Add to playlist …' : v === 'alb' ? 'Add to album collection …' : 'Add to artist collection …'}">+</button></td>`;
+    const nm = v === 'trk' ? `<td>${e.rk ? TRLNK('data-tp', i, e.name) : esc(e.name)}</td>` : `<td><a href="#" class="lnk" data-i="${i}" title="${v === 'art' ? 'Open artist page' : 'Open album page'}">${esc(e.name)}</a></td>`;
+    const act = `<td class="act">${v === 'trk' ? (e.rk ? HBT('data-th', i) : '') : `<button class="play" data-p="${i}" title="Play">▶</button>`} ${v === 'trk' ? scBtn(e.rk, e.title, e.dur) : ''}<button data-i="${i}" data-menu="1" title="${v === 'trk' ? 'Add to playlist …' : v === 'alb' ? 'Add to album collection …' : 'Add to artist collection …'}">+</button></td>`;
     const gen = esc((e.genres || []).join(', '));
     const cells = v === 'trk' ? `${nm}<td>${aLnk(e.artist)}</td><td>${bLnk(e.album, e.bid)}</td><td>${e.year || ''}</td><td>${gen}</td><td data-c="p">${e.plays}</td><td>${stars('t', e.rk, e.r)}</td><td data-c="l">${dstr(e.last)}</td><td>${astr(e.added)}</td>`
       : v === 'alb' ? `${nm}<td>${aLnk(e.artist)}</td><td>${e.year || ''}</td><td>${gen}</td><td>${e.n}</td><td data-c="p">${e.plays}</td><td>${stars('a', e.alb, e.r)}</td><td data-c="l">${dstr(e.last)}</td><td>${astr(e.added)}</td>`
@@ -1363,11 +1370,13 @@ async function renderLib(){
       openCollMenu(b, v === 'art' ? 'artist' : 'album', v === 'art' ? e.art : e.alb, e.name); });
     sel('button[data-p]').forEach(b => b.onclick = async () => {
       const e = LSHOWN[+b.dataset.p];
-      try {
-        if(v !== 'trk') return playQueue(toItems(await libTracks({view: v, key: e.key})), 0);
-        const it = toItems([e])[0];                      // Titelansicht: nur dieser Titel; laeuft schon einer, kommt er in die Warteschlange
+      try { playQueue(toItems(await libTracks({view: v, key: e.key})), 0); } catch(err){ note('Error: ' + err.message, 6000); } });
+    sel('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault();
+      const e = LSHOWN[+a.dataset.tp];
+      try { const it = toItems([e])[0];                  // Titelansicht: nur dieser Titel; laeuft schon einer, kommt er in die Warteschlange
         if(isPlaying()) enqueue(it); else playQueue([it], 0);
       } catch(err){ note('Error: ' + err.message, 6000); } });
+    sel('button[data-th]').forEach(b => b.onclick = () => { const e = LSHOWN[+b.dataset.th]; trackHistory({rk: e.rk, name: e.title, sub: e.artist}); });
     sel('a.lnk[data-i]').forEach(a => a.onclick = ev => { ev.preventDefault(); const e = LSHOWN[+a.dataset.i];
       if(v === 'art') return showArtist(e); libTracks({view: 'alb', key: e.key}).then(showAlbum).catch(err => note('Error: ' + err.message, 6000)); });
   };
@@ -1713,7 +1722,7 @@ async function renderHome(){
     : '<div class="empty">No plays in the last 4 weeks</div>') + '</div>';
   h += '<div><h3 style="margin:10px 0 4px"><a href="#" class="lnk" data-stat="14" data-list="l-track" title="Go to statistics (period: last 2 weeks)">Most played tracks</a></h3>' + (T.length
     ? `<table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Album</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${T.map((x, i) =>
-      `<tr><td>${i + 1}</td><td>${cov('album', x.alb, 32)}</td><td>${esc(x.title)}<br>${aLnk(x.artist)}</td><td>${bLnk(x.album, x.bid)}</td><td>${x.plays}</td><td>${stars('t', x.rk, x.r)}</td><td class="act"><button class="play" data-tp="${i}">▶</button> ${scBtn(x.rk, x.title, x.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`
+      `<tr><td>${i + 1}</td><td>${cov('album', x.alb, 32)}</td><td>${x.rk ? TRLNK('data-tp', i, x.title) : esc(x.title)}<br>${aLnk(x.artist)}</td><td>${bLnk(x.album, x.bid)}</td><td>${x.plays}</td><td>${stars('t', x.rk, x.r)}</td><td class="act">${x.rk ? HBT('data-th', i) : ''} ${scBtn(x.rk, x.title, x.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`
     : '<div class="empty">No plays in the last 2 weeks</div>') + '</div></div></section>';
   const AR = hd.artists || [];
   h += '<section class="hsec"><h3>Top Artists</h3>' + (AR.length
@@ -1731,7 +1740,8 @@ async function renderHome(){
   if(!renderHome.prefs){ renderHome.prefs = true; loadHomePref(); }
   box.querySelectorAll('a[data-stat]').forEach(a => a.onclick = ev => { ev.preventDefault(); showTab('ana'); setRangeDays(+a.dataset.stat); const l = $(a.dataset.list); if(l && l.parentElement) l.parentElement.scrollIntoView({block: 'start'}); });
   box.querySelectorAll('.hpl').forEach(el => el.onclick = async () => { showTab('pl'); await loadPlaylists(); PL.creating = false; openPlaylist(el.dataset.pl); });
-  box.querySelectorAll('button[data-tp]').forEach(b => b.onclick = () => playQueue(toItems(T), +b.dataset.tp));
+  box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); playQueue(toItems(T), +a.dataset.tp); });
+  box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = T[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-tm]').forEach(b => b.onclick = () => openMenu(b, [T[+b.dataset.tm]]));
   box.querySelectorAll('button[data-ap]').forEach(b => b.onclick = async () => { try { playQueue(toItems(await libTracks({view: 'alb', key: A[+b.dataset.ap].bid})), 0); } catch(e){ note('Error: ' + e.message, 5000); } });
   box.querySelectorAll('button[data-am]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => openCollMenu(b, 'album', A[+b.dataset.am].alb, A[+b.dataset.am].album); });

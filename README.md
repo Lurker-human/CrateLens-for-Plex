@@ -55,6 +55,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - Plays your tracks in the browser through the local server (with transcoding), with queue, "up next", previous/next, seek and volume.
 - Reports "now playing" to Plex and counts a play exactly once (scrobble) so statistics and Plex stay in sync.
 - Scrobble a track or a whole album without playing audio (e.g. for vinyl).
+- In every track row (statistics, library, album, artist page, home, playlists) a click on the **track title** plays it: in the library's track view it is queued as "up next" if something is already playing, in lists and albums the playback starts there and continues with the following rows. The **clock icon** in the row opens the play history of that track.
 
 ## History and maintenance tools
 - **History**: every individual play, newest first, with play number per track, filter, links to album and artist, and delete (also removes the entry from the Plex history).
