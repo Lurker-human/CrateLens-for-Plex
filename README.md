@@ -5,7 +5,7 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 > Not affiliated with, endorsed by or sponsored by Plex Inc. "Plex" and "Plexamp" are trademarks of Plex Inc. Provided as is (MIT License). Back up your Plex database before bulk operations such as "Transfer plays".
 
 ## Demo
-[![Demo video on YouTube](https://img.youtube.com/vi/0yTNOlqyKT8/hqdefault.jpg)](https://www.youtube.com/watch?v=0yTNOlqyKT8)
+[![Demo video on YouTube](https://img.youtube.com/vi/5EAv-s2YryM/hqdefault.jpg)](https://www.youtube.com/watch?v=5EAv-s2YryM)
 
 *Click the picture to watch the demo video on YouTube.*
 
@@ -72,16 +72,20 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - "Refresh images" re-reads current artist pictures and covers from Plex.
 
 ## Playlists and collections
-- Create, rename, delete and reorder playlists (drag and drop), add/remove tracks, search within a playlist.
+- Create, rename, delete and reorder playlists (drag and drop), add/remove tracks, search within a playlist. The playlist list on the left is wider and uses the full height of the screen.
 - Add to existing or new playlists and album/artist collections from anywhere; recently used targets appear first.
-- Smart playlists are shown read-only.
+- Smart playlists are shown read-only, with a hint that they must be edited in the Plex Web App.
+- **Collections tab** (right of "Playlists"): same layout as the playlists – list on the left, selected collection on the right. The list is split into album collections and artist collections, with a filter field. In a collection you can search/filter its entries and remove one or several entries at once (tick checkboxes, Shift+click for a range, "select all"). Removing only takes an entry out of the collection; albums and artists stay in your library. Smart collections are shown read-only (🔒), with the same hint to edit them in the Plex Web App.
+- **Home page collections:** the Collections tab has a built-in guide that explains which collections the home page uses (names containing “new release”, “favorite album”, “anniversar”) and how to create smart collections with random sorting in the Plex Web App, so the home page stays dynamic.
+- The version number is shown next to the app name in the top-left corner.
+- **Own app window:** the buttons in the start window (“Open CrateLens for Plex …”) now open the dashboard maximized in its own browser window without tabs and address bar, but with the usual window controls (Chrome, Edge, Chromium or Brave in app mode; other browsers fall back to a normal new window). An optional switch in the header (“Warn before closing”, off by default) makes the browser ask for confirmation when you close the window while music is still playing.
 
 ## Player
 - Plays your tracks in the browser through the local server (with transcoding), with queue, "up next", previous/next, seek and volume.
 - Reports "now playing" to Plex and counts a play exactly once (scrobble) so statistics and Plex stay in sync.
 - **No double counting with Plexamp:** before the player counts a play, it checks in Plex whether the track was already counted during this playback (higher Plex play count, or a new history entry) – for example because Plexamp was opened in parallel. If so, nothing is counted a second time.
 - Star ratings of the current track (player bar) and of every track in the queue can be changed right there (click on the left/right half of a star).
-- In the play history (statistics), plays of the same track twice in a row within 120 seconds are highlighted in yellow (display only, nothing is deleted).
+- In the play history (statistics), plays of the same track twice in a row within 120 seconds are highlighted in pink (display only, nothing is deleted).
 - Smart playlists: the track count and duration shown in the list are updated from the real contents when you leave the smart playlist and remembered permanently (Plex's own values for smart playlists are often outdated).
 - Scrobble a track or a whole album without playing audio (e.g. for vinyl).
 - In every track row (statistics, library, album, artist page, home, playlists) a click on the **track title** plays it, and the **clock icon** opens the play history of that track. If something is already playing, the click either **queues** the track as "up next" (default) or **plays it immediately**; switch with the button in the player bar ("Queue" / "Now", remembered). If nothing is playing, playback starts at that track and continues with the following rows.

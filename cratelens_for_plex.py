@@ -8,7 +8,7 @@ An unofficial, community-made tool. Not affiliated with, endorsed by or sponsore
 SPDX-License-Identifier: MIT
 Copyright (c) 2026 VibeCoder - licensed under the MIT License (see LICENSE)
 """
-import base64, bisect, heapq, itertools, json, queue, random, re, unicodedata, secrets, sys, threading, time, webbrowser, urllib.request, urllib.parse, urllib.error
+import base64, bisect, heapq, itertools, json, os, queue, random, re, shutil, subprocess, unicodedata, secrets, sys, threading, time, webbrowser, urllib.request, urllib.parse, urllib.error
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -156,10 +156,10 @@ TEMPLATE = r'''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrateLens for Plex</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231f2328%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2222%22 fill=%22%232f3540%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%227%22 fill=%22%23e5a00d%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%222%22 fill=%22%231f2328%22/%3E%3Cpath d=%22M32 14a18 18 0 0 1 18 18%22 fill=%22none%22 stroke=%22%23e5a00d%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231f2328%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2222%22 fill=%22%232f3540%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%227%22 fill=%22%23c9648d%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%222%22 fill=%22%231f2328%22/%3E%3Cpath d=%22M32 14a18 18 0 0 1 18 18%22 fill=%22none%22 stroke=%22%23c9648d%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <style>
-  :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#76736c;--line:#e4e1da;--acc:#c2410c;--bar:#f1c9b4;--danger:#b91c1c}
-  @media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#201f1d;--ink:#ece9e2;--mute:#9a968c;--line:#34322e;--acc:#fb923c;--bar:#4a2e1d;--danger:#f87171}}
+  :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#76736c;--line:#e4e1da;--acc:#a63d68;--bar:#ecd3df;--danger:#b91c1c}
+  @media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#201f1d;--ink:#ece9e2;--mute:#9a968c;--line:#34322e;--acc:#c0638a;--bar:#4a2c3a;--danger:#f87171}}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
   header{padding:18px 24px 6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
@@ -168,6 +168,11 @@ TEMPLATE = r'''<!DOCTYPE html>
   .tabs{display:flex;gap:6px}
   .hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   h1.home{cursor:pointer;user-select:none}
+  h1 .ver{font-size:12px;font-weight:500;color:var(--mute);align-self:flex-end;margin-bottom:3px;margin-left:-4px}
+  details.colhelp{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--card)}
+  details.colhelp summary{cursor:pointer;font-weight:600;font-size:13px}
+  details.colhelp h4{margin:12px 0 4px;font-size:13px}
+  details.colhelp p,details.colhelp li{font-size:13px;line-height:1.5;color:var(--ink)} details.colhelp ol,details.colhelp ul{margin:4px 0 4px 20px;padding:0;display:block} details.colhelp ol{list-style:decimal} details.colhelp ul{list-style:disc} details.colhelp li{display:list-item!important;overflow:visible;list-style:inherit;margin:3px 0;padding:0;border:0;gap:0}
   .tabs button{padding:6px 14px;cursor:pointer}
   .tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
   main{display:grid;grid-template-columns:290px 1fr;gap:16px;padding:12px 24px 32px}
@@ -217,9 +222,13 @@ TEMPLATE = r'''<!DOCTYPE html>
   .plbar input[type=text]{flex:1;min-width:120px;width:auto}
   .plbar input[type=number]{width:70px}
   /* Playlists */
-  #pl{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:12px 24px 32px}
-  @media(max-width:900px){#pl{grid-template-columns:1fr}}
-  .pllist{max-height:70vh;overflow:auto}
+  #pl,#col{display:grid;grid-template-columns:420px 1fr;gap:16px;padding:12px 24px 32px;align-items:start}
+  /* Auswahlliste links: volle Bildschirmhoehe (Abstand zum oberen Rand setzt fitLists() als --plt; der Player unten wird beruecksichtigt) */
+  #pl > .card:first-child,#col > .card:first-child{position:sticky;top:12px;display:flex;flex-direction:column;height:calc(100vh - var(--plt,100px) - 16px - var(--ph,0px))}
+  body:has(#player:not([hidden])){--ph:64px}
+  @media(max-width:900px){#pl,#col{grid-template-columns:1fr} #pl > .card:first-child,#col > .card:first-child{position:static;height:auto} .pllist{max-height:50vh}}
+  .pllist{flex:1;min-height:0;overflow:auto}
+  .colh{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);padding:12px 10px 4px;font-weight:600}
   .pli{padding:8px 10px;border-radius:6px;cursor:pointer;display:flex;gap:8px;justify-content:space-between;align-items:baseline}
   .pli:hover{background:var(--bg)}
   .pli.on{background:var(--bar)}
@@ -280,7 +289,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   #vl .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(1100px,96vw);max-height:88vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
   #aimgw img.cov{border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--card),0 0 0 5px #000,0 6px 18px rgba(0,0,0,.28);transition:transform .15s,box-shadow .15s}
   #aimgw.fb img.cov{box-shadow:0 0 0 2px var(--card),0 0 0 5px #8b0000,0 6px 18px rgba(0,0,0,.28)}
-  #aimgw:hover img.cov{transform:scale(1.04);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--accent,#e5a00d),0 8px 22px rgba(0,0,0,.35)}
+  #aimgw:hover img.cov{transform:scale(1.04);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--accent,#c9648d),0 8px 22px rgba(0,0,0,.35)}
   #aimgw{margin:8px 14px 8px 8px}
   .aback{margin:0 0 8px}
   .ahead{display:flex;flex-wrap:wrap;align-items:center;gap:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 22px}
@@ -296,15 +305,15 @@ TEMPLATE = r'''<!DOCTYPE html>
   #aid .grid{display:grid;grid-template-columns:repeat(auto-fill,110px);gap:10px;margin:6px 0 12px}
   #aid .grid button.cand{padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer}
   #aid .grid button.cand img{width:106px;height:106px;object-fit:cover;border-radius:6px;display:block}
-  #aid .grid button.cand.sel{border-color:var(--accent,#e5a00d)}
+  #aid .grid button.cand.sel{border-color:var(--accent,#c9648d)}
   #aid h4{margin:8px 0 2px;font-size:13px}
   #histdlg,#aliasdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
   #aliasdlg .box,#histdlg .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(520px,92vw);max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
   #aliasdlg .hrow,#histdlg .hrow{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
   #aliasdlg .hrow span,#histdlg .hrow span{flex:1}
-  #vl-body tr.vl-dup td{background:rgba(255,214,0,.30)}
+  #vl-body tr.vl-dup td{background:rgba(166,61,104,.16)}
   .stars{display:inline-block;font-size:15px;line-height:1;cursor:pointer;white-space:nowrap;user-select:none;color:transparent;
-         background:linear-gradient(90deg,#f5b301 var(--p,0%),var(--bar,#555) var(--p,0%));-webkit-background-clip:text;background-clip:text}
+         background:linear-gradient(90deg,#c9648d var(--p,0%),var(--bar,#555) var(--p,0%));-webkit-background-clip:text;background-clip:text}
   table.reltab{table-layout:fixed;width:100%}
   table.reltab td,table.reltab th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hplgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
@@ -333,7 +342,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   @media(max-width:1000px){.simgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
   #busy{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 16px 6px 12px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center;font-size:13px}
   #busy[hidden]{display:none}
-  #busy i{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent,#e5a00d);border-radius:50%;animation:spin .8s linear infinite}
+  #busy i{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent,#c9648d);border-radius:50%;animation:spin .8s linear infinite}
   .simc .cov{width:100%!important;height:auto!important;aspect-ratio:1/1}
   .simt{margin-top:6px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sims{font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -354,14 +363,15 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#e5a00d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#e5a00d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.1</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
     <button id="tab-ana" class="on">Statistics</button>
     <button id="tab-pl">Playlists</button>
+    <button id="tab-col">Collections</button>
   </div>
-  <div class="hbtns"><span class="hint" id="meta"></span> <span class="hint" id="lupmsg"></span> <button id="lupd" hidden title="Starts a scan of the music library in Plex and then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button> <button id="thumbchk" title="Re-reads the current artist images and covers from Plex" style="font-size:12px;padding:2px 8px">↻ Refresh images</button> <button id="histchk" title="Checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Check history (60 days)</button></div>
+  <div class="hbtns"><span class="hint" id="meta"></span> <span class="hint" id="lupmsg"></span> <button id="lupd" hidden title="Starts a scan of the music library in Plex and then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button> <button id="thumbchk" title="Re-reads the current artist images and covers from Plex" style="font-size:12px;padding:2px 8px">↻ Refresh images</button> <button id="histchk" title="Checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Check history (60 days)</button> <label class="hint" id="cwlbl" hidden title="If music is still playing, closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label></div>
 </header>
 
 <div id="drop" hidden>
@@ -483,6 +493,13 @@ TEMPLATE = r'''<!DOCTYPE html>
     <div class="pllist" id="pllist"></div>
   </div>
   <div class="card" id="pldetail"><div class="empty">Select a playlist on the left.</div></div>
+</div>
+<div id="col" hidden>
+  <div class="card">
+    <div class="plbar"><input type="search" id="colfilter" placeholder="Filter collections …"></div>
+    <div class="pllist" id="collist"></div>
+  </div>
+  <div class="card" id="coldetail"><div class="empty">Select a collection on the left.</div></div>
 </div>
 <div id="player" hidden>
   <div id="p-cov"></div>
@@ -821,7 +838,7 @@ function renderDetail(){
   d.innerHTML = `
     <div class="plbar">${cov('playlist',p.id,64)}<h2 style="margin:0;flex:1;font-size:16px">${p.smart?'🔒 ':''}${esc(p.title)}</h2>
       <button id="d-play" class="primary" ${SESSION && PL.items.length ? '' : 'disabled'}>▶ Play playlist</button><button id="d-ren" ${ro?'disabled':''}>Rename</button></div>
-    ${ro?'<div class="hint" style="margin-bottom:8px">Smart playlist – maintained by Plex based on rules and read-only here.</div>':''}
+    ${ro?'<div class="hint" style="margin-bottom:8px">Smart playlist – maintained by Plex based on rules and read-only here. To change the rules, name or entries, use the Plex Web App.</div>':''}
     <div class="plbar"><input type="search" id="d-q" placeholder="Search this playlist (track, artist, album) …" style="flex:1;max-width:520px" value="${esc(PL.q || '')}"><span class="hint" id="d-qn"></span></div>
     <table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Artists</th><th>Album</th><th>Duration</th><th>Rating</th><th></th></tr></thead><tbody>
     ${PL.items.map((it,i)=>`<tr data-i="${i}"><td>${ro ? i+1 : `<input type="number" class="pos" min="1" max="${PL.items.length}" value="${i+1}" data-i="${i}" title="Enter a position and press Enter to move the track there">`}</td><td>${cov('album',it.alb,32)}</td><td>${it.rk ? TRLNK('data-pl', i, it.title) : esc(it.title)}</td><td>${aLnk(it.artist)}</td><td>${bLnk(it.album, null, it.aartist || it.artist)}</td><td>${fmtTime(it.duration)}</td><td>${stars('t', it.rk, it.r)}</td>
@@ -896,6 +913,108 @@ function renderNew(){
 }
 $('plfilter').oninput = renderPlList;
 $('plnew').onclick = renderNew;
+
+/* ---------- Collections (Album und Artist; intelligente nur lesbar) ---------- */
+const COL = {list: {album: [], artist: []}, cur: null, items: [], sel: new Set(), q: '', last: -1};
+const COLKIND = {album: 'Album collections', artist: 'Artist collections'};
+function colHelp(open){
+  return `<details class="colhelp"${open ? ' open' : ''}><summary>Which collections does the home page need? – Guide to smart collections</summary>
+    <h4>Collections shown on the home page</h4>
+    <p>The home page looks for three <b>album collections</b> in your music library. The collection name only has to contain the search term (upper/lower case does not matter):</p>
+    <ul><li><b>New releases</b> – name contains “new release”</li><li><b>Favorite albums</b> – name contains “favorite album”</li><li><b>Anniversaries</b> – name contains “anniversar”</li></ul>
+    <p>If one is missing, the home page shows a hint in its place. Regular and smart collections both work. Smart collections sorted randomly change their entries every time they are loaded – this keeps the home page varied.</p>
+    <h4>Creating a smart collection with random sorting in the Plex Web App</h4>
+    <ol><li>Open your music library in the Plex Web App and switch to the album view (“Albums”).</li>
+      <li>Set filters at the top, for example for <i>New releases</i>: release date/year within the last year; for <i>Favorite albums</i>: rating at least 4 stars; for <i>Anniversaries</i>: release year matching round anniversaries (e.g. year is 2016 or 2006).</li>
+      <li>Set the sort order to <b>Randomly</b> (Random).</li>
+      <li>In the filter bar menu choose “Save as Smart Collection” and give it a name that contains the search term above (e.g. “New releases”).</li>
+      <li>Here in the dashboard click “Update from Plex” or reload the home page.</li></ol>
+    <p class="hint">The exact menu labels can differ slightly depending on your Plex version. The collection then also appears in the list on the left (with 🔒, because smart collections are read-only here). You maintain their rules in Plex.</p>
+  </details>`;
+}
+async function loadCollections(keep){
+  try { COL.list = await call('GET', '/api/collections-all'); }
+  catch(e){ $('collist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if(COL.cur){ const all = [...COL.list.album, ...COL.list.artist]; const c = all.find(x => x.id === COL.cur.id); if(c){ c.kind = COL.cur.kind; COL.cur = c; } else { COL.cur = null; $('coldetail').innerHTML = '<div class="empty">Select a collection on the left.</div>' + colHelp(true); } }
+  renderColList();
+  if(keep && COL.cur) openCollection(COL.cur.id, COL.cur.kind);
+}
+function renderColList(){
+  const q = $('colfilter').value.toLowerCase();
+  let h = '';
+  for(const k of ['album', 'artist']){
+    const l = COL.list[k].filter(c => c.title.toLowerCase().includes(q));
+    h += `<div class="colh">${COLKIND[k]} (${l.length})</div>`
+      + (l.map(c => `<div class="pli ${COL.cur && COL.cur.id === c.id ? 'on' : ''}" data-id="${c.id}" data-k="${k}"><span>${c.smart ? '🔒 ' : ''}${esc(c.title)}</span><small>${c.count} ${k === 'album' ? 'albums' : 'artists'}</small></div>`).join('')
+        || '<div class="empty">No collections</div>');
+  }
+  $('collist').innerHTML = h;
+  $('collist').querySelectorAll('.pli').forEach(el => el.onclick = () => openCollection(el.dataset.id, el.dataset.k));
+}
+async function openCollection(id, kind){
+  const c = COL.list[kind].find(x => x.id === id); if(!c) return;
+  if(!COL.cur || COL.cur.id !== id){ COL.q = ''; COL.last = -1; }
+  c.kind = kind; COL.cur = c; COL.sel.clear();
+  try { COL.items = (await call('GET', '/api/collection/' + id)).items; } catch(e){ return alert('Error: ' + e.message); }
+  if(c.smart) c.count = COL.items.length;
+  renderColList(); renderColDetail();
+}
+function colRowsOk(it, q){ return !q || `${it.title} ${it.artist || ''}`.toLowerCase().includes(q); }
+function renderColDetail(){
+  const c = COL.cur, d = $('coldetail'), ro = c.smart, isA = c.kind === 'album';
+  d.innerHTML = `
+    <div class="plbar"><h2 style="margin:0;flex:1;font-size:16px">${ro ? '🔒 ' : ''}${esc(c.title)} <small class="hint">${COL.items.length} ${isA ? 'albums' : 'artists'}</small></h2></div>
+    ${ro ? '<div class="hint" style="margin-bottom:8px">Smart collection – maintained by Plex according to rules and read-only here. To change the rules, name or entries, use the Plex Web App.</div>' : ''}
+    <div class="plbar"><input type="search" id="c-q" placeholder="In dieser Collection suchen …" style="flex:1;max-width:520px" value="${esc(COL.q || '')}"><span class="hint" id="c-qn"></span>
+      ${ro ? '' : '<span style="flex:1"></span><button id="c-del" class="danger" disabled>Remove selected</button>'}</div>
+    <table><thead><tr>${ro ? '' : '<th style="width:28px"><input type="checkbox" id="c-all" title="Select all shown"></th>'}<th></th><th>${isA ? 'Album' : 'Artist'}</th>${isA ? '<th>Artists</th><th>Year</th><th>Tracks</th>' : '<th>Albums</th>'}<th></th></tr></thead><tbody>
+    ${COL.items.map((it, i) => `<tr data-i="${i}">${ro ? '' : `<td><input type="checkbox" class="cc" data-i="${i}"></td>`}<td>${cov(isA ? 'album' : 'artist', it.id, 40, !isA)}</td>`
+      + (isA ? `<td><a href="#" class="lnk" data-album="${esc(it.title)}" data-albid="${it.id}"${it.artist ? ` data-aa="${esc(it.artist)}"` : ''} title="Open album page">${esc(it.title)}</a></td><td>${aLnk(it.artist)}</td><td>${it.year || ''}</td><td>${it.n != null ? it.n : ''}</td>`
+                : `<td>${aLnk(it.title)}</td><td>${it.n != null ? it.n : ''}</td>`)
+      + `<td class="act">${ro ? '' : `<button class="danger" data-rm="${i}" title="Remove from collection">✕</button>`}</td></tr>`).join('')
+      || `<tr><td colspan="7" class="empty">Empty</td></tr>`}</tbody></table>` + colHelp(false);
+  const rows = () => [...d.querySelectorAll('tbody tr[data-i]')].filter(tr => tr.style.display !== 'none');
+  const upd = () => { const n = COL.sel.size, b = $('c-del'); if(b){ b.disabled = !n; b.textContent = n ? `Remove ${n} ${n === 1 ? 'entry' : 'entries'}` : 'Remove selected'; }
+    const a = $('c-all'); if(a){ const r = rows(); a.checked = !!r.length && r.every(tr => COL.sel.has(COL.items[+tr.dataset.i].id)); } };
+  const applyQ = () => {      /* Filter: Zeilen nur ausblenden; ausgeblendete Eintraege werden abgewaehlt, damit nichts Unsichtbares entfernt wird */
+    const q = ($('c-q').value || '').trim().toLowerCase(); COL.q = $('c-q').value; let n = 0;
+    d.querySelectorAll('tbody tr[data-i]').forEach(tr => { const it = COL.items[+tr.dataset.i], ok = colRowsOk(it, q); tr.style.display = ok ? '' : 'none'; if(ok) n++;
+      else { COL.sel.delete(it.id); const cb = tr.querySelector('.cc'); if(cb) cb.checked = false; } });
+    $('c-qn').textContent = q ? `${n} of ${COL.items.length} ${isA ? 'albums' : 'artists'}` : ''; upd();
+  };
+  $('c-q').oninput = applyQ; applyQ();
+  if(ro) return;
+  d.querySelector('tbody').addEventListener('click', ev => {
+    const cb = ev.target.closest('.cc'); if(!cb) return;
+    const r = rows(), tr = cb.closest('tr'), i = r.indexOf(tr);
+    const set = (t, on) => { const it = COL.items[+t.dataset.i]; t.querySelector('.cc').checked = on; on ? COL.sel.add(it.id) : COL.sel.delete(it.id); };
+    if(ev.shiftKey && COL.last >= 0 && COL.last < r.length){ const [a, z] = [Math.min(i, COL.last), Math.max(i, COL.last)]; for(let k = a; k <= z; k++) set(r[k], cb.checked); }
+    else set(tr, cb.checked);
+    COL.last = i; upd(); });
+  $('c-all').onchange = ev => { rows().forEach(tr => { const it = COL.items[+tr.dataset.i]; tr.querySelector('.cc').checked = ev.target.checked; ev.target.checked ? COL.sel.add(it.id) : COL.sel.delete(it.id); }); upd(); };
+  $('c-del').onclick = () => colRemove([...COL.sel]);
+  d.querySelectorAll('button[data-rm]').forEach(b => b.onclick = () => colRemove([COL.items[+b.dataset.rm].id]));
+}
+async function colRemove(ids){
+  const c = COL.cur; if(!c || c.smart || !ids.length) return;
+  const names = ids.map(id => (COL.items.find(x => x.id === id) || {}).title).filter(Boolean);
+  const what = ids.length === 1 ? `“${names[0]}”` : `${ids.length} entries`;
+  if(!confirm(`Remove ${what} from “${c.title}”?\n(${c.kind === 'album' ? 'The albums stay' : 'The artists stay'} in your library.)`)) return;
+  try {
+    const r = await call('POST', `/api/collection/${c.id}/remove`, {ids});
+    note(r.failed ? `${r.removed} removed, ${r.failed} failed.` : (r.removed === 1 ? '1 entry removed.' : `${r.removed} entries removed.`), 4000);
+  } catch(e){ alert('Error: ' + e.message); }
+  await loadCollections(true); HOME_SEQ++;
+}
+$('colfilter').oninput = renderColList;
+$('coldetail').innerHTML = '<div class="empty">Select a collection on the left.</div>' + colHelp(true);
+/* Hoehe der Auswahlliste an den Bildschirm anpassen (Abstand der Karte zum oberen Seitenrand) */
+function fitLists(){
+  document.querySelectorAll('#pl > .card:first-child, #col > .card:first-child').forEach(c => {
+    if(!c.offsetParent) return; const pr = c.parentElement, top = pr.getBoundingClientRect().top + window.scrollY + parseFloat(getComputedStyle(pr).paddingTop || 0);
+    c.style.setProperty('--plt', Math.round(top) + 'px'); });
+}
+window.addEventListener('resize', fitLists);
 
 /* ---------- Bilder ---------- */
 const cov = (kind, id, size, round) => (SESSION && id)
@@ -1124,6 +1243,7 @@ function curState(){
   if(!$('home').hidden) return {fn: () => showTab('home'), y};
   if(!$('app').hidden) return {fn: () => showTab('ana'), y};
   if(!$('pl').hidden) return {fn: () => showTab('pl'), y};
+  if(!$('col').hidden) return {fn: () => showTab('col'), y};
   if(!$('lib').hidden && !$('lartist').hidden && LASTPAGE) return {fn: LASTPAGE, y, page: true};
   return {fn: () => showTab('lib'), y};
 }
@@ -1146,8 +1266,8 @@ function busy(on){
 }
 function libShell(){      /* Bibliotheks-Reiter anzeigen, ohne die Liste neu aufzubauen */
   if(!$('lib').hidden) return;
-  $('app').hidden = true; $('pl').hidden = true; $('home').hidden = true; $('lib').hidden = false;
-  ['home','ana','lib','pl'].forEach(x => $('tab-'+x).classList.toggle('on', x === 'lib'));
+  $('app').hidden = true; $('pl').hidden = true; $('col').hidden = true; $('home').hidden = true; $('lib').hidden = false;
+  ['home','ana','lib','pl','col'].forEach(x => $('tab-'+x).classList.toggle('on', x === 'lib'));
 }
 /* Ladesymbol direkt im angeklickten Cover bzw. Artist-Bild */
 function imgSpin(im){
@@ -1306,7 +1426,7 @@ async function updateLibrary(){
       if(s.busy){ msg.textContent = s.msg || '…'; continue; }
       if(s.err) return done('Update failed: ' + s.err, 10000);
       const r = s.res || {}; msg.textContent = 'Rebuilding the library …';
-      const tab = ['home','ana','lib','pl'].find(x => $('tab-' + x).classList.contains('on')) || 'home';
+      const tab = ['home','ana','lib','pl','col'].find(x => $('tab-' + x).classList.contains('on')) || 'home';
       if(tab === 'lib' && LIB.meta){
         const g = $('lgenre').value;
         LIB.meta = await call('GET', '/api/library/meta');
@@ -1317,7 +1437,7 @@ async function updateLibrary(){
       } else {      /* andere Seite: Bibliothek beim nächsten Öffnen neu laden, aktuelle Seite auffrischen */
         LIB.meta = null; LIB.p = null; TRKC = null; HOME_SEQ++;
         await loadTrkMaps(tab);
-        if(tab !== 'pl'){ STATS_DIRTY = true; showTab(tab); } else refreshHistory();
+        if(tab !== 'pl' && tab !== 'col'){ STATS_DIRTY = true; showTab(tab); } else refreshHistory();
       }
       return done((r.tracks > 0 ? (r.tracks === 1 ? '1 new track' : `${fmt(r.tracks)} new tracks`) + (r.albums ? (r.albums === 1 ? ' in 1 new album' : ` in ${fmt(r.albums)} new albums`) : '') + ' imported' : 'No new tracks found')
         + ` (library: ${fmt(r.total)} tracks).` + (r.warn || ''), 9000);
@@ -1580,7 +1700,7 @@ $('vl').addEventListener('click', ev => { if(ev.target.closest('a.lnk[data-artis
 $('vl').onclick = ev => { if(ev.target === $('vl')) $('vl').hidden = true; };
 $('vlbtn').onclick = () => { $('vl').hidden = false; loadVerlauf(true); };
 const vlRows = () => [...$('vl-body').querySelectorAll('tr[data-ts]')];
-/* Gelb markieren: derselbe Titel zweimal direkt hintereinander mit hoechstens 120 s Abstand (nur Anzeige, es wird nichts geloescht) */
+/* Rosa markieren: derselbe Titel zweimal direkt hintereinander mit hoechstens 120 s Abstand (nur Anzeige, es wird nichts geloescht) */
 function vlMark(){
   const rows = vlRows(); rows.forEach(r => { r.classList.remove('vl-dup'); r.title = ''; });
   for(let i = 1; i < rows.length; i++){ const a = rows[i - 1], b = rows[i];
@@ -1751,6 +1871,14 @@ async function refreshThumbs(manual){
 }
 $('thumbchk').onclick = () => refreshThumbs(true);
 $('lupd').onclick = updateLibrary;
+/* Schliessen-Warnung (Schalter in der Kopfzeile, standardmaessig aus): Wenn noch Musik laeuft, muss das Schliessen/Neuladen des Fensters bestaetigt werden (den Text des Dialogs bestimmt der Browser) */
+let CLOSEWARN = false;
+async function loadCloseWarn(){ try { if(SESSION) CLOSEWARN = !!(await call('GET', '/api/prefs')).closewarn; else CLOSEWARN = localStorage.getItem('closewarn') === '1'; } catch(e){} $('closewarn').checked = CLOSEWARN; }
+$('closewarn').onchange = () => { CLOSEWARN = $('closewarn').checked; try { if(SESSION) call('POST', '/api/prefs', {closewarn: CLOSEWARN}).catch(() => {}); else localStorage.setItem('closewarn', CLOSEWARN ? '1' : '0'); } catch(e){} };
+window.addEventListener('beforeunload', ev => {
+  const a = $('aud');
+  if(CLOSEWARN && a && !$('player').hidden && !a.paused && !a.ended){ ev.preventDefault(); ev.returnValue = ''; return ''; }
+});
 $('brand').onclick = () => { if(!$('tabs').hidden) { showTab('home'); window.scrollTo(0, 0); } };   /* Logo/Name = Startseite (der Tab bleibt) */
 setTimeout(() => refreshThumbs(false), 3000);
 /* ---------- Startseite ---------- */
@@ -1763,10 +1891,11 @@ async function renderHome(){
   if(my !== HOME_SEQ) return;
   if(hd.err){ box.innerHTML = `<div class="empty">${esc(hd.err)}</div>`; return; }
   const top5 = pl.slice(0, 5); PL.list = pl.length ? pl : PL.list;
+  const HCN = {neu: 'new release', fav: 'favorite album', jub: 'anniversar'};
   const row = (k, label) => { const c = (hd.coll || {})[k] || {items: []};
     return `<section class="hsec"><h3>${esc(c.title || label)}</h3>` + (c.items.length
       ? `<div class="hgrid">${c.items.map(a => `<div class="simc">${cov('album', a.alb, 220)}<div class="simt">${bLnk(a.album, a.bid)}</div><div class="sims">${aLnk(a.artist)}${a.year ? ' · ' + a.year : ''}</div></div>`).join('')}</div>`
-      : `<div class="empty">${c.title ? 'The collection is empty.' : `No collection “${esc(label)}” found in Plex.<br>You can create one: in the library’s album view, click the plus and create a collection with exactly this name.<br>For changing entries, create a Smart Collection with exactly this name in the Plex Web App instead and set its sort order to “Random”.`}</div>`) + '</section>'; };
+      : `<div class="empty">${c.title ? 'The collection is empty.' : `No collection “${esc(label)}” found in Plex.<br>The home page looks for an album collection whose name contains “${HCN[k]}”. You can create one in the library’s album view via the plus, or – for changing entries – as a smart collection with random sort order in the Plex Web App (guide in the “Collections” tab).`}</div>`) + '</section>'; };
   const T = hd.tracks, A = hd.albums;
   let h = '<section class="hsec"><h3>Your playlists</h3>' + (top5.length
     ? `<div class="hplgrid">${top5.map(p => `<div class="hpl" data-pl="${p.id}">${cov('playlist', p.id, 48)}<span style="min-width:0"><b>${esc(p.title)}</b><small>${p.count} Tracks</small></span></div>`).join('')}</div>`
@@ -1811,23 +1940,25 @@ $('hsearch').oninput = async () => {      /* Eingabe auf der Startseite: weiter 
 const loadTrkMaps = tab => SESSION ? call('POST', '/api/track/merge', {}).then(r => { const n = JSON.stringify(r.map) + JSON.stringify(r.tart) + (r.missing || []).length; if(n !== JSON.stringify(TRKMAP) + JSON.stringify(TRKART) + MISSING.size){ TRKMAP = r.map; TRKART = r.tart || {}; MISSING = new Set(r.missing || []); $('missnote').textContent = MISSING.size ? (MISSING.size === 1 ? '1 track with plays is' : `${fmt(MISSING.size)} tracks with plays are`) + ' no longer in the library.' : ''; STATS_DIRTY = true; if(tab === 'ana') { STATS_DIRTY = false; render(); } } }).catch(() => {}) : null;
 function showTab(t){
   if(t !== 'pl' && !$('pl').hidden) smartLeave();      /* Smart-Playlist wird verlassen: Titelzahl in der Liste aktualisieren */
-  $('app').hidden = t !== 'ana' || !DATA.length; $('pl').hidden = t !== 'pl'; $('lib').hidden = t !== 'lib'; $('home').hidden = t !== 'home'; 
-  ['home','ana','lib','pl'].forEach(x => $('tab-'+x).classList.toggle('on', t===x));
+  $('app').hidden = t !== 'ana' || !DATA.length; $('pl').hidden = t !== 'pl'; $('col').hidden = t !== 'col'; $('lib').hidden = t !== 'lib'; $('home').hidden = t !== 'home'; 
+  ['home','ana','lib','pl','col'].forEach(x => $('tab-'+x).classList.toggle('on', t===x));
   if(t==='home') renderHome();
   loadTrkMaps(t);
   if(t==='pl') loadPlaylists(true);
+  if(t==='col') loadCollections(true);
+  fitLists();
   if(t==='lib') loadLib();
   refreshHistory();
   if(t==='ana' && STATS_DIRTY){ STATS_DIRTY = false; render(); }
 }
-['home','ana','lib','pl'].forEach(x => $('tab-' + x).onclick = () => { NAV.stack.length = 0; NAV.origin = null; showTab(x); });
+['home','ana','lib','pl','col'].forEach(x => $('tab-' + x).onclick = () => { NAV.stack.length = 0; NAV.origin = null; showTab(x); });
 
 $('file').onchange = e => e.target.files[0] && e.target.files[0].text().then(t => init(JSON.parse(t)));
 document.body.ondragover = e => e.preventDefault();
 document.body.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; f && f.text().then(t => init(JSON.parse(t))); };
 
 if(SESSION){
-  $('tabs').hidden = false; $('plsave').hidden = false; $('lupd').hidden = false;
+  $('tabs').hidden = false; $('plsave').hidden = false; $('lupd').hidden = false; $('cwlbl').hidden = false; loadCloseWarn();
   Promise.all([call('GET','/api/settings').catch(() => ({})), call('GET','/api/history')])
     .then(([s, r]) => { setExcl(s); init(r.rows); showTab('home'); call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {}); })
     .catch(e => { $('nodata').hidden = false; $('nodata').textContent = 'Error while loading: ' + e.message; });
@@ -2327,6 +2458,55 @@ def coll_list(kind):
         out.append({"id": str(c["ratingKey"]), "title": c.get("title", ""), "count": int(c.get("childCount") or 0)})
     out.sort(key=lambda x: x["title"].lower())
     return out
+
+
+def coll_all():
+    """Alle Collections der Musikbibliothek fuer den Collections-Reiter: {'album': [...], 'artist': [...]}, inkl. intelligenter (smart=True, nur lesbar)."""
+    b, t = conn()
+    out = {"album": [], "artist": []}
+    for c in api(b, t, f"/library/sections/{STATE['section']}/collections").get("Metadata", []):
+        kind = c.get("subtype") or ""
+        if kind not in out:
+            continue
+        out[kind].append({"id": str(c["ratingKey"]), "title": c.get("title", ""), "count": int(c.get("childCount") or 0),
+                          "smart": str(c.get("smart") or "0") in ("1", "true")})
+    for k in out:
+        out[k].sort(key=lambda x: x["title"].lower())
+    return out
+
+
+def coll_items(cid):
+    """Eintraege einer Collection (Alben bzw. Kuenstler*innen)."""
+    b, t = conn()
+    items = paged(b, t, f"/library/collections/{int(cid)}/children", lambda m: None, "")
+    out = []
+    for i in items:
+        kind = i.get("type") or "album"
+        out.append({"id": str(i["ratingKey"]), "type": kind, "title": i.get("title", ""),
+                    "artist": i.get("parentTitle", "") if kind == "album" else "",
+                    "year": i.get("year"), "n": i.get("leafCount") if kind == "album" else i.get("childCount")})
+    return out
+
+
+def coll_remove(cid, ids):
+    """Eintraege aus einer (nicht intelligenten) Collection entfernen. Die Alben/Kuenstler*innen selbst bleiben in der Bibliothek."""
+    b, t = conn()
+    cid = int(cid)
+    al = coll_all()
+    c = next((x for x in al["album"] + al["artist"] if x["id"] == str(cid)), None)
+    if not c:
+        raise RuntimeError("Collection nicht gefunden.")
+    if c["smart"]:
+        raise RuntimeError("Intelligente Collections lassen sich hier nicht bearbeiten.")
+    done, failed = 0, 0
+    for i in ids:
+        try:
+            api(b, t, f"/library/collections/{cid}/items/{int(i)}", method="DELETE")
+            done += 1
+        except Exception:
+            failed += 1
+    _TTL.clear()
+    return {"removed": done, "failed": failed}
 
 
 def coll_add(cid, rks):
@@ -3871,6 +4051,8 @@ def handle(method, path, query, body):
             d["homehide"] = bool(body.get("homehide"))
         if "clickq" in body:
             d["clickq"] = bool(body.get("clickq"))
+        if "closewarn" in body:
+            d["closewarn"] = bool(body.get("closewarn"))
         ss = body.get("smartstat")
         if isinstance(ss, dict):       # zuletzt bekannte Titelzahl/Dauer der Smart-Playlists (Plex meldet veraltete Werte)
             cur = d.get("smartstat") if isinstance(d.get("smartstat"), dict) else {}
@@ -3999,6 +4181,12 @@ def handle(method, path, query, body):
         return recent_mark(body.get("kind"), body.get("id"))
     if method == "GET" and len(p) == 3 and p[:2] == ["api", "collections"] and p[2] in ("album", "artist"):
         return {"collections": coll_list(p[2])}
+    if method == "GET" and p == ["api", "collections-all"]:
+        return coll_all()
+    if method == "GET" and len(p) == 3 and p[:2] == ["api", "collection"]:
+        return {"items": coll_items(p[2])}
+    if method == "POST" and len(p) == 4 and p[:2] == ["api", "collection"] and p[3] == "remove":
+        return coll_remove(p[2], [int(x) for x in body.get("ids") or []])
     if method == "POST" and p == ["api", "collections", "add"]:
         return coll_add(body["id"], [int(x) for x in body.get("rks") or []])
     if method == "POST" and p == ["api", "collections", "create"]:
@@ -4120,7 +4308,7 @@ class Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         if method == "GET" and u.path == "/":
             if q.get("k", [""])[0] != STATE["key"]:
-                return self._send(403, "Please open the manager from the program window.".encode("utf-8"), "text/plain")
+                return self._send(403, "Please open CrateLens for Plex from the program window.".encode("utf-8"), "text/plain")
             html = TEMPLATE.replace("/*__SESSION__*/null", json.dumps(STATE["key"]))
             return self._send(200, html.encode("utf-8"), "text/html")
         if method == "GET" and u.path.startswith("/stream/"):
@@ -4494,13 +4682,41 @@ def start_server():
     return f"http://127.0.0.1:{STATE['port']}/?k={STATE['key']}"
 
 
+def open_app_window(url):
+    """Open CrateLens maximized in its own browser window without tabs and address bar (Chrome/Edge/Chromium in app mode; window controls and taskbar stay visible).
+    Without a suitable browser (e.g. only Firefox) a normal new browser window is opened."""
+    cands = []
+    if sys.platform == "win32":
+        for env in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+            base = os.environ.get(env)
+            if base:
+                cands += [os.path.join(base, r"Google\Chrome\Application\chrome.exe"), os.path.join(base, r"Microsoft\Edge\Application\msedge.exe"),
+                          os.path.join(base, r"Chromium\Application\chrome.exe"), os.path.join(base, r"BraveSoftware\Brave-Browser\Application\brave.exe")]
+    elif sys.platform == "darwin":
+        cands += ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                  "/Applications/Chromium.app/Contents/MacOS/Chromium", "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"]
+    for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser"):
+        w = shutil.which(n)
+        if w:
+            cands.append(w)
+    for exe in cands:
+        if exe and os.path.exists(exe):
+            try:
+                subprocess.Popen([exe, f"--app={url}", "--start-maximized"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return True
+            except Exception:
+                continue
+    webbrowser.open_new(url)
+    return False
+
+
 # ---------------- Fenster ----------------
 class App:
     def __init__(self, root):
         self.root, self.q, self.libs = root, queue.Queue(), []
         root.title("CrateLens for Plex")
         try:        # Fenster- und Taskleisten-Symbol (gleiches Bild wie das Browser-Icon)
-            self._icon = tk.PhotoImage(data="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")
+            self._icon = tk.PhotoImage(data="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")
             root.iconphoto(True, self._icon)
         except Exception:
             pass
@@ -4527,16 +4743,16 @@ class App:
         self.lib = ttk.Combobox(f, state="readonly", width=30); self.lib.grid(row=8, column=0, sticky="w")
         self.lib.bind("<<ComboboxSelected>>", lambda e: self.sync())
         self.b1 = ttk.Button(f, text="Reconnect", command=self.connect); self.b1.grid(row=8, column=1, sticky="e")
-        self.b_open = ttk.Button(f, text="Open manager (saved data)", command=self.open_dash)
+        self.b_open = ttk.Button(f, text="Open CrateLens for Plex (saved data)", command=self.open_dash)
         self.b_open.grid(row=9, column=0, columnspan=2, sticky="we", pady=(14, 4))
-        self.b2 = ttk.Button(f, text="Load new plays and tracks & open manager", command=lambda: self.run(False), state="disabled")
+        self.b2 = ttk.Button(f, text="Load new plays and tracks & open CrateLens for Plex", command=lambda: self.run(False), state="disabled")
         self.b2.grid(row=10, column=0, columnspan=2, sticky="we", pady=4)
         self.b3 = ttk.Button(f, text="Reload everything (also detect deleted tracks)", command=lambda: self.run(True), state="disabled")
         self.b3.grid(row=11, column=0, columnspan=2, sticky="we", pady=4)
         self.status = tk.StringVar()
         ttk.Label(f, textvariable=self.status, wraplength=530, foreground="#555").grid(row=12, column=0, columnspan=2, sticky="w", pady=(8, 0))
         ttk.Label(f, text=f"All data of this program is stored here: {DATA}", wraplength=530, foreground="#888").grid(row=13, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        ttk.Label(f, text="The manager runs only locally on this computer while this window is open.\nUnofficial community tool, not affiliated with, endorsed by or sponsored by Plex Inc.", foreground="#888").grid(row=14, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Label(f, text="CrateLens runs only locally on this computer while this window is open.\nUnofficial community tool, not affiliated with, endorsed by or sponsored by Plex Inc.", foreground="#888").grid(row=14, column=0, columnspan=2, sticky="w", pady=(4, 0))
         f.columnconfigure(0, weight=1)
         STATE["rows"] = load_json(OUT_JSON); LIVE.clear()
         c = load_json(OUT_LIB)
@@ -4576,7 +4792,7 @@ class App:
                     self.tok.set(tok); self.url.set(servers[0][1]); self.busy(False)
                     extra = f" (others found: {', '.join(n for n, _ in servers[1:])}; change the address above if needed)" if len(servers) > 1 else ""
                     self.status.set(f"Signed in. Server “{servers[0][0]}” found{extra}."); self.connect()
-                elif kind == "done": self.busy(False); self.status.set(val); webbrowser.open(start_server())
+                elif kind == "done": self.busy(False); self.status.set(val); open_app_window(start_server())
                 elif kind == "err": self.busy(False); self.status.set("Error: " + val); messagebox.showerror("Error", val)
         except queue.Empty:
             pass
@@ -4598,7 +4814,7 @@ class App:
         threading.Thread(target=run, daemon=True).start()
 
     def open_dash(self):
-        self.sync(); webbrowser.open(start_server())
+        self.sync(); open_app_window(start_server())
 
     def login(self):
         self.busy(True); self.status.set("Starting sign-in ...")
