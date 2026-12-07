@@ -241,6 +241,11 @@ TEMPLATE = r'''<!DOCTYPE html>
   th{font-size:12px;color:var(--mute);font-weight:500}
   td.act{white-space:nowrap;text-align:right}
   td.act button{padding:1px 7px}
+  button.kbtn{min-width:28px;text-align:center;padding:1px 6px;font-size:12px;line-height:1.3;opacity:.85}
+  button.kbtn.man{border-color:var(--acc);color:var(--acc)}
+  .hsec .xr{display:none}
+  .hsec.exp .xr{display:table-row}
+  a.smore{display:inline-block;margin-top:6px;cursor:pointer;color:var(--acc);font-size:12.5px;padding:4px 2px}
   .res{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px}
   .res div{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -363,7 +368,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.1</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.2</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -371,7 +376,7 @@ TEMPLATE = r'''<!DOCTYPE html>
     <button id="tab-pl">Playlists</button>
     <button id="tab-col">Collections</button>
   </div>
-  <div class="hbtns"><span class="hint" id="meta"></span> <span class="hint" id="lupmsg"></span> <button id="lupd" hidden title="Starts a scan of the music library in Plex and then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button> <button id="thumbchk" title="Re-reads the current artist images and covers from Plex" style="font-size:12px;padding:2px 8px">↻ Refresh images</button> <button id="histchk" title="Checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Check history (60 days)</button> <label class="hint" id="cwlbl" hidden title="If music is still playing, closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label></div>
+  <div class="hbtns"><span class="hint" id="lupmsg"></span> <button id="lupd" hidden title="Starts a scan of the music library in Plex and then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button> <button id="syncchk" title="Re-reads the current artist images and covers from Plex and checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Images &amp; history</button> <label class="hint" id="cwlbl" hidden title="If music is still playing, closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label></div>
 </header>
 
 <div id="drop" hidden>
@@ -746,7 +751,6 @@ function render(){
   if(!nameEdited) $('plName').value = `Top ${$('plN').value} ${$('from').value} to ${$('to').value}` + (state.genres.size ? ' – ' + [...state.genres].join('/') : '');
   const noY = DATA.filter(r=>!r.year).length;
   $('ynote').textContent = DATA.length ? `${fmt(noY)} of ${fmt(DATA.length)} Plays (${(noY/DATA.length*100).toFixed(1)} %) have no release year in Plex.` + (noY ? ' They are missing when a year filter is active unless the checkbox above is ticked.' : '') : '';
-  $('meta').textContent = `${fmt(DATA.length)} plays loaded` + (ALL.length > DATA.length ? `, ${fmt(ALL.length - DATA.length)} of hidden artists not included` : '');
 }
 
 /* ---------- CSV-Export ---------- */
@@ -1233,7 +1237,38 @@ const dstr = s => s ? String(s).slice(0, 10) : '–';
 const astr = e => e ? new Date(e * 1000).toISOString().slice(0, 10) : '–';
 const toItems = tracks => tracks.map(x => ({rk: x.rk, title: x.title, artist: x.artist, dur: x.dur, alb: x.alb, r: x.r}));
 let LSHOWN = [];
-const relKind = sub => { const s = (sub || '').trim().toLowerCase(); return s === 'single' ? 'Single' : s === 'ep' ? 'EP' : 'Album'; };   // Albumtyp aus Plex; alles andere gilt als Album
+const relKind = sub => { const s = (sub || '').trim().toLowerCase(); return s === 'single' ? 'Single' : s === 'ep' ? 'EP' : s.includes('mixtape') ? 'Mixtape' : s === 'compilation' ? 'Compilation' : s === 'live' ? 'Live' : 'Album'; };   // Albumtyp, vom Server bestimmt (manuell, Plex-Format oder Titelanzahl)
+const KIND_NAME = {Album: 'Album', EP: 'EP', Single: 'Single', Mixtape: 'Mixtape', Compilation: 'Compilation', Live: 'Live album'};
+const KIND_PL = {Album: 'Albums', EP: 'EPs', Single: 'Singles', Mixtape: 'Mixtapes', Compilation: 'Compilations', Live: 'Live albums'};
+const KIND_ORDER = ['Album', 'EP', 'Single', 'Mixtape', 'Compilation', 'Live'];
+const SINGLE_MAX = 10;
+/* Symbol vor dem +-Button: woher der Typ stammt (Tag = Plex-Format, ≈ = per Titelanzahl geschätzt, Hand = manuell) */
+function kindBtn(a, attr){
+  const src = a.src || 'est', n = a.tracks ? a.tracks.length : 0, kn = KIND_NAME[a.kind];
+  const sym = src === 'man' ? '✋' : src === 'tag' ? '🏷' : '≈';
+  const tip = src === 'man' ? `Manually set to “${kn}”${a.auto ? ` (automatic would be: ${KIND_NAME[a.auto]})` : ''} – click to change`
+    : src === 'tag' ? `Type “${kn}” from the Plex format – click to change`
+    : `Type “${kn}” estimated from the track count (${n} ${n === 1 ? 'track' : 'tracks'}) – click to change`;
+  return `<button class="kbtn ${src}" data-menu="1" ${attr} title="${esc(tip)}">${sym}</button>`;
+}
+function openKindMenu(anchor, a, artist, onDone){
+  const m = $('menu');
+  m.innerHTML = `<div class="empty" style="padding:4px 10px;font-size:11px">Release type for “${esc(a.name)}”</div>` +
+    KIND_ORDER.map(k => `<div data-kind="${k}"><span>${a.kind === k ? '✓ ' : ''}${KIND_NAME[k]}</span></div>`).join('') +
+    (a.src === 'man' ? `<div data-kind=""><span>↺ Automatic assignment</span></div>` : '');
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - 250)) + 'px';
+  m.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - 320)) + 'px';
+  m.hidden = false;
+  m.querySelectorAll('[data-kind]').forEach(el => el.onclick = async () => {
+    m.hidden = true; const t = el.dataset.kind;
+    let rr; try { rr = await call('POST', '/api/reltype', {alb: a.alb, album: a.name, artist, year: a.year, t}); }
+    catch(e){ return alert('Error: ' + e.message); }
+    call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {});
+    note(t ? `“${a.name}” is now set to ${KIND_NAME[t]}.` : `“${a.name}” is assigned automatically again` + (rr && rr.reread ? ' (metadata re-read from Plex).' : rr && rr.reread_err ? ' (metadata could not be re-read).' : '.'), t ? 3500 : 5000);
+    onDone();
+  });
+}
 
 /* Zurueck-Navigation: Seiten (Album/Artist) merken, von wo man gekommen ist (Startseite, Statistik, Playlist, Liste oder andere Album-/Artist-Seite) */
 const NAV = {stack: [], origin: null, back: false};
@@ -1292,9 +1327,10 @@ function showAlbum(all){
   navEnter(); LASTPAGE = () => showAlbum(all);
   const tr = all.slice().sort(cmpTrack), t0 = tr[0], plays = tr.reduce((s, t) => s + t.plays, 0);
   const kind = relKind(t0.sub), dur = tr.reduce((s, t) => s + (t.dur || 0), 0);
+  const ainfo = {name: t0.album, alb: t0.alb, year: t0.year, kind, src: t0.src, auto: t0.auto ? relKind(t0.auto) : '', tracks: tr};
   const mmss = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
   const multi = new Set(tr.map(t => t.disc || 1)).size > 1;
-  let h = `<div class="plbar"><button id="aback">← Back</button>${cov('album', t0.alb, 300)}<h2 style="margin:0;flex:1;font-size:16px">${esc(t0.album)} <small class="hint">${kind} · ${t0.year || '–'} · ${tr.length} tracks · ${plays} Plays${dur ? ' · ' + fmtTime(dur) : ''}</small><br><a href="#" class="lnk" id="aart" style="font-weight:400">${esc(t0.aartist ?? t0.artist)}</a><br><span style="font-weight:400">${stars('a', t0.alb, t0.ra)}</span></h2><button id="aplay">▶ Play album</button><button id="avinyl" title="Counts every track once as played in Plex (time: now) without playing any audio">💿 Scrobble vinyl</button><button data-menu="1" id="aadd">+</button></div>`;
+  let h = `<div class="aback"><button id="aback">← Back</button></div><div class="plbar">${cov('album', t0.alb, 300)}<h2 style="margin:0;flex:1;font-size:16px">${esc(t0.album)} <small class="hint">${KIND_NAME[kind]} · ${t0.year || '–'} · ${tr.length} tracks · ${plays} Plays${dur ? ' · ' + fmtTime(dur) : ''}</small><br><a href="#" class="lnk" id="aart" style="font-weight:400">${esc(t0.aartist ?? t0.artist)}</a><br><span style="font-weight:400">${stars('a', t0.alb, t0.ra)}</span></h2><button id="aplay">▶ Play album</button><button id="avinyl" title="Counts every track once as played in Plex (time: now) without playing any audio">💿 Scrobble vinyl</button>${t0.src && t0.alb != null ? kindBtn(ainfo, 'id="akind"') : ''}<button data-menu="1" id="aadd">+</button></div>`;
   h += `<table class="altab"><thead><tr><th>#</th><th>Tracks</th><th>Duration</th><th>Rating</th><th>Plays</th><th>Recently played</th><th></th></tr></thead><tbody>${tr.map((t, i) =>
     `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${t.rk ? TRLNK('data-p', i, t.title) : esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${stars('t', t.rk, t.r)}</td><td>${t.plays}</td><td>${dstr(t.last)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
   libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, 0);
@@ -1303,6 +1339,7 @@ function showAlbum(all){
   $('aplay').onclick = () => playQueue(toItems(tr), 0);
   $('aadd').title = 'Add to album collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'album', t0.alb, t0.album);
   $('avinyl').onclick = () => vinylScrobble(tr); vinylBtn();
+  if($('akind')) $('akind').onclick = () => openKindMenu($('akind'), ainfo, t0.aartist ?? t0.artist, () => { const y = window.scrollY; NAV.back = true; showAlbumBy(t0.album, t0.aartist ?? t0.artist); setTimeout(() => window.scrollTo(0, y), 80); });
   box.querySelectorAll('a[data-p]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(tr), +a.dataset.p); });
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = tr[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => openMenu(b, [tr[+b.dataset.m]]));
@@ -1344,14 +1381,14 @@ async function showArtist(e){
   navEnter(); LASTPAGE = () => showArtist(e.artid != null ? {artid: e.artid} : {name: all[0].aartist ?? all[0].artist, key: e.key});
   const P = t => t.plays, m = new Map(); e = {name: byId ? (all[0].aartist ?? all[0].artist) : e.name, art: all[0].art, plays: all.plays != null ? all.plays : all.reduce((s, t) => s + t.plays, 0)};
   for(const t of all){ const k = t.alb || t.album; let a = m.get(k);
-    if(!a) m.set(k, a = {name: t.album, alb: t.alb, year: t.year, sub: t.sub, ra: t.ra, tracks: [], plays: 0});
+    if(!a) m.set(k, a = {name: t.album, alb: t.alb, year: t.year, sub: t.sub, src: t.src, auto: t.auto ? relKind(t.auto) : '', ra: t.ra, tracks: [], plays: 0});
     a.tracks.push(t); a.plays += P(t); if(!a.year && t.year) a.year = t.year; }
   const albs = [...m.values()]; albs.forEach(a => { a.tracks.sort(cmpTrack); a.kind = relKind(a.sub); });
-  const guessed = !all.some(t => t.sub);
+  const guessed = all.length > 0 && !all.some(t => t.src === 'tag' || t.src === 'man');
   const topT = all.top ? all.top.filter(t => t.plays > 0) : [...all].filter(t => P(t) > 0).sort((a, b) => P(b) - P(a) || cmpStr(a.title, b.title)).slice(0, 10);
   const topA = albs.filter(a => a.plays > 0 && a.kind !== 'Single').sort((a, b) => b.plays - a.plays || cmpStr(a.name, b.name)).slice(0, 5);
-  const row = (a, i, g) => `<tr><td style="width:48px">${cov('album', a.alb, 40)}</td><td><a href="#" class="lnk" data-g="${g}" data-i="${i}">${esc(a.name)}</a></td><td>${a.year || ''}</td><td>${a.tracks.length}</td><td>${a.plays}</td><td>${stars('a', a.alb, a.ra)}</td><td class="act"><button class="play" data-g="${g}" data-p="${i}">▶</button> <button data-g="${g}" data-m="${i}" data-menu="1">+</button></td></tr>`;
-  const kinds = ['Album', 'EP', 'Single'], groups = {a: topA};
+  const row = (a, i, g) => `<tr><td style="width:48px">${cov('album', a.alb, 40)}</td><td><a href="#" class="lnk" data-g="${g}" data-i="${i}">${esc(a.name)}</a></td><td>${a.year || ''}</td><td>${a.tracks.length}</td><td>${a.plays}</td><td>${stars('a', a.alb, a.ra)}</td><td class="act"><button class="play" data-g="${g}" data-p="${i}">▶</button> ${a.alb != null && a.src ? kindBtn(a, `data-g="${g}" data-k="${i}"`) + ' ' : ''}<button data-g="${g}" data-m="${i}" data-menu="1">+</button></td></tr>`;
+  const kinds = KIND_ORDER, groups = {a: topA}, SX = {};
   const yrs = albs.map(a => +a.year).filter(Boolean), y0 = yrs.length ? Math.min(...yrs) : 0, y1 = yrs.length ? Math.max(...yrs) : 0;
   const active = !yrs.length ? '' : y0 === y1 ? `Years active: <b>${y0}</b> (1 release year)` : `Years active: <b>${y1 - y0}</b> (${y0} – ${y1})`;
   const wq = encodeURIComponent(e.name), wiki = lg => `<a class="lnk" target="_blank" rel="noopener noreferrer" href="https://${lg}.wikipedia.org/w/index.php?search=${wq}&amp;go=Go" title="Wikipedia (${lg.toUpperCase()}) in new tab">Wikipedia ${lg.toUpperCase()} ↗</a>`;
@@ -1361,24 +1398,29 @@ async function showArtist(e){
   withAdd.sort((x, y) => dayOf(y.add).localeCompare(dayOf(x.add)) || ((x.a.kind === 'Single') - (y.a.kind === 'Single')) || (y.add - x.add) || ((+y.a.year || 0) - (+x.a.year || 0)));
   const lat = withAdd[0], thisYear = new Date().getFullYear();
   const latHead = lat && lat.a.year && +lat.a.year >= thisYear - 1 ? 'Latest release' : 'Recently added';
-  const latTile = lat ? `<div class="alat"><div class="hint" style="font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:11px;margin-bottom:6px">${latHead}</div><a href="#" id="alatlnk" class="alatb" title="Open album page">${cov('album', lat.a.alb, 200)}<span style="min-width:0"><b>${esc(lat.a.name)}</b><small>${lat.a.kind}${lat.a.year ? ' · ' + lat.a.year : ''} · ${lat.a.tracks.length} Tracks</small><small>added on ${new Date(lat.add * 1000).toLocaleDateString('en-GB')}</small></span></a></div>` : '';
+  const latTile = lat ? `<div class="alat"><div class="hint" style="font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:11px;margin-bottom:6px">${latHead}</div><a href="#" id="alatlnk" class="alatb" title="Open album page">${cov('album', lat.a.alb, 200)}<span style="min-width:0"><b>${esc(lat.a.name)}</b><small>${KIND_NAME[lat.a.kind]}${lat.a.year ? ' · ' + lat.a.year : ''} · ${lat.a.tracks.length} Tracks</small><small>added on ${new Date(lat.add * 1000).toLocaleDateString('en-GB')}</small></span></a></div>` : '';
   let h = `<div class="aback"><button id="aback">← Back</button></div><div class="ahead"><span id="aimgw" title="Right-click: change artist image" style="cursor:context-menu;display:inline-block">${cov('artist', e.art, 200, true)}</span>
     <div class="ainfo"><div class="hint" style="text-transform:uppercase;letter-spacing:.06em;font-size:11px">Artist</div><h2 style="margin:2px 0 4px;font-size:32px;line-height:1.1">${esc(e.name)}</h2><span class="hint">${all.length} tracks · ${albs.length} releases · ${e.plays} Plays</span>
       <div class="ameta">${active ? `<span>${active}</span>` : ''}<span>${wiki('en')} · ${wiki('de')}</span></div>
       <div style="display:flex;gap:6px;margin-top:10px"><button id="aplay">▶ Play all</button><button data-menu="1" id="aadd">+</button></div></div>${latTile}</div>`;
-  h += '<section class="hsec" style="margin-top:12px"><div class="topbox" style="margin:0;background:none;border:0;padding:0"><div><h3 style="margin:2px 0 6px">Most played albums</h3>' + (topA.length ? `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th></th><th>Album</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${topA.map((a, i) => row(a, i, 'a')).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div>';
+  h += '<section class="hsec" style="margin-top:12px"><div class="topbox" style="margin:0;background:none;border:0;padding:0"><div><h3 style="margin:2px 0 6px">Most played albums</h3>' + (topA.length ? `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:122px"></colgroup><thead><tr><th></th><th>Album</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${topA.map((a, i) => row(a, i, 'a')).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div>';
   h += '<div><h3 style="margin:2px 0 6px">Most played tracks</h3>' + (topT.length ? `<table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Album</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${topT.map((t, i) =>
     `<tr><td>${i + 1}</td><td>${cov('album', t.alb, 32)}</td><td>${t.rk ? TRLNK('data-tp', i, t.title) : esc(t.title)}</td><td>${bLnk(t.album, t.bid)}</td><td>${P(t)}</td><td>${stars('t', t.rk, t.r)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div></div></section><div class="relhead">All releases</div>';
   for(const k of kinds){
     const g = albs.filter(a => a.kind === k).sort((a, b) => (b.year || 0) - (a.year || 0) || cmpStr(a.name, b.name)); groups[k] = g; if(!g.length) continue;
-    h += `<section class="hsec"><h3>${{Album: 'Albums', EP: 'EPs', Single: 'Singles'}[k]} (${g.length})</h3><table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th></th><th>Album</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${g.map((a, i) => row(a, i, k)).join('')}</tbody></table></section>`; }
-  if(guessed) h += '<div class="hint" style="margin-top:8px">Note: no album type from Plex is available for these tracks (it is taken over after “Reload everything” if maintained in Plex). Until then, all releases count as albums.</div>';
+    const lim = k === 'Single' && g.length > SINGLE_MAX;
+    const tab = (list, from) => `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:122px"></colgroup><thead><tr><th></th><th>Album</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${list.map((a, i) => { const r = row(a, i + from, k); return lim && i >= SINGLE_MAX ? r.replace('<tr>', '<tr class="xr">') : r; }).join('')}</tbody></table>`;
+    h += `<section class="hsec"><h3>${KIND_PL[k]} (${g.length})</h3>${tab(g, 0)}${lim ? `<a href="#" class="smore" data-n="${g.length}">Show all ${g.length} singles (${g.length - SINGLE_MAX} more)</a>` : ''}</section>`; }
+  if(guessed) h += '<div class="hint" style="margin-top:8px">Note: no album type from Plex is available for these tracks (after “Reload everything” it is picked up if it is maintained in Plex). Until then the type is estimated from the track count (1–2 tracks single, 3–8 EP, 9 or more album) and can be changed manually via the icon.</div>';
   libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, 0);
   $('aback').onclick = navBack;
   const al = $('alatlnk'); if(al) al.onclick = ev => { ev.preventDefault(); showAlbum(lat.a.tracks); };
   const aw = $('aimgw'); if(aw){ call('GET', '/api/artist/fb/' + e.art).then(r => { if(r.fallback) { aw.classList.add('fb'); aw.title = 'Placeholder image (cover of the latest release) – right-click: change artist image'; } }).catch(() => {}); aw.oncontextmenu = ev => { ev.preventDefault(); openArtistImg(e); }; aw.ondblclick = () => openArtistImg(e); }
   $('aplay').onclick = () => playQueue(toItems(albs.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).flatMap(a => a.tracks)), 0);
   $('aadd').title = 'Add to artist collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'artist', e.art, e.name);
+  const reArtist = () => { const y = window.scrollY, open = box.querySelector('section.hsec.exp') != null; NAV.back = true; LASTPAGE(); setTimeout(() => { if(open){ const a = $('lartist').querySelector('a.smore'); if(a) a.click(); } window.scrollTo(0, y); }, 60); };
+  box.querySelectorAll('a.smore').forEach(a => a.onclick = ev => { ev.preventDefault(); const sec = a.closest('section'), on = sec.classList.toggle('exp'); const n = +a.dataset.n; a.textContent = on ? 'Show less' : `Show all ${n} singles (${n - SINGLE_MAX} more)`; });
+  box.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => openKindMenu(b, groups[b.dataset.g][+b.dataset.k], e.name, reArtist));
   box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(topT), +a.dataset.tp); });
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = topT[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-tm]').forEach(b => b.onclick = () => openMenu(b, [topT[+b.dataset.tm]]));
@@ -1433,14 +1475,17 @@ async function updateLibrary(){
         $('lgenre').innerHTML = '<option value="">All genres</option>' + LIB.meta.genres.map(x => `<option>${esc(x)}</option>`).join('');
         $('lgenre').value = g;
         if(!$('lartist').hidden){ $('lartist').hidden = true; $('ltable').hidden = false; }
-        await renderLib(); refreshHistory();
+        await renderLib();
       } else {      /* andere Seite: Bibliothek beim nächsten Öffnen neu laden, aktuelle Seite auffrischen */
         LIB.meta = null; LIB.p = null; TRKC = null; HOME_SEQ++;
         await loadTrkMaps(tab);
-        if(tab !== 'pl' && tab !== 'col'){ STATS_DIRTY = true; showTab(tab); } else refreshHistory();
+        if(tab !== 'pl' && tab !== 'col'){ STATS_DIRTY = true; showTab(tab); }
       }
-      return done((r.tracks > 0 ? (r.tracks === 1 ? '1 new track' : `${fmt(r.tracks)} new tracks`) + (r.albums ? (r.albums === 1 ? ' in 1 new album' : ` in ${fmt(r.albums)} new albums`) : '') + ' imported' : 'No new tracks found')
-        + ` (library: ${fmt(r.total)} tracks).` + (r.warn || ''), 9000);
+      const txt = ((r.tracks > 0 ? (r.tracks === 1 ? '1 new track' : `${fmt(r.tracks)} new tracks`) + (r.albums ? (r.albums === 1 ? ' in 1 new album' : ` in ${fmt(r.albums)} new albums`) : '') + ' imported' : 'No new tracks found')
+        + ` (library: ${fmt(r.total)} tracks).` + (r.warn || ''));
+      msg.textContent = 'Updating images and history …';
+      const sy = await syncBoth();
+      return done(txt + (sy ? ' ' + sy + '.' : ''), 11000);
     }
   } catch(e){ done('Update failed: ' + e.message, 10000); }
 }
@@ -1845,31 +1890,43 @@ async function xferPoll(){ try { xferApply(await call('GET', '/api/feat/job')); 
 setTimeout(xferPoll, 1500);
 
 let HIST_BUSY = false;
-async function refreshHistory(days){
-  if(HIST_BUSY || !SESSION || !ALL.length) return; HIST_BUSY = true;
+async function refreshHistory(days, silent){
+  if(HIST_BUSY || !SESSION || !ALL.length) return null; HIST_BUSY = true;
   try { const r = await call('POST', '/api/history/refresh', days ? {days} : {}); (r.new || []).forEach(x => addRow(x.row, x.alb, x.art, !x.matched, false));
-        if(days) note(r.new && r.new.length ? `${r.new.length} missing plays added` : 'No missing plays found', 4000); }
-  catch(e){ if(days) note('History check failed: ' + e.message, 6000); }   // im Hintergrund still ignorieren
+        const n = r.new ? r.new.length : 0;
+        if(days && !silent) note(n ? `${n} missing plays added` : 'No missing plays found', 4000);
+        return {n}; }
+  catch(e){ if(days && !silent) note('History check failed: ' + e.message, 6000); return days ? {err: e.message} : null; }   // im Hintergrund still ignorieren
   finally { HIST_BUSY = false; }
 }
-$('histchk').onclick = async () => { $('histchk').disabled = true; note('Checking Plex history …', 2000); await refreshHistory(60); $('histchk').disabled = false; };
 setInterval(() => { if(!document.hidden) refreshHistory(); }, 45000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) refreshHistory(); });
 setTimeout(refreshHistory, 4000);
 let TH_BUSY = false;
-async function refreshThumbs(manual){
-  if(TH_BUSY || !SESSION) return; TH_BUSY = true; if(manual) $('thumbchk').disabled = true;
+async function refreshThumbs(manual, silent){
+  if(TH_BUSY || !SESSION) return null; TH_BUSY = true;
   try {
-    if(manual) note('Reading images from Plex …', 2000);
     const r = await call('POST', '/api/thumbs/refresh', {});
     if(r.artists || r.albums){
       document.querySelectorAll('img.cov[src]').forEach(im => { const u = im.getAttribute('src').replace(/&_r=\d+/, ''); im.src = u + '&_r=' + Date.now(); });
     }
-    if(manual) note(r.busy ? 'Update already in progress' : (r.artists || r.albums) ? `${r.artists} artist images and ${r.albums} covers updated` : 'All images are up to date', 4000);
-  } catch(e){ if(manual) note('Refreshing images failed: ' + e.message, 6000); }
-  finally { TH_BUSY = false; $('thumbchk').disabled = false; }
+    if(manual && !silent) note(r.busy ? 'Update already in progress' : (r.artists || r.albums) ? `${r.artists} artist images and ${r.albums} covers updated` : 'All images are up to date', 4000);
+    return r;
+  } catch(e){ if(manual && !silent) note('Refreshing images failed: ' + e.message, 6000); return manual ? {err: e.message} : null; }
+  finally { TH_BUSY = false; }
 }
-$('thumbchk').onclick = () => refreshThumbs(true);
+/* Bilder und Verlauf in einem Schritt (Knopf „Bilder & Verlauf“ und nach „Aus Plex aktualisieren“); liefert einen Satz fuer die Rueckmeldung */
+async function syncBoth(){
+  const [r, h] = await Promise.all([refreshThumbs(true, true), refreshHistory(60, true)]);
+  const parts = [];
+  if(r && r.err) parts.push('Refreshing images failed: ' + r.err);
+  else if(r && r.busy) parts.push('Image update already in progress');
+  else if(r) parts.push((r.artists || r.albums) ? `${r.artists} artist images and ${r.albums} covers updated` : 'All images are up to date');
+  if(h && h.err) parts.push('History check failed: ' + h.err);
+  else if(h) parts.push(h.n ? `${h.n} missing plays added` : 'No missing plays found');
+  return parts.join(' · ');
+}
+$('syncchk').onclick = async () => { const b = $('syncchk'); b.disabled = true; note('Reading images and Plex history …', 2500); const t = await syncBoth(); b.disabled = false; if(t) note(t, 5000); };
 $('lupd').onclick = updateLibrary;
 /* Schliessen-Warnung (Schalter in der Kopfzeile, standardmaessig aus): Wenn noch Musik laeuft, muss das Schliessen/Neuladen des Fensters bestaetigt werden (den Text des Dialogs bestimmt der Browser) */
 let CLOSEWARN = false;
@@ -2025,33 +2082,52 @@ def tags(m):
     return [g["tag"] for g in m.get("Genre", []) if g.get("tag")]
 
 
+def pick_format(vals):
+    """Hat ein Album mehrere Format-Werte (z. B. Album + Live, wie MusicBrainz sie vergibt), gewinnt der spezifischste."""
+    vals = [v for v in vals if v]
+    if not vals:
+        return ""
+    prio = ("Live", "Mixtape", "Compilation", "Single", "EP", "Album")
+    def rank(v):
+        k = sub_kind(v)
+        return prio.index(k) if k in prio else len(prio)
+    return min(vals, key=rank)
+
+
 def subf(m):
-    """Release-Typ aus Plex: das Feld „Format“ (Album / EP / Single)."""
-    v = [g["tag"] for g in m.get("Format", []) if g.get("tag")]
-    return v[0] if v else ""
+    """Release-Typ aus Plex: das Feld „Format“ (Album / EP / Single / Live ...); bei mehreren Werten der spezifischste."""
+    # Plex trennt Format (Album / EP / Single) und Subformat (Live, Compilation, Soundtrack, Remix ...)
+    return pick_format([g["tag"] for g in (m.get("Format") or []) + (m.get("Subformat") or []) if g.get("tag")])
 
 
 def format_pass(base, token, key, log, albums):
-    """Release-Typen ueber den Plex-Filter „format“ bestimmen (klappt auch, wenn die Listenantwort das Feld nicht enthaelt)."""
-    try:
-        mc = api(base, token, f"/library/sections/{key}/format")
-        fm = {d.get("title"): d.get("key") for d in mc.get("Directory", []) if d.get("title") and d.get("key")}
-    except Exception:
-        return False
+    """Release-Typen ueber die Plex-Filter „format“ (Album / EP / Single) und „subformat“ (Live, Compilation ...) bestimmen (klappt auch, wenn die Listenantwort das Feld nicht enthaelt)."""
     found = {}
-    for name, fid in fm.items():
-        if name.strip().lower() == "album":
-            continue
+    sub_ok = True
+    for flt in ("format", "subformat"):
         try:
-            items = paged(base, token, f"/library/sections/{key}/all", log, f"Typ {name}", type=9, format=fid)
+            mc = api(base, token, f"/library/sections/{key}/{flt}")
+            fm = {d.get("title"): d.get("key") for d in mc.get("Directory", []) if d.get("title") and d.get("key")}
         except Exception:
-            return False
-        for a in items:
-            found[str(a["ratingKey"])] = name
+            if flt == "format":
+                return False
+            sub_ok = False
+            continue
+        for name, fid in fm.items():
+            try:
+                items = paged(base, token, f"/library/sections/{key}/all", log, f"Typ {name}", type=9, **{flt: fid})
+            except Exception:
+                if flt == "format":
+                    return False
+                sub_ok = False
+                break
+            for a in items:
+                k_ = str(a["ratingKey"])
+                found[k_] = pick_format([found[k_], name]) if k_ in found else name
     for k, a in albums.items():
         if k in found:
             a["sub"] = found[k]
-        elif (a.get("sub") or "").strip().lower() in ("ep", "single"):
+        elif (a.get("sub") or "").strip().lower() in (("album", "ep", "single", "mixtape", "mixtape/street", "compilation", "live") if sub_ok else ("album", "ep", "single")):
             a["sub"] = ""
     return True
 
@@ -2495,9 +2571,9 @@ def coll_remove(cid, ids):
     al = coll_all()
     c = next((x for x in al["album"] + al["artist"] if x["id"] == str(cid)), None)
     if not c:
-        raise RuntimeError("Collection nicht gefunden.")
+        raise RuntimeError("Collection not found.")
     if c["smart"]:
-        raise RuntimeError("Intelligente Collections lassen sich hier nicht bearbeiten.")
+        raise RuntimeError("Smart collections cannot be edited here.")
     done, failed = 0, 0
     for i in ids:
         try:
@@ -3009,6 +3085,93 @@ def delete_play(rk, key, ts):
     return res
 
 
+REL_KINDS = ("Album", "EP", "Single", "Mixtape", "Compilation", "Live")
+
+
+def sub_kind(sub):
+    """Release-Typ aus dem Plex-Feld „Format“; None, wenn das Feld leer ist. Unbekannte Werte (z. B. Soundtrack) gelten als Album."""
+    s = (sub or "").strip().lower()
+    if not s:
+        return None
+    if s == "single" or "single" in s:
+        return "Single"
+    if s == "ep":
+        return "EP"
+    if "mixtape" in s:
+        return "Mixtape"
+    if s in ("compilation", "compilations"):
+        return "Compilation"
+    if s in ("live", "live album", "livealbum", "live-album"):
+        return "Live"
+    return "Album"
+
+
+def count_kind(n):
+    """Regel 3 (nur ohne Plex-Angabe): 1-2 Titel Single, 3-8 EP, ab 9 Album."""
+    return "Single" if n <= 2 else "EP" if n <= 8 else "Album"
+
+
+def rel_key(artist, album, year):
+    return f"{_norm(artist)}\x01{_norm(album)}\x01{year or ''}"
+
+
+def relman_load():
+    try:
+        d = json.loads(PREFS.read_text(encoding="utf-8"))
+        r = d.get("reltype") if isinstance(d, dict) else None
+    except Exception:
+        r = None
+    return r if isinstance(r, dict) else {}
+
+
+def reread_album(alb):
+    """Metadaten (Format, Jahr, Genres, Cover) eines Albums frisch aus Plex lesen und in Bibliothek und Zwischenspeicher uebernehmen."""
+    base, token = conn()
+    m = (api(base, token, f"/library/metadata/{int(alb)}").get("Metadata") or [{}])[0]
+    key = str(int(alb))
+    c = load_json(OUT_LIB)
+    old = (c.get("albums", {}).get(key) if isinstance(c, dict) else None) or {}
+    new_sub = subf(m)
+    if not new_sub and STATE.get("section"):             # Einzelabfrage ohne Format: ueber die Plex-Filter suchen (ohne die grosse Gruppe „Album“)
+        sec, hit = STATE["section"], []
+        for flt in ("format", "subformat"):
+            try:
+                fm = {d.get("title"): d.get("key") for d in api(base, token, f"/library/sections/{sec}/{flt}").get("Directory", []) if d.get("title") and d.get("key")}
+                for name, fid in fm.items():
+                    if name.strip().lower() == "album":
+                        continue
+                    if any(str(x.get("ratingKey")) == key for x in paged(base, token, f"/library/sections/{sec}/all", lambda *_: None, name, type=9, **{flt: fid})):
+                        hit.append(name)
+            except Exception:
+                pass
+        new_sub = pick_format(hit)
+    new_sub = new_sub or (old.get("sub") or "")          # nichts gefunden: bekannter Wert bleibt
+    new = {"year": m.get("year") or year_of(m.get("originallyAvailableAt")) or old.get("year"), "genres": tags(m) or old.get("genres") or [],
+           "thumb": m.get("thumb") or old.get("thumb"), "sub": new_sub}
+    if isinstance(c, dict) and isinstance(c.get("albums"), dict):
+        c["albums"][key] = new
+        OUT_LIB.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+        set_thumbs(c["albums"], c.get("athumb"))
+    arts = c.get("artists", {}) if isinstance(c, dict) else {}
+    with LIBX["lock"]:
+        for x in STATE["lib"]:
+            if x.get("alb") == int(alb):
+                x["sub"], x["year"] = new["sub"], new["year"]
+                x["genres"] = new["genres"] or arts.get(str(x.get("art")), [])
+        LIBX["sig"] = None
+    return {"sub": new_sub, "year": new["year"]}
+
+
+def album_type(sub, n, man):
+    """Reihenfolge: 1. manuell, 2. Plex-Format (Feld bzw. Filter), 3. Titelanzahl. Gibt (Typ, Quelle) zurueck."""
+    if man in REL_KINDS:
+        return man, "man"
+    k = sub_kind(sub)
+    if k:
+        return k, "tag"
+    return count_kind(n), "est"
+
+
 def ensure_index():
     lib, rows = STATE["lib"], STATE["rows"]
     sig = (id(lib), len(lib), id(rows), len(rows), len(LIVE))
@@ -3027,7 +3190,7 @@ def ensure_index():
                     last[rk] = ts
         n = len(lib)
         S, PLY, LST, LSN, AID, BID = [None] * n, [0] * n, [""] * n, [0] * n, [0] * n, [0] * n
-        anames, aidx, bmeta, bidx, by_a, by_b, sing = [], {}, [], {}, [], [], []
+        anames, aidx, bmeta, bidx, by_a, by_b, sing, bsub, bext = [], {}, [], {}, [], [], [], [], []
         for i, t in enumerate(lib):
             artist, album, rk = t["artist"], t["album"], t["rk"]
             # Suchtexte je Ansicht: Artist = Interpret- oder Album-Interpret-Tag; Titel = zusaetzlich Titel; Album = zusaetzlich Album
@@ -3043,11 +3206,25 @@ def ensure_index():
             bk = (album, artist)
             b = bidx.get(bk)
             if b is None:
-                b = bidx[bk] = len(bmeta); bmeta.append(bk); by_b.append([]); sing.append(False)
-            if not sing[b] and "single" in (t.get("sub") or "").lower():
-                sing[b] = True
+                b = bidx[bk] = len(bmeta); bmeta.append(bk); by_b.append([]); sing.append(False); bsub.append(""); bext.append(None)
+            if not bsub[b]:
+                bsub[b] = t.get("sub") or ""
+            if not bext[b]:
+                bext[b] = (t.get("alb"), t.get("year"))
             AID[i], BID[i] = a, b
             by_a[a].append(i); by_b[b].append(i)
+        man = relman_load(); manfk = {v.get("k"): v.get("t") for v in man.values() if isinstance(v, dict) and v.get("k")}
+        bkind, bsrc, bauto, bautosrc = [], [], [], []
+        for b, (al, ar) in enumerate(bmeta):
+            alb_id, yr = bext[b] if bext[b] else (None, None)
+            mv = man.get(str(alb_id)) if alb_id is not None else None
+            mt = mv.get("t") if isinstance(mv, dict) else None
+            if mt not in REL_KINDS:
+                mt = manfk.get(rel_key(ar, al, yr))
+            ak, asr = album_type(bsub[b], len(by_b[b]), None)
+            k, sr = album_type(bsub[b], len(by_b[b]), mt)
+            bkind.append(k); bsrc.append(sr); bauto.append(ak); bautosrc.append(asr)
+            sing[b] = (k == "Single")
         anorm = [_norm(x) for x in anames]
         bnorm = [_norm(x[0]) for x in bmeta]
         tnorm = [_norm(t["title"]) for t in lib]
@@ -3063,7 +3240,7 @@ def ensure_index():
         for t in lib:
             gen.update(t.get("genres") or [])
         LIBX.update(sig=sig, lib=lib, n=n, S=S, PLY=PLY, LST=LST, LSN=LSN, AID=AID, BID=BID, anames=anames, aidx=aidx,
-                    bmeta=bmeta, bidx=bidx, sing=sing, by_a=by_a, by_b=by_b, anorm=anorm, bnorm=bnorm, RT=RT, RA=RA,
+                    bmeta=bmeta, bidx=bidx, sing=sing, bkind=bkind, bsrc=bsrc, bauto=bauto, bautosrc=bautosrc, bext=bext, by_a=by_a, by_b=by_b, anorm=anorm, bnorm=bnorm, RT=RT, RA=RA,
                     genres=sorted(gen), fcache=None, hcache=None,
                     tsd=None, tsd_sig=None, adj=None, adj_sig=None, tk=None, tk_sig=None, balb=None, balb_sig=None, rki=None, rki_sig=None)
         return LIBX
@@ -3124,7 +3301,8 @@ def _filtered(ix, body):
 def _trow(ix, i):
     t = ix["lib"][i]
     return {"rk": t["rk"], "title": t["title"], "artist": t.get("tartist") or t["artist"], "aartist": t["artist"], "album": t["album"], "year": t.get("year"),
-            "genres": t.get("genres") or [], "dur": t.get("dur") or 0, "sub": t.get("sub") or "", "added": t.get("added") or 0,
+            "genres": t.get("genres") or [], "dur": t.get("dur") or 0, "sub": ix["bkind"][ix["BID"][i]], "src": ix["bsrc"][ix["BID"][i]],
+            "auto": ix["bauto"][ix["BID"][i]] if ix["bsrc"][ix["BID"][i]] == "man" else "", "added": t.get("added") or 0,
             "disc": t.get("disc") or 1, "ix": t.get("ix") or 0, "alb": t.get("alb"), "art": t.get("art"),
             "plays": ix["PLY"][i], "last": ix["LST"][i], "bid": ix["BID"][i], "aid": ix["AID"][i],
             "r": RAT["t"].get(t["rk"]), "ra": RAT["a"].get(t.get("alb"))}
@@ -3195,7 +3373,7 @@ def lib_query(body):
                     lastt = LST[j]; break
         e = {"key": k, "n": g[0], "plays": g[1], "last": lastt, "added": g[3], "year": g[5] or None, "art": t.get("art")}
         if view == "alb":
-            e.update(name=t["album"], artist=t["artist"], album=t["album"], genres=t.get("genres") or [], alb=t.get("alb"), sub=t.get("sub") or "",
+            e.update(name=t["album"], artist=t["artist"], album=t["album"], genres=t.get("genres") or [], alb=t.get("alb"), sub=ix["bkind"][k], src=ix["bsrc"][k],
                      r=RAT["a"].get(t.get("alb")))
         else:
             e.update(name=t["artist"], artist=t["artist"], nalb=len(g[6]))
@@ -4090,6 +4268,38 @@ def handle(method, path, query, body):
     if method == "POST" and p == ["api", "rate"]:
         rate_item(body.get("kind"), body.get("id"), body.get("rating"))
         return {"ok": True}
+    if method == "POST" and p == ["api", "reltype"]:
+        t = str(body.get("t") or "")
+        if t and t not in REL_KINDS:
+            raise ValueError("Unknown type")
+        alb = body.get("alb")
+        album, artist, year = str(body.get("album") or ""), str(body.get("artist") or ""), body.get("year")
+        if alb is None and not (album and artist):
+            raise ValueError("Release missing")
+        d = {}
+        try:
+            d = json.loads(PREFS.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+        d = d if isinstance(d, dict) else {}
+        r = d.get("reltype") if isinstance(d.get("reltype"), dict) else {}
+        fk = rel_key(artist, album, year)
+        for k_ in [k_ for k_, v in r.items() if k_ == str(alb) or (isinstance(v, dict) and v.get("k") == fk)]:
+            r.pop(k_, None)
+        if t:
+            r[str(alb) if alb is not None else fk] = {"t": t, "k": fk, "ar": artist[:200], "al": album[:200], "y": year}   # Namen/Jahr: damit ein externes Tool die Dateien findet
+        d["reltype"] = r
+        DATA.mkdir(exist_ok=True)
+        PREFS.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        with LIBX["lock"]:
+            LIBX["sig"] = None
+        res = {"ok": True}
+        if not t and alb is not None:          # zurueck auf automatisch: Metadaten dieses Releases neu aus Plex lesen
+            try:
+                res["reread"] = reread_album(alb)
+            except Exception as ex:
+                res["reread_err"] = str(ex)[:200]
+        return res
     if method == "GET" and p == ["api", "library", "singles"]:
         ix = ensure_index()
         return {"keys": [_lc(al) + "\x01" + _lc(ar) for (al, ar), f in zip(ix["bmeta"], ix["sing"]) if f]}

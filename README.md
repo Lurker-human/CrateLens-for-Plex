@@ -63,13 +63,14 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 ## Library
 - Three views (Tracks / Albums / Artists) with instant, case-insensitive search (Artists: artist or album artist tag; Tracks: artist, album artist or title tag; Albums: artist, album artist or album tag; several words must all match, in any order), genre, year, rating and single/EP/album filters, and a separate, remembered sort order for each view (⇅ reverses it). The checkbox “Apply ‘statistics filter’” next to it hides in the library whatever you hid in the statistics.
 - Endless scrolling over very large libraries (the query runs in the program, the page receives only visible rows).
-- Artist pages: latest release, most played albums and tracks, all releases grouped into albums, EPs and singles, Wikipedia links.
+- Artist pages: latest release, most played albums and tracks, all releases grouped into albums, EPs, singles, mixtapes, compilations and live albums (in this order; a group only appears if it has at least one release), Wikipedia links. Singles show the first 10, the rest can be expanded.
+- **Release types:** the type of every release (album, EP, single, mixtape, compilation, live album) is determined in this order: 1. your manual assignment, 2. the Plex “Format” field of the album, 3. only if Plex has no entry: estimated from the number of tracks of the release in your library (1–2 tracks single, 3–8 EP, 9 or more album). A small icon in front of the “+” button shows where the type comes from: tag = Plex format, ≈ = estimated, hand = set manually. Click the icon to choose another type or to go back to “Automatic”. Going back to “Automatic” also re-reads that release's metadata (format, year, genres, cover) from Plex, so changes you made in Plex show up without a full reload. Manual assignments are stored in the data folder next to the program (nothing is written to Plex or to your music files), survive a full reload, and are recognized again by artist, title and year if Plex gives an album a new ID. Singles (including estimated ones) stay out of the album rankings, as before.
 - Album pages: tracks with play counts, ratings, "sonically similar albums" (from Plex's sound analysis), play album, scrobble the whole album as vinyl.
 - Star ratings (half stars) read from and written to Plex.
 - Multi-select: add many tracks to a playlist, many albums or artists to a collection.
 - Change an artist picture: choose from Plex's own suggestions, Deezer or TheAudioDB search results, a pasted image URL, or use the latest cover as a fallback.
 - "Update from Plex" (top row, on every page) starts a library scan in Plex and then reads new tracks, albums and artists into the app.
-- "Refresh images" re-reads current artist pictures and covers from Plex.
+- "Images & history" (top row) re-reads current artist pictures and covers from Plex and checks the last 60 days of the Plex history for missing plays in one step. "Update from Plex" does both automatically after the scan.
 
 ## Playlists and collections
 - Create, rename, delete and reorder playlists (drag and drop), add/remove tracks, search within a playlist. The playlist list on the left is wider and uses the full height of the screen.
@@ -92,7 +93,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 
 ## History and maintenance tools
 - **History**: every individual play, newest first, with play number per track, filter, links to album and artist, and delete (also removes the entry from the Plex history).
-- **Check history**: pulls missed plays (for example from Plexamp or other clients) from the last 60 days; also runs automatically in the background.
+- **Check history** (part of the “Images & history” button): pulls missed plays (for example from Plexamp or other clients) from the last 60 days; also runs automatically in the background.
 - **Transfer plays**: finds old/renamed tracks (for example "A & B – Title" vs. "A – Title (feat. B)"), and moves their plays to the new track, with multi-select and background processing.
 - **Assign tracks**: manually or automatically map the plays of a deleted or retagged track onto its new version without touching Plex.
 - Shows Plex's own play count next to the number of history entries, so differences are visible.
@@ -100,7 +101,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 ## Rules in detail
 
 ### How plays are counted
-- **Source:** every play comes from the Plex history (any client, e.g. Plexamp) plus plays counted by this tool. New plays are fetched incrementally; "Check history" looks back 60 days and also runs automatically in the background.
+- **Source:** every play comes from the Plex history (any client, e.g. Plexamp) plus plays counted by this tool. New plays are fetched incrementally; "Images & history" looks back 60 days and also runs automatically in the background.
 - **Same moment counts once:** identical entries with the same timestamp are counted once. When Plex records a play on two linked releases of the same track (same title, different release) within about one track length (at least 2 minutes) of each other, only one is kept – whichever way the track was played (player, Plexamp, vinyl button). **Recording follows what was actually played:** the version that is playing right now (player or Plexamp, read from Plex's active sessions) is the one recorded; its linked versions are ignored. Your merging rules are applied afterwards, only when counting.
 - **Plex play count vs. history entries:** Plex keeps its own play counter per track. It does not go down when you delete history entries, and older plays may exist only as a number. The History window shows both ("Plex play count" / "history entries") and marks plays known only to the manager as "local only". A difference is normal, it is not an error.
 
