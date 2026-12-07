@@ -361,7 +361,7 @@ TEMPLATE = r'''<!DOCTYPE html>
     <button id="tab-ana" class="on">Statistics</button>
     <button id="tab-pl">Playlists</button>
   </div>
-  <div class="hbtns"><span class="hint" id="meta"></span> <button id="thumbchk" title="Re-reads the current artist images and covers from Plex" style="font-size:12px;padding:2px 8px">↻ Refresh images</button> <button id="histchk" title="Checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Check history (60 days)</button></div>
+  <div class="hbtns"><span class="hint" id="meta"></span> <span class="hint" id="lupmsg"></span> <button id="lupd" hidden title="Starts a scan of the music library in Plex and then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button> <button id="thumbchk" title="Re-reads the current artist images and covers from Plex" style="font-size:12px;padding:2px 8px">↻ Refresh images</button> <button id="histchk" title="Checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Check history (60 days)</button></div>
 </header>
 
 <div id="drop" hidden>
@@ -459,8 +459,6 @@ TEMPLATE = r'''<!DOCTYPE html>
       <label class="hint" title="Hides in the library whatever is hidden in the statistics" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="lhide"> Apply “statistics filter”</label>
     </div>
     <div class="plbar"><span class="hint" id="lcount"></span><span style="flex:1"></span>
-      <span class="hint" id="lupmsg"></span>
-      <button id="lupd" title="Starts a scan of the music library in Plex and then reads new tracks, albums and artists into this app">↻ Update from Plex</button>
       <button id="lsel" data-menu="1" hidden title="Add selected entries"></button><button id="lselclr" hidden title="Clear selection">✕</button>
       <button id="lall" data-menu="1" title="Adds all results shown to a playlist">Add all shown to playlist …</button>
     </div>
@@ -494,6 +492,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 <div id="qpanel" hidden></div>
 <div id="note"></div>
 
+<div class="hint" style="padding:6px 24px 16px;font-size:11px">Unofficial community tool &ndash; not affiliated with, endorsed by or sponsored by Plex Inc. &ldquo;Plex&rdquo; and &ldquo;Plexamp&rdquo; are trademarks of Plex Inc.</div>
 <script>
 const SESSION = /*__SESSION__*/null;
 const EMBEDDED = /*__DATA__*/null;
@@ -1294,7 +1293,6 @@ async function _loadLib(){
     const r = await call('POST', '/api/library/rks', LIB.body);
     if(r.capped) note(`Only the first ${fmt(r.rks.length)} of ${fmt(r.total)} results are used.`, 8000);
     return r.rks; }); };
-  $('lupd').onclick = updateLibrary;
   await loadLSort(); setView('trk');
 }
 async function updateLibrary(){
@@ -1308,12 +1306,19 @@ async function updateLibrary(){
       if(s.busy){ msg.textContent = s.msg || '…'; continue; }
       if(s.err) return done('Update failed: ' + s.err, 10000);
       const r = s.res || {}; msg.textContent = 'Rebuilding the library …';
-      const g = $('lgenre').value;
-      LIB.meta = await call('GET', '/api/library/meta');
-      $('lgenre').innerHTML = '<option value="">All genres</option>' + LIB.meta.genres.map(x => `<option>${esc(x)}</option>`).join('');
-      $('lgenre').value = g;
-      if(!$('lartist').hidden){ $('lartist').hidden = true; $('ltable').hidden = false; }
-      await renderLib(); refreshHistory();
+      const tab = ['home','ana','lib','pl'].find(x => $('tab-' + x).classList.contains('on')) || 'home';
+      if(tab === 'lib' && LIB.meta){
+        const g = $('lgenre').value;
+        LIB.meta = await call('GET', '/api/library/meta');
+        $('lgenre').innerHTML = '<option value="">All genres</option>' + LIB.meta.genres.map(x => `<option>${esc(x)}</option>`).join('');
+        $('lgenre').value = g;
+        if(!$('lartist').hidden){ $('lartist').hidden = true; $('ltable').hidden = false; }
+        await renderLib(); refreshHistory();
+      } else {      /* andere Seite: Bibliothek beim nächsten Öffnen neu laden, aktuelle Seite auffrischen */
+        LIB.meta = null; LIB.p = null; TRKC = null; HOME_SEQ++;
+        await loadTrkMaps(tab);
+        if(tab !== 'pl'){ STATS_DIRTY = true; showTab(tab); } else refreshHistory();
+      }
       return done((r.tracks > 0 ? (r.tracks === 1 ? '1 new track' : `${fmt(r.tracks)} new tracks`) + (r.albums ? (r.albums === 1 ? ' in 1 new album' : ` in ${fmt(r.albums)} new albums`) : '') + ' imported' : 'No new tracks found')
         + ` (library: ${fmt(r.total)} tracks).` + (r.warn || ''), 9000);
     }
@@ -1745,6 +1750,7 @@ async function refreshThumbs(manual){
   finally { TH_BUSY = false; $('thumbchk').disabled = false; }
 }
 $('thumbchk').onclick = () => refreshThumbs(true);
+$('lupd').onclick = updateLibrary;
 $('brand').onclick = () => { if(!$('tabs').hidden) { showTab('home'); window.scrollTo(0, 0); } };   /* Logo/Name = Startseite (der Tab bleibt) */
 setTimeout(() => refreshThumbs(false), 3000);
 /* ---------- Startseite ---------- */
@@ -1821,7 +1827,7 @@ document.body.ondragover = e => e.preventDefault();
 document.body.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; f && f.text().then(t => init(JSON.parse(t))); };
 
 if(SESSION){
-  $('tabs').hidden = false; $('plsave').hidden = false;
+  $('tabs').hidden = false; $('plsave').hidden = false; $('lupd').hidden = false;
   Promise.all([call('GET','/api/settings').catch(() => ({})), call('GET','/api/history')])
     .then(([s, r]) => { setExcl(s); init(r.rows); showTab('home'); call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {}); })
     .catch(e => { $('nodata').hidden = false; $('nodata').textContent = 'Error while loading: ' + e.message; });
@@ -4530,7 +4536,7 @@ class App:
         self.status = tk.StringVar()
         ttk.Label(f, textvariable=self.status, wraplength=530, foreground="#555").grid(row=12, column=0, columnspan=2, sticky="w", pady=(8, 0))
         ttk.Label(f, text=f"All data of this program is stored here: {DATA}", wraplength=530, foreground="#888").grid(row=13, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        ttk.Label(f, text="The manager runs only locally on this computer while this window is open.", foreground="#888").grid(row=14, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Label(f, text="The manager runs only locally on this computer while this window is open.\nUnofficial community tool, not affiliated with, endorsed by or sponsored by Plex Inc.", foreground="#888").grid(row=14, column=0, columnspan=2, sticky="w", pady=(4, 0))
         f.columnconfigure(0, weight=1)
         STATE["rows"] = load_json(OUT_JSON); LIVE.clear()
         c = load_json(OUT_LIB)

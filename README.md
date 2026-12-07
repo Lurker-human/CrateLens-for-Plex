@@ -68,6 +68,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - Star ratings (half stars) read from and written to Plex.
 - Multi-select: add many tracks to a playlist, many albums or artists to a collection.
 - Change an artist picture: choose from Plex's own suggestions, Deezer or TheAudioDB search results, a pasted image URL, or use the latest cover as a fallback.
+- "Update from Plex" (top row, on every page) starts a library scan in Plex and then reads new tracks, albums and artists into the app.
 - "Refresh images" re-reads current artist pictures and covers from Plex.
 
 ## Playlists and collections
@@ -142,5 +143,5 @@ For cases such as **"A & B – Title"** (new tag) versus **"A – Title (feat. B
 
 ## Good to know
 - The interface is a local web page; the window only starts and stops it.
-- The tool is an independent hobby project and not affiliated with Plex Inc.; "Plex" and "Plexamp" are trademarks of Plex Inc.
+- The tool is an independent hobby project and not affiliated with Plex Inc.; "Plex" and "Plexamp" are trademarks of Plex Inc. (a short notice to this effect is shown in the program window and at the bottom of every page).
 - Changes in Plex (ratings, scrobbles, playlists, collections, history deletions, artist images) are made through the regular Plex API; back up your Plex database before bulk operations such as "Transfer plays".
