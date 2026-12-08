@@ -244,7 +244,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   button.kbtn{min-width:28px;text-align:center;padding:1px 6px;font-size:12px;line-height:1.3;opacity:.85}
   .hsec .xr{display:none}
   .hsec.exp .xr{display:table-row}
-  a.smore{display:inline-block;margin-top:6px;cursor:pointer;color:var(--acc);font-size:12.5px;padding:4px 2px}
+  a.smore,a.smore2{display:inline-block;margin-top:6px;cursor:pointer;color:var(--acc);font-size:12.5px;padding:4px 2px}
   .res{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px}
   .res div{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line)}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -311,10 +311,13 @@ TEMPLATE = r'''<!DOCTYPE html>
   #aid .grid button.cand img{width:106px;height:106px;object-fit:cover;border-radius:6px;display:block}
   #aid .grid button.cand.sel{border-color:var(--accent,#c9648d)}
   #aid h4{margin:8px 0 2px;font-size:13px}
-  #histdlg,#aliasdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
-  #aliasdlg .box,#histdlg .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(520px,92vw);max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
-  #aliasdlg .hrow,#histdlg .hrow{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
-  #aliasdlg .hrow span,#histdlg .hrow span{flex:1}
+  #histdlg,#aliasdlg,#appdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+  #aliasdlg .box,#histdlg .box,#appdlg .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(520px,92vw);max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+  #aliasdlg .hrow,#histdlg .hrow,#appdlg .hrow{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+  #aliasdlg .hrow span,#histdlg .hrow span,#appdlg .hrow span{flex:1}
+  #appdlg .hrow.hid .t{opacity:.5;text-decoration:line-through}
+  #appdlg b.t{font-weight:400}
+  #appdlg .hrow input[type=checkbox]{width:auto}
   #vl-body tr.vl-dup td{background:rgba(166,61,104,.16)}
   .stars{display:inline-block;font-size:15px;line-height:1;cursor:pointer;white-space:nowrap;user-select:none;color:transparent;
          background:linear-gradient(90deg,#c9648d var(--p,0%),var(--bar,#555) var(--p,0%));-webkit-background-clip:text;background-clip:text}
@@ -344,9 +347,14 @@ TEMPLATE = r'''<!DOCTYPE html>
   @media(max-width:900px){.hplgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .simgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}
   @media(max-width:1000px){.simgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-  #busy{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 16px 6px 12px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center;font-size:13px}
+  #busy{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.14);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:bfade .12s ease-out}
   #busy[hidden]{display:none}
-  #busy i{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent,#c9648d);border-radius:50%;animation:spin .8s linear infinite}
+  #busy .bbox{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 22px;box-shadow:0 8px 28px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center;max-width:min(440px,90vw);font-size:14px;opacity:0;animation:bfade .25s ease-out .45s forwards}
+  #busy .bbox i{flex:none;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--accent,#c9648d);border-radius:50%;animation:spin .8s linear infinite}
+  #busy .bbox small{display:block;margin-top:3px;font-size:12px;opacity:.75}
+  @keyframes bfade{from{opacity:0}to{opacity:1}}
+  #ltable{transition:filter .12s,opacity .12s}
+  #ltable.ldg{filter:blur(2px);opacity:.75}
   .simc .cov{width:100%!important;height:auto!important;aspect-ratio:1/1}
   .simt{margin-top:6px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sims{font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -359,6 +367,24 @@ TEMPLATE = r'''<!DOCTYPE html>
   .topbox>div{min-width:0;overflow-x:auto}
   @media(max-width:1100px){.topbox{grid-template-columns:1fr}}
   .relhead{margin:22px 0 2px;padding-top:10px;border-top:2px solid var(--line);font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+  #lartist .relhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .vtog{display:inline-flex;font-style:normal;font-weight:400;letter-spacing:0;text-transform:none}
+  .vtog button{padding:2px 12px;font-size:12px;border-radius:0}
+  .vtog button:first-child{border-radius:6px 0 0 6px}
+  .vtog button:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
+  .vtog button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.pen,button.pen:hover{background:none;border:0;color:var(--mute);padding:0 4px;margin-left:4px;vertical-align:-2px;line-height:1}
+  button.pen svg{display:block}
+  #lartist .hsec.slim{padding:5px 16px;box-shadow:none;background:none}
+  #lartist .hsec.slim h3{margin:0;font-size:14px;font-weight:500;font-style:normal;color:var(--mute);letter-spacing:0}
+  .arel2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-top:16px}
+  .arel2>.hsec{margin:0;min-width:0}
+  .arel2>.hsec.simart{grid-column:1}
+  .arel2>.hsec.collab{grid-column:2}
+  @media(max-width:1000px){.arel2{grid-template-columns:1fr}.arel2>.hsec.simart,.arel2>.hsec.collab{grid-column:1}}
+  .rg5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  .rg5 .simc{min-width:0}
+  .rg5 .simt,.rg5 .sims{text-align:center}
   tr.dragover td{border-top:2px solid var(--acc)}
   tr[draggable=true]{cursor:grab}
   button.on{border-color:var(--acc);color:var(--acc)}
@@ -367,7 +393,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.3.1</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.4</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -375,7 +401,7 @@ TEMPLATE = r'''<!DOCTYPE html>
     <button id="tab-pl">Playlists</button>
     <button id="tab-col">Collections</button>
   </div>
-  <div class="hbtns"><span class="hint" id="lupmsg"></span> <button id="lupd" hidden title="Starts a scan of the music library in Plex and then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button> <button id="syncchk" title="Re-reads the current artist images and covers from Plex and checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Images &amp; history</button> <label class="hint" id="cwlbl" hidden title="If music is still playing, closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label></div>
+  <div class="hbtns"><span class="hint" id="lupmsg"></span> <button id="lupd" hidden title="Starts a scan of the music library in Plex and then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button> <button id="syncchk" title="Re-reads the current artist images and covers from Plex and checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Images &amp; history</button> <label class="hint" id="cwlbl" hidden title="If music is still playing or a task is running in the background (e.g. an update or transfer), closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label></div>
 </header>
 
 <div id="drop" hidden>
@@ -481,7 +507,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   </div>
 </div>
 <div id="menu" hidden></div>
-<div id="busy" hidden role="status"><i></i>Loading …</div>
+<div id="busy" role="status"><div class="bbox"><i></i><div><b>Loading …</b><small>Loading can take a moment, especially at program start and with large libraries.</small></div></div></div>
 <div id="vl" hidden>
   <div class="box">
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><h3 style="margin:0;font-size:15px">History <small class="hint" id="vl-n"></small></h3><span style="flex:1"></span><button id="vl-x">✕</button></div>
@@ -685,6 +711,12 @@ function tally(rows, keyFn, mk){
   for(const r of rows){ const k = keyFn(r); let e = m.get(k); if(!e){ e = mk(r); e.n = 0; e.ms = 0; m.set(k,e); } e.n++; e.ms += r.dur || 0; }
   return [...m.values()];
 }
+/* Artist-Wertung: jede Wiedergabe zaehlt fuer alle Beteiligten (Track-Artist aufgeteilt, feat. im Titel); die Summe kann dadurch die Gesamtzahl der Plays uebersteigen */
+function tallyArt(rows, namesFn){
+  const m = new Map();
+  for(const r of rows){ for(const nm of namesFn(r)){ const k = lc(nm); let e = m.get(k); if(!e){ e = {name: nm, sub: '', n: 0, ms: 0}; m.set(k, e); } e.n++; e.ms += r.dur || 0; } }
+  return [...m.values()];
+}
 const sortM = a => a.sort((x,y) => val(y)-val(x) || y.n-x.n);
 
 function list(id, items, limit, kind){
@@ -709,7 +741,7 @@ function render(){
   if(!TRKC || TRKC.n !== DATA.length){ const info = new Map(); DATA.forEach(r => { if(r.rk && !info.has(r.rk)) info.set(r.rk, r); }); TRKC = {n: DATA.length, info}; }
   const canon = {get: rk => TRKMAP[rk] ?? rk}, seenTs = new Set();     // Haupttitel je Gruppe gleicher Titel kommt vom Programm (zuerst hinzugefuegt)
   const trows = rows.filter(r => { const k = r.rk ? canon.get(r.rk) : null; if(!k) return true; const s = k + '|' + r.ts; if(seenTs.has(s)) return false; seenTs.add(s); return true; });   // gleicher Titel zum exakt gleichen Zeitpunkt = Dublette
-  const art = sortM(tally(trows.filter(r => !SL.has(lc(r.artist))), r=>r.artist, r=>({name:r.artist,sub:''})));   // Artist-Plays ohne Doppelzaehlung gleicher Titel
+  const art = sortM(tallyArt(trows, r => [TRKART[r.rk] || r.artist].filter(n => !SL.has(lc(n)))));   // Artist-Plays ohne Doppelzaehlung gleicher Titel, nach Track-Artist (ungeteilt)
   const trk = sortM(tally(trows, r=>r.rk ? 'k' + canon.get(r.rk) : r.track+'\u0001'+r.artist+'\u0001'+r.album, r=>{ const c = (r.rk && TRKC.info.get(canon.get(r.rk))) || r; return {name:c.track,sub:TRKART[c.rk] || c.artist,album:c.album,rk:c.rk}; }));
   const alb = sortM(tally(rows.filter(r => !isSingleAlb(r.album, r.artist)), r=>r.album+'\u0001'+r.artist, r=>({name:r.album,sub:r.artist})));
   CUR = {rows, art, trk, alb};
@@ -1223,7 +1255,7 @@ $('homehide').onchange = () => { HOMEHIDE = $('homehide').checked; $('homebody')
 const saveLSort = () => { try { if(SESSION) call('POST', '/api/prefs', {libsort: LSORT}).catch(() => {}); else localStorage.setItem('libsort', JSON.stringify(LSORT)); } catch(e){} };
 const libHide = () => { try { return localStorage.getItem('libhide') === '1'; } catch(e){ return false; } };
 const hidePayload = () => ({on: libHide(), sa: [...SA], sb: [...SB], stk: [...STK], stn: [...STN], sl: [...SL]});
-const libTracks = body => call('POST', '/api/library/tracks', {...body, hide: hidePayload()}).then(r => { r.tracks.top = r.top; r.tracks.plays = r.plays; return r.tracks; });
+const libTracks = body => call('POST', '/api/library/tracks', {...body, hide: hidePayload()}).then(r => { r.tracks.top = r.top; r.tracks.plays = r.plays; r.tracks.feat = r.feat; r.tracks.collab = r.collab; return r.tracks; });
 const LIB = {meta: null, p: null, view: 'trk', rev: false, seq: 0, tload: 0, singles: false};
 const SORTS = {
   trk: [['plays','Most played'],['last','Recently played'],['added','Recently added'],['artist','Artists A–Z'],['title','Tracks A–Z'],['year','Release year']],
@@ -1304,8 +1336,18 @@ let BUSYN = 0, BUSYT = null;
 function busy(on){
   const el = $('busy'); BUSYN = Math.max(0, BUSYN + (on ? 1 : -1));
   clearTimeout(BUSYT);
-  if(BUSYN) BUSYT = setTimeout(() => { el.hidden = false; }, 150); else el.hidden = true;
+  if(BUSYN){ if(el.hidden){ el.hidden = false; } BUSYT = setTimeout(() => { if(BUSYN > 0) BUSYN = 0, el.hidden = true; }, 180000); }      // Sicherung: haengt ein Ladevorgang, wird die Unschaerfe nach 3 Minuten aufgehoben
+  else el.hidden = true;
 }
+/* Alle Ladevorgaenge, die eine Seite aufbauen, laufen hinter einem leicht unscharfen Fenster mit Hinweis (Text erscheint erst bei laengerer Dauer); Hintergrundabfragen (Verlauf, Bilder, Scrobble ...) nicht */
+/* Waehrend des Tippens in einem Suchfeld (Startseite, Bibliothek: Suche, Jahr) wird nicht das ganze Fenster unscharf, sondern nur die Ergebnisliste */
+const typingNow = () => ['hsearch', 'lq', 'lyf', 'lyt'].includes((document.activeElement || {}).id);
+function withBusy(fn){ return function(){
+  const typing = typingNow(), box = typing ? $('ltable') : null;
+  if(typing){ box.classList.add('ldg'); box._ldg = (box._ldg || 0) + 1; } else busy(true);
+  const done = () => { if(typing){ if(--box._ldg <= 0) box.classList.remove('ldg'); } else busy(false); };
+  let r; try { r = fn.apply(this, arguments); } catch(e){ done(); throw e; }
+  return Promise.resolve(r).finally(done); }; }
 function libShell(){      /* Bibliotheks-Reiter anzeigen, ohne die Liste neu aufzubauen */
   if(!$('lib').hidden) return;
   $('app').hidden = true; $('pl').hidden = true; $('col').hidden = true; $('home').hidden = true; $('lib').hidden = false;
@@ -1351,6 +1393,7 @@ function showAlbum(all){
   box.querySelectorAll('a[data-p]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(tr), +a.dataset.p); });
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = tr[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => openMenu(b, [tr[+b.dataset.m]]));
+  loadAlbumLinks(t0, box);
   loadSimilar(t0, box);
 }
 /* Release aktualisieren: Plex liest dieses eine Release neu ein, danach liest CrateLens nur dieses Release neu (die Bibliothek wird nicht komplett neu aufgebaut) */
@@ -1387,23 +1430,127 @@ async function vinylScrobble(tr){
   VINYL.run = false; vinylBtn();
   note(ok === tr.length ? `Vinyl counted: ${ok} Tracks` : `${ok} of ${tr.length} tracks counted`, 5000);
 }
-/* Klanglich aehnliche Alben (Plex-Schallanalyse); bleibt unsichtbar, wenn Plex keine Daten liefert */
+/* Unter der Tracklist: bei Alben u. a. die Singles mit einem Titel des Albums, bei Singles die Releases, auf denen der Titel Nr. 1 der Single ebenfalls erscheint */
+async function loadAlbumLinks(t0, box){
+  if(!SESSION || t0.alb == null) return;
+  let r; try { r = await call('POST', '/api/library/album-links', {alb: t0.alb, hide: hidePayload()}); } catch(e){ return; }
+  const tab = box.querySelector('table.altab'), h2 = box.querySelector('h2');
+  if(box.hidden || !tab || !h2 || !h2.textContent.includes(t0.album) || box.querySelector('#alinks, #arelated')) return;
+  const tile = (a, extra) => `<div class="simc">${cov('album', a.alb, 120)}<div class="simt"><a href="#" class="lnk" data-bid="${a.bid}" data-album="${esc(a.album)}" title="Open album page">${esc(a.album)}</a></div><div class="sims">${aLnk(a.artist)}${a.year ? ' · ' + a.year : ''}</div>${extra}</div>`;
+  let after = tab;
+  if(r.items && r.items.length){
+    const head = r.mode === 'single' ? 'Also included on' : 'Singles with tracks from this album';
+    const d = document.createElement('div'); d.id = 'alinks'; d.style.marginTop = '22px';
+    d.innerHTML = `<h3 style="margin:0 0 10px;font-size:14px">${head}</h3><div class="simgrid">${r.items.map(a => tile(a, `<div class="sims">Track: ${esc(a.track)}</div>`)).join('')}</div>`;
+    after.insertAdjacentElement('afterend', d); after = d;
+  }
+  if(r.related && r.related.length){
+    const d = document.createElement('div'); d.id = 'arelated'; d.style.marginTop = '22px';
+    d.innerHTML = `<h3 style="margin:0 0 10px;font-size:14px">Related releases</h3><div class="simgrid">${r.related.map(a => tile(a, `<div class="sims">${esc(KIND_NAME[a.sub] || a.sub)}</div>`)).join('')}</div>`;
+    after.insertAdjacentElement('afterend', d);
+  }
+}
+/* Aehnliche Veroeffentlichungen (Plex-Schallanalyse); bleibt unsichtbar, wenn Plex keine Daten liefert */
 async function loadSimilar(t0, box){
   if(!SESSION || t0.alb == null) return;
   let items; try { items = (await call('POST', '/api/library/similar', {alb: t0.alb, hide: hidePayload()})).items; } catch(e){ return; }
   const h2 = box.querySelector('h2');
   if(!items || !items.length || box.hidden || !h2 || !h2.textContent.includes(t0.album) || box.querySelector('#asim')) return;
   const d = document.createElement('div'); d.id = 'asim'; d.style.marginTop = '22px';
-  d.innerHTML = `<h3 style="margin:0 0 10px;font-size:14px">Sonically similar albums</h3><div class="simgrid">${items.map(a =>
+  d.innerHTML = `<h3 style="margin:0 0 10px;font-size:14px">Similar releases</h3><div class="simgrid">${items.map(a =>
     `<div class="simc">${cov('album', a.alb, 120)}<div class="simt"><a href="#" class="lnk" data-bid="${a.bid}" data-album="${esc(a.album)}" title="Open album page">${esc(a.album)}</a></div><div class="sims">${aLnk(a.artist)}${a.year ? ' · ' + a.year : ''}</div></div>`).join('')}</div>`;
   box.appendChild(d);
 }
+/* ---------- Artistseite: Ansicht (Liste/Reihe), Erscheint auf, Aehnliche Kuenstler*innen, Kollaborationen ---------- */
+let ARTVIEW = 'list', ARTVIEW_LOADED = false;
+const ARTEXP = {name: null, set: new Set()};      /* Kategorien, die in der Reihenansicht ausnahmsweise als volle Liste gezeigt werden */
+async function loadArtView(){
+  ARTVIEW_LOADED = true;
+  try { if(SESSION){ const pr = await call('GET', '/api/prefs'); if(pr.artview) ARTVIEW = pr.artview === 'row' ? 'row' : 'list'; }
+        else { const v = localStorage.getItem('artview'); if(v) ARTVIEW = v === 'row' ? 'row' : 'list'; } } catch(e){}
+}
+const saveArtView = () => { try { if(SESSION) call('POST', '/api/prefs', {artview: ARTVIEW}).catch(() => {}); else localStorage.setItem('artview', ARTVIEW); } catch(e){} };
+const PENSVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ptile = x => `<div class="simc">${cov('artist', x.art, 120, true)}<div class="simt">${aLnk(x.name)}</div>${x.n ? `<div class="sims">${x.n} Tracks</div>` : ''}</div>`;
+async function loadSimilarArtists(e, tok){
+  if(!SESSION || e.art == null) return;
+  let items = []; try { items = (await call('POST', '/api/library/similar-artists', {art: e.art, hide: hidePayload()})).items || []; } catch(err){}
+  const a = $('arel2'); if(!a || a.dataset.tok !== tok) return;      /* inzwischen andere Seite */
+  if(items.length) a.insertAdjacentHTML('afterbegin', `<section class="hsec simart"><h3>Similar artists</h3><div class="rg5">${items.slice(0, 10).map(ptile).join('')}</div></section>`);
+  else if(!a.children.length) a.remove();
+}
+/* Fenster „Erscheint auf“: Eintraege ausblenden/einblenden, von Hand hinzugefuegte entfernen, Releases suchen und hinzufuegen (gilt nur fuer diese Kategorie dieses Artists) */
+function openAppears(e, req, feat, onChange){
+  document.getElementById('appdlg')?.remove();
+  const dlg = document.createElement('div'); dlg.id = 'appdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
+  let items = feat.slice(), last = -1, hits = [], seq = 0, qt; const sel = new Set();
+  dlg.innerHTML = `<div class="box" style="width:min(720px,94vw)"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Appears on <small class="hint" id="ap-n"></small></h3><button id="ap-x">✕</button></div>
+    <div class="hint" style="margin:6px 0 10px">Here you can hide entries of this category and add releases by hand. This applies only to “Appears on” for ${esc(e.name)}; nothing is changed in Plex.</div>
+    <div class="hrow" style="position:sticky;top:-16px;background:var(--card);z-index:1"><label style="flex:1;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ap-all" style="width:auto"> Select all</label><button id="ap-hide" disabled>Hide</button><button id="ap-show" disabled>Show</button><button id="ap-rm" disabled title="Remove entries added by hand">Remove</button></div>
+    <div id="ap-list"></div>
+    <h4 style="margin:16px 0 4px;font-size:13px">Add release</h4>
+    <input type="search" id="ap-q" placeholder="Search album or track …">
+    <div id="ap-res" class="hint" style="margin-top:6px"></div></div>`;
+  document.body.appendChild(dlg);
+  const L = dlg.querySelector('#ap-list'), R = dlg.querySelector('#ap-res');
+  const kindOf = x => KIND_NAME[relKind(x.sub)];
+  const upd = () => {
+    const s = items.filter(x => sel.has(x.alb));
+    dlg.querySelector('#ap-hide').disabled = !s.some(x => !x.hidden && !x.man);
+    dlg.querySelector('#ap-show').disabled = !s.some(x => x.hidden);
+    dlg.querySelector('#ap-rm').disabled = !s.some(x => x.man);
+    const sc = items.filter(x => x.alb != null); dlg.querySelector('#ap-all').checked = !!sc.length && sc.every(x => sel.has(x.alb));
+  };
+  const drawList = () => {
+    dlg.querySelector('#ap-n').textContent = `· ${esc(e.name)} · ${items.filter(x => !x.hidden).length} visible` + (items.some(x => x.hidden) ? `, ${items.filter(x => x.hidden).length} hidden` : '');
+    L.innerHTML = items.length ? items.map((x, i) => `<div class="hrow${x.hidden ? ' hid' : ''}"><input type="checkbox" data-i="${i}"${sel.has(x.alb) ? ' checked' : ''}${x.alb == null ? ' disabled' : ''}>${cov('album', x.alb, 32)}<span><b class="t">${esc(x.album)}</b> <small class="hint">${esc(x.artist)}${x.year ? ' · ' + x.year : ''} · ${esc(kindOf(x))}${x.man ? ' · added by hand' : ''}${x.hidden ? ' · hidden' : ''}</small></span></div>`).join('')
+      : '<div class="empty">No entries yet.</div>';
+    upd();
+  };
+  const drawHits = () => {
+    R.innerHTML = hits.length ? hits.map((x, i) => `<div class="hrow">${cov('album', x.alb, 32)}<span><b class="t">${esc(x.album)}</b> <small class="hint">${esc(x.artist)}${x.year ? ' · ' + x.year : ''} · ${esc(kindOf(x))} · match in ${x.via === 'album' ? 'album tag' : x.via === 'title' ? 'title tag' : 'artist tag'}</small></span><button data-add="${i}" title="Add to “Appears on”">+</button></div>`).join('')
+      : (dlg.querySelector('#ap-q').value.trim() ? 'No results.' : '');
+  };
+  const reload = async () => { try { items = (await libTracks(req)).feat || []; } catch(err){} drawList(); };
+  const act = async (key, ids, msg) => {
+    try { await call('POST', '/api/appears/set', {name: e.name, [key]: ids}); } catch(err){ return note('Failed: ' + err.message, 6000); }
+    ids.forEach(id => sel.delete(id)); await reload(); if(key === 'add') runSearch(); onChange(); if(msg) note(msg, 2500);
+  };
+  const runSearch = async () => {
+    const q = dlg.querySelector('#ap-q').value.trim(), my = ++seq;
+    if(!q){ hits = []; drawHits(); return; }
+    let r; try { r = await call('POST', '/api/appears/search', {name: e.name, q}); } catch(err){ R.textContent = 'Search failed: ' + err.message; return; }
+    if(my !== seq) return; hits = r.items || []; drawHits();
+  };
+  dlg.querySelector('#ap-x').onclick = () => dlg.remove();
+  dlg.querySelector('#ap-q').oninput = () => { clearTimeout(qt); qt = setTimeout(runSearch, 300); };
+  dlg.querySelector('#ap-all').onchange = ev => { items.forEach(x => { if(x.alb == null) return; ev.target.checked ? sel.add(x.alb) : sel.delete(x.alb); }); drawList(); };
+  L.addEventListener('click', ev => {       /* Mehrfachauswahl: Kaestchen anklicken, mit Umschalttaste einen Bereich markieren */
+    const c = ev.target.closest('input[data-i]'); if(!c) return; const i = +c.dataset.i;
+    if(ev.shiftKey && last >= 0){ const [a, z] = [Math.min(i, last), Math.max(i, last)]; for(let k = a; k <= z; k++){ const x = items[k]; if(x.alb == null) continue; c.checked ? sel.add(x.alb) : sel.delete(x.alb); } drawList(); }
+    else { const x = items[i]; c.checked ? sel.add(x.alb) : sel.delete(x.alb); upd(); }
+    last = i; });
+  R.addEventListener('click', ev => { const b = ev.target.closest('button[data-add]'); if(!b) return; const x = hits[+b.dataset.add]; act('add', [x.alb], `“${x.album}” added`); });
+  dlg.querySelector('#ap-hide').onclick = () => act('hide', items.filter(x => sel.has(x.alb) && !x.hidden && !x.man).map(x => x.alb), 'Hidden');
+  dlg.querySelector('#ap-show').onclick = () => act('unhide', items.filter(x => sel.has(x.alb) && x.hidden).map(x => x.alb), 'Shown');
+  dlg.querySelector('#ap-rm').onclick = () => act('remove', items.filter(x => sel.has(x.alb) && x.man).map(x => x.alb), 'Removed');
+  drawList();
+}
+/* Zuletzt hinzugefuegtes Release: der Eintrag mit dem neuesten Hinzufuegedatum; liegen weitere Releases aus dem laufenden Kalenderjahr weniger als 3 Monate davor (ab diesem Hinzufuegedatum), gewinnt das beste davon (gleiche Reihenfolge wie sonst); sonst bleibt es beim neuesten */
+function pickLatest(list, year){
+  if(!list.length) return undefined;
+  const top = list[0], cut = new Date(top.add * 1000); cut.setMonth(cut.getMonth() - 3); const c = cut.getTime() / 1000;
+  return list.find(x => x.add > c && +x.a.year === year) || top;
+}
 async function showArtist(e){
   const byId = e.key != null || e.artid != null;
-  let all; try { all = await libTracks(e.key != null ? {view: 'art', key: e.key} : e.artid != null ? {view: 'art', artid: e.artid} : {view: 'art', name: e.name}); } catch(err){ return note('Error: ' + err.message, 6000); }
+  const req = e.key != null ? {view: 'art', key: e.key} : e.artid != null ? {view: 'art', artid: e.artid} : {view: 'art', name: e.name};
+  let all; try { all = await libTracks(req); } catch(err){ return note('Error: ' + err.message, 6000); }
   if(!all.length) return note(`“${e.name}” is not contained in the saved library data.`, 6000);
+  if(!ARTVIEW_LOADED) await loadArtView();
   navEnter(); LASTPAGE = () => showArtist(e.artid != null ? {artid: e.artid} : {name: all[0].aartist ?? all[0].artist, key: e.key});
   const P = t => t.plays, m = new Map(); e = {name: byId ? (all[0].aartist ?? all[0].artist) : e.name, art: all[0].art, plays: all.plays != null ? all.plays : all.reduce((s, t) => s + t.plays, 0)};
+  if(ARTEXP.name !== e.name){ ARTEXP.name = e.name; ARTEXP.set = new Set(); }
   for(const t of all){ const k = t.alb || t.album; let a = m.get(k);
     if(!a) m.set(k, a = {name: t.album, alb: t.alb, year: t.year, sub: t.sub, src: t.src, auto: t.auto ? relKind(t.auto) : '', ra: t.ra, tracks: [], plays: 0});
     a.tracks.push(t); a.plays += P(t); if(!a.year && t.year) a.year = t.year; }
@@ -1420,7 +1567,7 @@ async function showArtist(e){
   const dayOf = s => s ? new Date(s * 1000).toLocaleDateString('sv') : '';
   const withAdd = albs.map(a => { const ad = a.tracks.map(t => t.added).filter(x => x > 0); return {a, add: ad.length ? Math.min(...ad) : 0}; }).filter(x => x.add);
   withAdd.sort((x, y) => dayOf(y.add).localeCompare(dayOf(x.add)) || ((x.a.kind === 'Single') - (y.a.kind === 'Single')) || (y.add - x.add) || ((+y.a.year || 0) - (+x.a.year || 0)));
-  const lat = withAdd[0], thisYear = new Date().getFullYear();
+  const thisYear = new Date().getFullYear(), lat = pickLatest(withAdd, thisYear);
   const latHead = lat && lat.a.year && +lat.a.year >= thisYear - 1 ? 'Latest release' : 'Recently added';
   const latTile = lat ? `<div class="alat"><div class="hint" style="font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:11px;margin-bottom:6px">${latHead}</div><a href="#" id="alatlnk" class="alatb" title="Open album page">${cov('album', lat.a.alb, 200)}<span style="min-width:0"><b>${esc(lat.a.name)}</b><small>${KIND_NAME[lat.a.kind]}${lat.a.year ? ' · ' + lat.a.year : ''} · ${lat.a.tracks.length} Tracks</small><small>added on ${new Date(lat.add * 1000).toLocaleDateString('en-GB')}</small></span></a></div>` : '';
   let h = `<div class="aback"><button id="aback">← Back</button></div><div class="ahead"><span id="aimgw" title="Right-click: change artist image" style="cursor:context-menu;display:inline-block">${cov('artist', e.art, 200, true)}</span>
@@ -1429,12 +1576,34 @@ async function showArtist(e){
       <div style="display:flex;gap:6px;margin-top:10px"><button id="aplay">▶ Play all</button><button data-menu="1" id="aadd">+</button></div></div>${latTile}</div>`;
   h += '<section class="hsec" style="margin-top:12px"><div class="topbox" style="margin:0;background:none;border:0;padding:0"><div><h3 style="margin:2px 0 6px">Most played releases</h3>' + (topA.length ? `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:122px"></colgroup><thead><tr><th></th><th>Release</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${topA.map((a, i) => row(a, i, 'a')).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div>';
   h += '<div><h3 style="margin:2px 0 6px">Most played tracks</h3>' + (topT.length ? `<table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Album</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${topT.map((t, i) =>
-    `<tr><td>${i + 1}</td><td>${cov('album', t.alb, 32)}</td><td>${t.rk ? TRLNK('data-tp', i, t.title) : esc(t.title)}</td><td>${bLnk(t.album, t.bid)}</td><td>${P(t)}</td><td>${stars('t', t.rk, t.r)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div></div></section><div class="relhead">All releases</div>';
-  for(const k of kinds){
+    `<tr><td>${i + 1}</td><td>${cov('album', t.alb, 32)}</td><td>${t.rk ? TRLNK('data-tp', i, t.title) : esc(t.title)}</td><td>${bLnk(t.album, t.bid)}</td><td>${P(t)}</td><td>${stars('t', t.rk, t.r)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div></div></section>';
+  const asRow = ARTVIEW === 'row', EXP = ARTEXP.set;
+  h += `<div class="relhead">All releases <span class="vtog" role="group"><button data-av="list"${asRow ? '' : ' class="on"'} title="Release categories as list">List</button><button data-av="row"${asRow ? ' class="on"' : ''} title="Release categories as tile rows">Row</button></span></div>`;
+  const tile = (a, i, k) => `<div class="simc">${cov('album', a.alb, 120)}<div class="simt"><a href="#" class="lnk" data-g="${k}" data-i="${i}" title="Open album page">${esc(a.name)}</a></div><div class="sims">${a.year || ''}${a.year ? ' · ' : ''}${a.plays} Plays</div></div>`;
+  const ftile = x => `<div class="simc">${cov('album', x.alb, 120)}<div class="simt">${bLnk(x.album, x.bid, x.artist)}</div><div class="sims">${aLnk(x.artist)}${x.year ? ' · ' + x.year : ''}</div></div>`;
+  const frow = (x, i) => `<tr><td style="width:48px">${cov('album', x.alb, 40)}</td><td>${bLnk(x.album, x.bid, x.artist)}<br><small>${aLnk(x.artist)}${x.man ? ' <span class="hint">· added by hand</span>' : ''}</small></td><td>${x.year || ''}</td><td>${x.man ? '–' : x.nx}</td><td>${x.plays}</td><td>${stars('a', x.alb, x.ra)}</td><td class="act"><button class="play" data-fp="${i}" title="Abspielen">▶</button> <button data-fm="${i}" data-menu="1">+</button></td></tr>`;
+  const cg = '<colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:122px"></colgroup>';
+  const feat = all.feat || [], featV = feat.filter(x => !x.hidden);
+  const pen = `<button class="pen" id="appen" title="Edit Appears on">${PENSVG}</button>`;
+  const more = (k, n, noun) => asRow ? `<a href="#" class="smore2" data-open="${k}">Show all ${n} ${noun} as a list</a>` : '';
+  const less = k => asRow ? `<a href="#" class="smore2" data-close="${k}">Show as row</a>` : '';
+  const featSec = () => {
+    if(!featV.length) return `<section class="hsec slim"><h3>Appears on (0) ${pen}</h3></section>`;
+    const asList = !asRow || EXP.has('Feat');
+    const body = asList ? `<table class="reltab">${cg}<thead><tr><th></th><th>Release</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${featV.map((x, i) => frow(x, i)).join('')}</tbody></table>${less('Feat')}`
+      : `<div class="simgrid">${featV.slice(0, 10).map(ftile).join('')}</div>${featV.length > 10 ? more('Feat', featV.length, 'releases') : ''}`;
+    return `<section class="hsec"><h3>Appears on (${featV.length}) ${pen}</h3>${body}</section>`;
+  };
+  for(const k of ['Album', 'EP', 'Single', 'Feat', 'Mixtape', 'Remix', 'Compilation', 'Demo', 'Live', 'Soundtrack']){
+    if(k === 'Feat'){ h += featSec(); continue; }
     const g = albs.filter(a => a.kind === k).sort((a, b) => (b.year || 0) - (a.year || 0) || cmpStr(a.name, b.name)); groups[k] = g; if(!g.length) continue;
-    const lim = k === 'Single' && g.length > SINGLE_MAX;
-    const tab = (list, from) => `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:122px"></colgroup><thead><tr><th></th><th>Album</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${list.map((a, i) => { const r = row(a, i + from, k); return lim && i >= SINGLE_MAX ? r.replace('<tr>', '<tr class="xr">') : r; }).join('')}</tbody></table>`;
-    h += `<section class="hsec"><h3>${KIND_PL[k]} (${g.length})</h3>${tab(g, 0)}${lim ? `<a href="#" class="smore" data-n="${g.length}">Show all ${g.length} singles (${g.length - SINGLE_MAX} more)</a>` : ''}</section>`; }
+    const asList = !asRow || EXP.has(k), lim = !asRow && k === 'Single' && g.length > SINGLE_MAX;
+    const tab = (list, from) => `<table class="reltab">${cg}<thead><tr><th></th><th>Album</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${list.map((a, i) => { const r = row(a, i + from, k); return lim && i >= SINGLE_MAX ? r.replace('<tr>', '<tr class="xr">') : r; }).join('')}</tbody></table>`;
+    const body = asList ? tab(g, 0) + (lim ? `<a href="#" class="smore" data-n="${g.length}">Show all ${g.length} singles (${g.length - SINGLE_MAX} more)</a>` : '') + less(k)
+      : `<div class="simgrid">${g.slice(0, 10).map((a, i) => tile(a, i, k)).join('')}</div>${g.length > 10 ? more(k, g.length, KIND_PL[k]) : ''}`;
+    h += `<section class="hsec"><h3>${KIND_PL[k]} (${g.length})</h3>${body}</section>`; }
+  const collab = all.collab || [], tok = String(Math.random());
+  h += `<div class="arel2" id="arel2" data-tok="${tok}">` + (collab.length ? `<section class="hsec collab"><h3>Frequent collaborations</h3><div class="rg5">${collab.slice(0, 10).map(ptile).join('')}</div></section>` : '') + '</div>';
   if(guessed) h += '<div class="hint" style="margin-top:8px">Note: no album type from Plex is available for these tracks (after “Reload everything” it is picked up if it is maintained in Plex). Until then the type is estimated from the track count (1–2 tracks single, 3–8 EP, 9 or more album) and can be changed manually via the icon.</div>';
   libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, KEEPY ?? 0);
   $('aback').onclick = navBack;
@@ -1443,7 +1612,12 @@ async function showArtist(e){
   $('aplay').onclick = () => playQueue(toItems(albs.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).flatMap(a => a.tracks)), 0);
   $('aadd').title = 'Add to artist collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'artist', e.art, e.name);
   const reArtist = () => { const y = window.scrollY, open = box.querySelector('section.hsec.exp') != null; keepY(y); NAV.back = true; LASTPAGE(); setTimeout(() => { if(open){ const a = $('lartist').querySelector('a.smore'); if(a) a.click(); } window.scrollTo(0, y); }, 60); };
+  box.querySelectorAll('.vtog button').forEach(b => b.onclick = () => { if(ARTVIEW === b.dataset.av) return; ARTVIEW = b.dataset.av; saveArtView(); reArtist(); });
+  box.querySelectorAll('a.smore2').forEach(a => a.onclick = ev => { ev.preventDefault(); if(a.dataset.open) EXP.add(a.dataset.open); else EXP.delete(a.dataset.close); reArtist(); });
   box.querySelectorAll('a.smore').forEach(a => a.onclick = ev => { ev.preventDefault(); const sec = a.closest('section'), on = sec.classList.toggle('exp'); const n = +a.dataset.n; a.textContent = on ? 'Show less' : `Show all ${n} singles (${n - SINGLE_MAX} more)`; });
+  const ap = $('appen'); if(ap) ap.onclick = () => openAppears(e, req, feat, reArtist);
+  box.querySelectorAll('button[data-fp]').forEach(b => b.onclick = async () => { try { playQueue(toItems(await libTracks({view: 'alb', key: featV[+b.dataset.fp].bid})), 0); } catch(err){ note('Error: ' + err.message, 6000); } });
+  box.querySelectorAll('button[data-fm]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => { const x = featV[+b.dataset.fm]; openCollMenu(b, 'album', x.alb, x.album); }; });
   box.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => openKindMenu(b, groups[b.dataset.g][+b.dataset.k], e.name, reArtist));
   box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(topT), +a.dataset.tp); });
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = topT[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
@@ -1451,6 +1625,7 @@ async function showArtist(e){
   box.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => playQueue(toItems(groups[b.dataset.g][+b.dataset.p].tracks), 0));
   box.querySelectorAll('button[data-m]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => { const a = groups[b.dataset.g][+b.dataset.m]; openCollMenu(b, 'album', a.alb, a.name); }; });
   box.querySelectorAll('a.lnk[data-g]').forEach(a => a.onclick = ev => { ev.preventDefault(); showAlbum(groups[a.dataset.g][+a.dataset.i].tracks); });
+  loadSimilarArtists(e, tok);
 }
 
 function loadLib(){ if(LIB.meta){ renderLib(); return Promise.resolve(); } return LIB.p || (LIB.p = _loadLib()); }
@@ -1564,18 +1739,21 @@ async function renderLib(){
     ((key === 'added' && !LIB.meta.has_added) ? ' – Note: the added date is missing, please run “Reload everything” in the program window.' : '') +
     (LIB.tload ? ` · build time ${(LIB.tload / 1000).toFixed(1)} s` : '');
   const selHead = '<input type="checkbox" id="lselall" title="Select all loaded rows">';
-  const heads = {trk: [selHead, '', 'Tracks', 'Artists', 'Album', 'Year', 'Genre', 'Plays', 'Rating', 'Recently played', 'Added', ''],
-                 alb: [selHead, '', 'Album', 'Artists', 'Year', 'Genre', 'Tracks', 'Plays', 'Rating', 'Recently played', 'Added', ''],
-                 art: [selHead, '', 'Artists', 'Album (count)', 'Tracks', 'Plays', 'Recently played', 'Added', '']}[v];
+  const heads = {trk: [selHead, '', 'Tracks', 'Artists', 'Album', 'Duration', 'Rating', 'Plays', 'Genre', 'Year', 'Recently played', 'Added', ''],
+                 alb: [selHead, '', 'Album', 'Artists', 'Tracks', 'Rating', 'Plays', 'Genre', 'Year', 'Recently played', 'Added', ''],
+                 art: [selHead, '', 'Artists', 'Years active', 'Latest release', 'Plays', 'Album (count)', 'Tracks', 'Recently played', 'Added', '']}[v];
   $('lthead').innerHTML = '<tr>' + heads.map(h => `<th>${h}</th>`).join('') + '</tr>';
   const rowHtml = (e, i) => {
     const c = `<td style="width:48px">${cov(v === 'art' ? 'artist' : 'album', v === 'art' ? e.art : e.alb, 40, v === 'art')}</td>`;
     const nm = v === 'trk' ? `<td>${e.rk ? TRLNK('data-tp', i, e.name) : esc(e.name)}</td>` : `<td><a href="#" class="lnk" data-i="${i}" title="${v === 'art' ? 'Open artist page' : 'Open album page'}">${esc(e.name)}</a></td>`;
     const act = `<td class="act">${v === 'trk' ? (e.rk ? HBT('data-th', i) : '') : `<button class="play" data-p="${i}" title="Play">▶</button>`} ${v === 'trk' ? scBtn(e.rk, e.title, e.dur) : ''}<button data-i="${i}" data-menu="1" title="${v === 'trk' ? 'Add to playlist …' : v === 'alb' ? 'Add to album collection …' : 'Add to artist collection …'}">+</button></td>`;
     const gen = esc((e.genres || []).join(', '));
-    const cells = v === 'trk' ? `${nm}<td>${aLnk(e.artist)}</td><td>${bLnk(e.album, e.bid)}</td><td>${e.year || ''}</td><td>${gen}</td><td data-c="p">${e.plays}</td><td>${stars('t', e.rk, e.r)}</td><td data-c="l">${dstr(e.last)}</td><td>${astr(e.added)}</td>`
-      : v === 'alb' ? `${nm}<td>${aLnk(e.artist)}</td><td>${e.year || ''}</td><td>${gen}</td><td>${e.n}</td><td data-c="p">${e.plays}</td><td>${stars('a', e.alb, e.r)}</td><td data-c="l">${dstr(e.last)}</td><td>${astr(e.added)}</td>`
-      : `${nm}<td>${e.nalb}</td><td>${e.n}</td><td data-c="p">${e.plays}</td><td data-c="l">${dstr(e.last)}</td><td>${astr(e.added)}</td>`;
+    const dur = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
+    const act_ = e.y0 == null ? '' : e.y0 === e.y1 ? `${e.y0} (1 release year)` : `${e.y1 - e.y0} (${e.y0} – ${e.y1})`;
+    const latr = e.lat ? `${bLnk(e.lat.album, e.lat.bid)}${e.lat.year ? ` <small class="hint">${e.lat.year}</small>` : ''}` : '';
+    const cells = v === 'trk' ? `${nm}<td>${aLnk(e.artist)}</td><td>${bLnk(e.album, e.bid)}</td><td>${dur(e.dur)}</td><td>${stars('t', e.rk, e.r)}</td><td data-c="p">${e.plays}</td><td>${gen}</td><td>${e.year || ''}</td><td data-c="l">${dstr(e.last)}</td><td>${astr(e.added)}</td>`
+      : v === 'alb' ? `${nm}<td>${aLnk(e.artist)}</td><td>${e.n}</td><td>${stars('a', e.alb, e.r)}</td><td data-c="p">${e.plays}</td><td>${gen}</td><td>${e.year || ''}</td><td data-c="l">${dstr(e.last)}</td><td>${astr(e.added)}</td>`
+      : `${nm}<td>${act_}</td><td>${latr}</td><td data-c="p">${e.plays}</td><td>${e.nalb}</td><td>${e.n}</td><td data-c="l">${dstr(e.last)}</td><td>${astr(e.added)}</td>`;
     const sid = v === 'trk' ? e.rk : v === 'alb' ? e.alb : e.art;
     return `<tr data-ri="${i}"><td style="width:26px"><input type="checkbox" class="lc"${sid == null ? ' disabled' : ''}${sid != null && LSEL.has(sid) ? ' checked' : ''}></td>${c}${cells}${act}</tr>`; };
   const tracksOf = e => v === 'trk' ? Promise.resolve([e]) : libTracks({view: v, key: e.key});
@@ -1958,8 +2136,12 @@ async function loadCloseWarn(){ try { if(SESSION) CLOSEWARN = !!(await call('GET
 $('closewarn').onchange = () => { CLOSEWARN = $('closewarn').checked; try { if(SESSION) call('POST', '/api/prefs', {closewarn: CLOSEWARN}).catch(() => {}); else localStorage.setItem('closewarn', CLOSEWARN ? '1' : '0'); } catch(e){} };
 window.addEventListener('beforeunload', ev => {
   const a = $('aud');
-  if(CLOSEWARN && a && !$('player').hidden && !a.paused && !a.ended){ ev.preventDefault(); ev.returnValue = ''; return ''; }
+  if(CLOSEWARN && ((a && !$('player').hidden && !a.paused && !a.ended) || bgBusy())){ ev.preventDefault(); ev.returnValue = ''; return ''; }
 });
+/* laeuft im Hintergrund noch etwas (Aktualisierung, Uebertragung, Vinyl, Release aktualisieren, Verlauf/Bilder, Loeschen, Ladevorgang)? */
+function bgBusy(){
+  return !!($('lupd').disabled || $('syncchk').disabled || VINYL.run || RREF.run || XFER.busy || HIST_BUSY || TH_BUSY || VL.del || BUSYN > 0);
+}
 $('brand').onclick = () => { if(!$('tabs').hidden) { showTab('home'); window.scrollTo(0, 0); } };   /* Logo/Name = Startseite (der Tab bleibt) */
 setTimeout(() => refreshThumbs(false), 3000);
 /* ---------- Startseite ---------- */
@@ -2022,7 +2204,7 @@ $('hsearch').oninput = () => {      /* Eingabe auf der Startseite: weiter in der
 const loadTrkMaps = tab => SESSION ? call('POST', '/api/track/merge', {}).then(r => { const n = JSON.stringify(r.map) + JSON.stringify(r.tart) + (r.missing || []).length; if(n !== JSON.stringify(TRKMAP) + JSON.stringify(TRKART) + MISSING.size){ TRKMAP = r.map; TRKART = r.tart || {}; MISSING = new Set(r.missing || []); $('missnote').textContent = MISSING.size ? (MISSING.size === 1 ? '1 track with plays is' : `${fmt(MISSING.size)} tracks with plays are`) + ' no longer in the library.' : ''; STATS_DIRTY = true; if(tab === 'ana') { STATS_DIRTY = false; render(); } } }).catch(() => {}) : null;
 function showTab(t){
   if(t !== 'pl' && !$('pl').hidden) smartLeave();      /* Smart-Playlist wird verlassen: Titelzahl in der Liste aktualisieren */
-  $('app').hidden = t !== 'ana' || !DATA.length; $('pl').hidden = t !== 'pl'; $('col').hidden = t !== 'col'; $('lib').hidden = t !== 'lib'; $('home').hidden = t !== 'home'; 
+  $('app').hidden = t !== 'ana' || !DATA.length; $('pl').hidden = t !== 'pl'; $('col').hidden = t !== 'col'; $('lib').hidden = t !== 'lib'; $('home').hidden = t !== 'home';
   ['home','ana','lib','pl','col'].forEach(x => $('tab-'+x).classList.toggle('on', t===x));
   if(t==='home') renderHome();
   loadTrkMaps(t);
@@ -2039,11 +2221,16 @@ $('file').onchange = e => e.target.files[0] && e.target.files[0].text().then(t =
 document.body.ondragover = e => e.preventDefault();
 document.body.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; f && f.text().then(t => init(JSON.parse(t))); };
 
+[
+  'renderHome','renderLib','loadLib','loadPlaylists','openPlaylist','loadCollections','openCollection','showArtist','showAlbumBy'
+].forEach(n => { window[n] = withBusy(window[n]); });
 if(SESSION){
+  busy(true);
   $('tabs').hidden = false; $('plsave').hidden = false; $('lupd').hidden = false; $('cwlbl').hidden = false; loadCloseWarn();
   Promise.all([call('GET','/api/settings').catch(() => ({})), call('GET','/api/history')])
     .then(([s, r]) => { setExcl(s); init(r.rows); showTab('home'); call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {}); })
-    .catch(e => { $('nodata').hidden = false; $('nodata').textContent = 'Error while loading: ' + e.message; });
+    .catch(e => { $('nodata').hidden = false; $('nodata').textContent = 'Error while loading: ' + e.message; })
+    .finally(() => busy(false));
 } else {
   try { const v = JSON.parse(localStorage.getItem('plexExcl')); setExcl(Array.isArray(v) ? {excluded: v} : v); } catch(e){ setExcl({}); }
   if(EMBEDDED) init(EMBEDDED); else $('drop').hidden = false;
@@ -2886,6 +3073,11 @@ def history_refresh(days=None):
     return new
 
 
+def bg_busy():
+    """Laeuft im Programm gerade ein Hintergrundvorgang (Aktualisierung aus Plex, Plays-Uebertragung, Bild-/Bewertungsabgleich)?"""
+    return bool(LUPD.get("busy") or FJOB.get("busy") or RAT.get("busy") or _TH_BUSY.locked())
+
+
 LUPD = {"busy": False, "msg": "", "err": None, "res": None}
 
 
@@ -3306,7 +3498,7 @@ def index_update_release(alb=None, album=None, artist=None, meta=False):
                 gen.update(t.get("genres") or [])
             ix["genres"] = sorted(gen)
             ix["fcache"] = None
-            for k_ in ("clu", "clmap", "clu_sig", "adj", "adj_sig", "feat_ref", "feat_sig"):
+            for k_ in ("clu", "clmap", "clu_sig", "adj", "adj_sig", "feat_ref", "feat_sig", "apl", "apl_sig"):
                 ix[k_] = None        # Titelgruppen und Doppelzaehlungen haengen am Jahr
     return True
 
@@ -3375,7 +3567,8 @@ def ensure_index():
         LIBX.update(sig=sig, lib=lib, n=n, S=S, PLY=PLY, LST=LST, LSN=LSN, AID=AID, BID=BID, anames=anames, aidx=aidx,
                     bmeta=bmeta, bidx=bidx, sing=sing, bkind=bkind, bsrc=bsrc, bauto=bauto, bautosrc=bautosrc, bext=bext, by_a=by_a, by_b=by_b, anorm=anorm, bnorm=bnorm, RT=RT, RA=RA,
                     genres=sorted(gen), fcache=None, hcache=None,
-                    tsd=None, tsd_sig=None, adj=None, adj_sig=None, tk=None, tk_sig=None, balb=None, balb_sig=None, rki=None, rki_sig=None)
+                    tsd=None, tsd_sig=None, adj=None, adj_sig=None, tk=None, tk_sig=None, balb=None, balb_sig=None, rki=None, rki_sig=None,
+                    pidx=None, apl=None, apl_sig=None, gen=LIBX.get("gen", 0) + 1)
         return LIBX
 
 
@@ -3477,10 +3670,10 @@ def lib_query(body):
             g[5] = lib[i]["year"]
         g[6].add(BID[i])
     if view == "art":
-        adj = _art_adj(ix)
+        # Plays eines Artists nach Track-Artist (ungeteilt, gleiche Titel/Zeitpunkte nur einmal); Releases, Titel- und Albumzahl bleiben beim Album-Artist
+        ap = _art_plays(ix, None if isinstance(idx, range) else set(idx))
         for k, g in groups.items():
-            if k in adj:
-                g[1] = max(0, g[1] - adj[k])
+            g[1] = ap.get(_lc(ix["anames"][k]), 0)
     if view == "alb" and body.get("nosingle"):
         sg = ix["sing"]
         groups = {k: g for k, g in groups.items() if not sg[k]}
@@ -3510,6 +3703,21 @@ def lib_query(body):
                      r=RAT["a"].get(t.get("alb")))
         else:
             e.update(name=t["artist"], artist=t["artist"], nalb=len(g[6]))
+            # Jahre aktiv (frueheste/spaeteste Release-Jahre) und letzte Veroeffentlichung (Release aus dem aktuellsten Jahr, bei Gleichstand das zuletzt hinzugefuegte; auch Singles)
+            ys, best = [], None
+            for b_ in g[6]:
+                mem = ix["by_b"][b_]
+                y_ = next((lib[q].get("year") for q in mem if lib[q].get("year")), None)
+                ad_ = min([lib[q].get("added") for q in mem if lib[q].get("added")] or [0])
+                if y_:
+                    ys.append(int(y_))
+                key_ = (int(y_ or 0), ad_)
+                if best is None or key_ > best[0]:
+                    best = (key_, b_, y_)
+            e["y0"], e["y1"] = (min(ys), max(ys)) if ys else (None, None)
+            if best is not None:
+                f_ = lib[ix["by_b"][best[1]][0]]
+                e["lat"] = {"bid": best[1], "album": f_["album"], "year": best[2], "alb": f_.get("alb")}
         items.append(e)
     return {"total": len(groups), "ntracks": len(idx), "base": base, "items": items}
 
@@ -3519,6 +3727,7 @@ def lib_tracks(body):
     ix = ensure_index()
     hid = _hidden(ix, body.get("hide"))
     view = body.get("view")
+    ak = None
     if view == "art":
         k = body.get("key") if body.get("key") is not None else ix["aidx"].get(body.get("name"))
         if k is None and body.get("artid") is not None:        # Artist ueber seine Plex-ID (Klick auf ein Artist-Bild)
@@ -3528,6 +3737,8 @@ def lib_tracks(body):
         if not src and body.get("name"):        # Interpret nur auf Titel-Ebene (z. B. Sampler): Titel dieses Interpreten
             nm = _lc(body["name"])
             src = [i for i, x in enumerate(ix["lib"]) if _lc(x.get("tartist")) == nm]
+        else:
+            ak = k
     else:
         k = body.get("key") if body.get("key") is not None else ix["bidx"].get((body.get("album"), body.get("artist")))
         if k is None and body.get("albid") is not None:        # Album ueber seine Plex-ID (Klick auf ein Cover)
@@ -3543,11 +3754,452 @@ def lib_tracks(body):
     src = sorted(src, key=lambda i: (lib[i].get("year") or 0, bnorm[BID[i]], lib[i].get("disc") or 1, lib[i].get("ix") or 0, RT[i]))
     out = {"tracks": [_trow(ix, i) for i in src]}
     if view == "art":
-        allts = _all_tsd(ix)
-        sub = {i: allts[i] for i in src if i in allts}
-        out["top"] = _top_tracks(ix, sub, 10)
-        out["plays"] = sum(len(set().union(*(sub[i] for i in cl))) for cl in _clusters(ix, sub))      # Artist-Plays ohne Doppelzaehlung
+        out.update(_artist_page(ix, ak, body.get("name"), src, hid))
     return out
+
+
+# ---------------------------------------------------------------- Beteiligte je Titel (Track-Artist, feat. im Titel), Erscheint auf, Kollaborationen
+VI_NAMES = ("verschiedene interpreten", "various artists")
+
+
+def _feat_part(title):
+    """Namen hinter feat./ft./featuring/with (in runden oder eckigen Klammern) im Titel-Tag; sonst ''."""
+    t = _lc(title)
+    if "feat" not in t and "ft" not in t and "with" not in t and "mit" not in t:
+        return ""
+    for rx in _FEAT_RE:
+        m = rx.search(t)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def _who(kn, s):
+    """Bekannte Artists (kleingeschrieben) in einem Artist-Text: der ganze Text, wenn er selbst ein bekannter Artist ist, und alle bekannten Teile von 'A & B', 'A feat. B' usw."""
+    s = _lc(s)
+    if not s:
+        return frozenset()
+    out = {s} if s in kn else set()
+    out.update(p for p in _parts(s) if p in kn)
+    return frozenset(out)
+
+
+def _pidx(ix):
+    """Beteiligte Artists je Titel, nur bekannte Artists (eigene Artistseite), ohne 'Verschiedene Interpreten'. Zwischengespeichert bis zum naechsten Neuaufbau des Index.
+    pk[i]: Beteiligte als Tupel kleingeschriebener Namen; byname: Name -> Titelindizes; byexact: ungeteilter Artist-Text -> Titelindizes (nur fuer Plays/Ranglisten; die Aufteilung dient ausschliesslich 'Erscheint auf' und Kollaborationen)."""
+    pi = ix.get("pidx")
+    if pi is not None:
+        return pi
+    gen = ix.get("gen")
+    lib, anames, by_a = ix["lib"], ix["anames"], ix["by_a"]
+    kn = {}
+    for a, nm in enumerate(anames):
+        l = _lc(nm)
+        if l and l not in VI_NAMES and l not in kn:
+            kn[l] = a
+    pk = [()] * len(lib)
+    byname, byexact, memo = {}, {}, {}
+    for i, t in enumerate(lib):
+        ta = t.get("tartist") or t["artist"]
+        names = memo.get(ta)
+        if names is None:
+            names = memo[ta] = _who(kn, ta)
+        byexact.setdefault(_lc(ta), []).append(i)      # ungeteilter Artist-Text: fuer Plays und Ranglisten
+        fp = _feat_part(t["title"])
+        if fp:
+            names = names | _who(kn, fp)
+        if names:
+            tup = tuple(sorted(names))
+            pk[i] = tup
+            for nm in tup:
+                byname.setdefault(nm, []).append(i)
+    by_art = {}
+    for a, idxs in enumerate(by_a):
+        ar = lib[idxs[0]].get("art") if idxs else None
+        if ar is not None:
+            by_art.setdefault(ar, a)
+    pi = {"kn": kn, "pk": pk, "byname": byname, "byexact": byexact, "by_art": by_art, "tl": None, "blc": None}
+    if ix.get("gen") == gen:
+        ix["pidx"] = pi
+    return pi
+
+
+def _played_clusters(ix):
+    if ix.get("clu_sig") != ix["sig"] or ix.get("clu") is None:
+        cls = _clusters(ix, _all_tsd(ix))
+        ix["clu"], ix["clmap"], ix["clu_sig"] = cls, {i: k for k, m in enumerate(cls) for i in m}, ix["sig"]
+    return ix["clu"]
+
+
+def _art_plays(ix, vis=None):
+    """Plays je Artist (kleingeschriebener Name) nach Track-Artist: jede Titelgruppe (gleiche Titel zusammengefasst, gleiche Zeitpunkte einmal) zaehlt fuer alle bekannten
+    Beteiligten; ohne bekannte Beteiligte fuer den Artist-Text selbst. vis: nur diese Titelindizes beruecksichtigen (Filter/Ausblendregeln)."""
+    if vis is None and ix.get("apl_sig") == ix["sig"] and ix.get("apl") is not None:
+        return ix["apl"]
+    lib, ts = ix["lib"], _all_tsd(ix)
+    out = {}
+    for cl in _played_clusters(ix):
+        mem = cl if vis is None else [i for i in cl if i in vis]
+        if not mem:
+            continue
+        n = len(set().union(*(ts[i] for i in mem)))
+        t0 = lib[mem[0]]
+        names = {_lc(t0.get("tartist") or t0["artist"])}      # keine Aufteilung: Plays gehen nur an den Artist-Text des Haupttitels
+        for nm in names:
+            out[nm] = out.get(nm, 0) + n
+    if vis is None:
+        ix["apl"], ix["apl_sig"] = out, ix["sig"]
+    return out
+
+
+def _prefs_read():
+    try:
+        d = json.loads(PREFS.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _prefs_write(d):
+    DATA.mkdir(exist_ok=True)
+    PREFS.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+
+
+def _appears_prefs(nm):
+    ap = _prefs_read().get("appears")
+    e = ap.get(nm) if isinstance(ap, dict) else None
+    e = e if isinstance(e, dict) else {}
+    return {"hide": {str(x) for x in e.get("hide") or []}, "add": {str(x) for x in e.get("add") or []}}
+
+
+def _rel_item(ix, b, mem):
+    members = ix["by_b"][b]
+    t = ix["lib"][members[0]]
+    return {"bid": b, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year"), "sub": ix["bkind"][b],
+            "n": len(members), "nx": len(mem), "plays": sum(ix["PLY"][i] for i in (mem or members)), "ra": RAT["a"].get(t.get("alb"))}
+
+
+def _same_track(lib, pk, x, y):
+    """Gleicher Titel fuer 'Erscheint auf' und Kollaborationen (ohne Einfluss auf andere Regeln): identischer Titel-Text und gleicher Track-Artist-Text (feat., Dauer, Jahr egal)
+    oder gleiche Beteiligte, gleicher Titel ohne feat.-Zusatz und Dauer bis 10 s Unterschied."""
+    if lib[x]["title"] == lib[y]["title"] and (lib[x].get("tartist") or lib[x]["artist"]) == (lib[y].get("tartist") or lib[y]["artist"]):
+        return True
+    return _solo(pk[x]) == _solo(pk[y]) and _tkey(lib[x]["title"]) == _tkey(lib[y]["title"]) and abs((lib[x].get("dur") or 0) - (lib[y].get("dur") or 0)) <= 10000
+
+
+_SOLO = {}
+
+
+def _solo(t):
+    """Beteiligte ohne Duo-Eintraege: 'Ben & Anna' als eigener Artist neben Ben und Anna zaehlt nicht als weiterer Beteiligter (sonst waeren Single vom Duo und Album mit feat. verschieden)."""
+    r = _SOLO.get(t)
+    if r is None:
+        r = _SOLO[t] = frozenset(p for p in t if not (len(_parts(p)) > 1 and any(q in t for q in _parts(p))))
+    return r
+
+
+def _appears(ix, nm, P):
+    """Kategorie 'Erscheint auf': Releases anderer Album-Artists (Singles anderer Artists eingeschlossen), auf denen der Artist Titel hat (Track-Artist oder feat. im Titel),
+    plus von Hand hinzugefuegte Releases. Ausgeblendete Eintraege bleiben in der Liste (hidden=True), damit sie sich wieder einblenden lassen."""
+    lib, BID = ix["lib"], ix["BID"]
+    pr = _appears_prefs(nm)
+    fo = [i for i in P if _lc(lib[i]["artist"]) != nm]
+    drop = set()          # Duplikate: derselbe Titel auf mehreren Releases. Ist er auch auf einem Release eines anderen Typs als Single, bleibt nur das zuerst hinzugefuegte davon (alle Singles
+                          # mit diesem Titel entfallen); gibt es nur Singles, bleiben alle Singles stehen (bis das Album erscheint)
+    pk, bkind = _pidx(ix)["pk"], ix["bkind"]
+    grp = {}
+    for i in fo:
+        grp.setdefault(_tkey(lib[i]["title"]), []).append(i)
+
+    def same(x, y):      # eigene, grosszuegigere Regel nur fuer diese Kategorie
+        return BID[x] != BID[y] and _same_track(lib, pk, x, y)
+    for mem in grp.values():
+        if len(mem) < 2:
+            continue
+        par = {i: i for i in mem}
+
+        def find(x):
+            while par[x] != x:
+                par[x] = par[par[x]]; x = par[x]
+            return x
+        for a_ in range(len(mem)):
+            for b_ in range(a_ + 1, len(mem)):
+                if same(mem[a_], mem[b_]):
+                    par[find(mem[a_])] = find(mem[b_])
+        comp = {}
+        for i in mem:
+            comp.setdefault(find(i), []).append(i)
+        for cl in comp.values():
+            if len({BID[i] for i in cl}) < 2:
+                continue
+            full = [i for i in cl if bkind[BID[i]] != "Single"]
+            if not full:
+                continue
+            first = min(full, key=lambda i: (lib[i].get("added") or 10 ** 12, lib[i]["rk"]))
+            drop.update(i for i in cl if BID[i] != BID[first])
+    rel = {}
+    for i in fo:
+        if i not in drop:
+            rel.setdefault(BID[i], []).append(i)
+    items, seen = [], set()
+    for b, mem in rel.items():
+        e = _rel_item(ix, b, mem)
+        e["man"], e["hidden"] = False, str(e["alb"]) in pr["hide"]
+        items.append(e); seen.add(b)
+    balb = _balb(ix)
+    for rid in pr["add"]:
+        b = balb.get(int(rid)) if rid.isdigit() else None
+        if b is None or b in seen or _lc(ix["bmeta"][b][1]) == nm:
+            continue
+        e = _rel_item(ix, b, [])
+        e["man"], e["hidden"] = True, False
+        items.append(e); seen.add(b)
+    items.sort(key=lambda e: (-(e["year"] or 0), ix["bnorm"][e["bid"]], e["bid"]))
+    return items
+
+
+def _album_links(ix, alb, hid=None):
+    """Album-Ansicht: fuer Releases anderer Typen als Single die Singles, deren Titel Nr. 1 ein Titel des Albums ist; fuer eine Single die Releases (ausser Singles), die den Titel Nr. 1 der Single enthalten.
+    Gleicher Titel = dieselbe Regel wie beim Zusammenfassen doppelter Titel (_clusters)."""
+    b = _balb(ix).get(int(alb)) if alb is not None else None
+    if b is None:
+        return {"mode": "", "items": [], "related": []}
+    lib, BID, bkind, by_b = ix["lib"], ix["BID"], ix["bkind"], ix["by_b"]
+    pi = _pidx(ix)
+    if pi.get("bytitle") is None:
+        bt = {}
+        for i, x in enumerate(lib):
+            bt.setdefault(_tkey(x["title"]), []).append(i)
+        pi["bytitle"] = bt
+    bt = pi["bytitle"]
+    keep = None if hid is None or isinstance(hid, range) else set(hid)
+    first = lambda j: min(by_b[BID[j]], key=lambda q: (lib[q].get("disc") or 1, lib[q].get("ix") or 0, q)) == j
+    single = bkind[b] == "Single"
+    refs = [min(by_b[b], key=lambda q: (lib[q].get("disc") or 1, lib[q].get("ix") or 0, q))] if single else list(by_b[b])
+    found = {}
+    for i in refs:
+        cands = [j for j in bt.get(_tkey(lib[i]["title"]), ()) if BID[j] != b and (keep is None or j in keep)
+                 and ((bkind[BID[j]] != "Single") if single else (bkind[BID[j]] == "Single" and first(j)))]
+        if not cands:
+            continue
+        mine = set(next((cl for cl in _clusters(ix, [i] + cands) if i in cl), []))
+        ta = lib[i].get("tartist") or lib[i]["artist"]
+        mine.update(j for j in cands if lib[j]["title"] == lib[i]["title"] and (lib[j].get("tartist") or lib[j]["artist"]) == ta)      # identischer Titel-Text und gleiche Track-Artist-Tags: feat. und Dauer/Jahr spielen keine Rolle
+        for j in mine:
+            if j != i and j in cands and BID[j] not in found:
+                found[BID[j]] = (lib[j].get("added") or 0, lib[j]["title"])
+    items = []
+    for bj, (ad, title) in sorted(found.items(), key=lambda kv: (kv[1][0], kv[0])):
+        e = _rel_item(ix, bj, [])
+        e["track"] = title
+        items.append(e)
+    return {"mode": "single" if single else "album", "items": items, "related": _related_releases(ix, b)}
+
+
+_EP_RE = re.compile(r"\bep\b", re.I)
+
+
+def _related_releases(ix, b):
+    """Zugehoerige Veroeffentlichungen: Album <-> EP desselben Album-Artists, wenn der EP-Name mit dem Albumnamen beginnt und 'EP' enthaelt (z. B. 'Album (Bonus EP)', 'Album Deluxe EP').
+    Der Albumname muss dabei vollstaendig am Anfang stehen (danach kein Buchstabe/keine Ziffer mehr). Nur Releases vom Typ Album bzw. EP."""
+    kind = ix["bkind"][b]
+    if kind not in ("Album", "EP"):
+        return []
+    lib, bmeta, bkind = ix["lib"], ix["bmeta"], ix["bkind"]
+    me = _norm(bmeta[b][0]).strip()
+    artist = _lc(bmeta[b][1])
+    a = ix["AID"][ix["by_b"][b][0]]
+    others = {ix["BID"][i] for i in ix["by_a"][a]} - {b}
+    out = []
+    for bj in others:
+        if bkind[bj] not in ("Album", "EP") or bkind[bj] == kind or _lc(bmeta[bj][1]) != artist:
+            continue
+        ep, alb = (me, _norm(bmeta[bj][0]).strip()) if kind == "EP" else (_norm(bmeta[bj][0]).strip(), me)
+        if not alb or not _EP_RE.search(ep) or not ep.startswith(alb) or (len(ep) > len(alb) and ep[len(alb)].isalnum()):
+            continue
+        out.append(bj)
+    res = []
+    for bj in sorted(out, key=lambda x: (ix["lib"][ix["by_b"][x][0]].get("year") or 0, x)):
+        res.append(_rel_item(ix, bj, []))
+    return res
+
+
+def _collab(ix, nm, P, allts):
+    """Haeufige Kollaborationen: Artists (nur bekannte), die auf demselben Titel erscheinen. Doppelte Titel (Album + Single usw.) zaehlen als Titelgruppe nur einmal;
+    mindestens 2 gemeinsame Titel; Rangfolge nach Titelzahl, dann gemeinsamen Plays; hoechstens 10."""
+    pi = _pidx(ix)
+    pk, kn = pi["pk"], pi["kn"]
+    cnt, ply = {}, {}
+    lib = ix["lib"]
+    cls = _clusters(ix, P)
+    par = list(range(len(cls)))      # Titelgruppen, die nach _same_track dasselbe Stueck sind (z. B. Single und Album mit leicht anderer Dauer), zaehlen als ein Titel
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]; x = par[x]
+        return x
+    byk = {}
+    for k, cl in enumerate(cls):
+        byk.setdefault(_tkey(lib[cl[0]]["title"]), []).append(k)
+    for ks in byk.values():
+        for a_ in range(len(ks)):
+            for b_ in range(a_ + 1, len(ks)):
+                if find(ks[a_]) != find(ks[b_]) and any(_same_track(lib, pk, x, y) for x in cls[ks[a_]] for y in cls[ks[b_]]):
+                    par[find(ks[a_])] = find(ks[b_])
+    comp = {}
+    for k, cl in enumerate(cls):
+        comp.setdefault(find(k), []).extend(cl)
+    for cl in comp.values():
+        people = set()
+        for i in cl:
+            people.update(pk[i])
+            al = _lc(ix["lib"][i]["artist"])      # Duo als Album Artist ('Mia & Noa'), auch wenn der Track-Artist-Text mit feat. weitergeht
+            if al in kn and al not in VI_NAMES and len(_parts(al)) > 1:
+                people.add(al)
+        people.discard(nm)
+        people -= _parts(nm) - {nm}      # Seite eines Duos/Trios ('A & B'): die eigenen Mitglieder A und B sind keine Kollaboration
+        # Zusammengesetzter Eintrag ('A & B', 'A x B'): nur die einzelnen bekannten Artists zaehlen, nicht zusaetzlich der Duo-Eintrag selbst (gilt nur hier, nicht bei aehnlichen Artists)
+        multi = {p: {q for q in _parts(p) if q in kn} for p in people if len(_parts(p)) > 1}
+        multi = {p: qs for p, qs in multi.items() if qs}
+        people = {p for p in people if not (p in multi and nm in multi[p])}      # Duo-Eintrag, in dem der Artist selbst vorkommt: nur die Partner zaehlen
+        for p, qs in multi.items():          # Duo-Eintrag ohne den Artist ('A & B' auf der Seite von Z): die Einzelartists A und B zaehlen auf diesem Titel nicht zusaetzlich
+            if p in people:
+                people -= qs
+        if not people:
+            continue
+        n = len(set().union(*(allts.get(i, ()) for i in cl)))
+        for p in people:
+            cnt[p] = cnt.get(p, 0) + 1
+            ply[p] = ply.get(p, 0) + n
+    rows = sorted(((p, c) for p, c in cnt.items() if c >= 2), key=lambda x: (-x[1], -ply[x[0]], x[0]))
+    out = []
+    for p, c in rows[:10]:
+        a = kn[p]
+        out.append({"name": ix["anames"][a], "art": ix["lib"][ix["by_a"][a][0]].get("art"), "n": c, "plays": ply[p]})
+    return out
+
+
+def _artist_page(ix, k, name, src, hid):
+    """Zusatzdaten der Artistseite: Meistgespielte Titel und Plays nach Track-Artist, 'Erscheint auf', Kollaborationen."""
+    known = k is not None and 0 <= k < len(ix["anames"])
+    nm = _lc(ix["anames"][k]) if known else _lc(name)
+    vi = nm in VI_NAMES
+    keep = None
+    if vi or not known:
+        P = list(src)
+    else:
+        keep = None if isinstance(hid, range) else set(hid)
+        P = [i for i in _pidx(ix)["byname"].get(nm, ()) if keep is None or i in keep]
+    allts = _all_tsd(ix)
+    PE = list(src) if vi or not known else [i for i in _pidx(ix)["byexact"].get(nm, ()) if keep is None or i in keep]      # Titel/Plays: ungeteilter Track-Artist
+    sub = {i: allts[i] for i in PE if i in allts}
+    cls = _clusters(ix, sub) if sub else []
+    res = {"top": _top_tracks(ix, sub, 10, cls=cls),
+           "plays": sum(len(set().union(*(sub[i] for i in cl))) for cl in cls)}      # Artist-Plays ohne Doppelzaehlung
+    res["feat"], res["collab"] = ([], []) if vi else (_appears(ix, nm, P), _collab(ix, nm, P, allts))
+    return res
+
+
+def appears_set(body):
+    """'Erscheint auf' bearbeiten: Eintraege aus-/einblenden, Releases von Hand hinzufuegen/entfernen (gespeichert je Artist in den Ansichts-Einstellungen)."""
+    nm = _lc(body.get("name"))
+    if not nm:
+        raise ValueError("Artist fehlt")
+    ids = lambda k: {str(int(x)) for x in (body.get(k) or [])}
+    d = _prefs_read()
+    ap = d.get("appears") if isinstance(d.get("appears"), dict) else {}
+    cur = _appears_prefs(nm)
+    hide, add = (cur["hide"] | ids("hide")) - ids("unhide"), (cur["add"] | ids("add")) - ids("remove")
+    if hide or add:
+        ap[nm] = {"hide": sorted(hide), "add": sorted(add)}
+    else:
+        ap.pop(nm, None)
+    d["appears"] = ap
+    _prefs_write(d)
+    return {"ok": True}
+
+
+def appears_search(body):
+    """Release-Suche fuer 'Erscheint auf': die 10 besten Treffer in Album-Tag oder Titel-Tag; Treffer nur im Artist-Tag stehen dahinter und nur, wenn noch Platz ist."""
+    ix = ensure_index()
+    pi = _pidx(ix)
+    words = (body.get("q") or "").strip().lower().split()
+    nm = _lc(body.get("name"))
+    if not words:
+        return {"items": []}
+    lib, BID, S, PLY = ix["lib"], ix["BID"], ix["S"], ix["PLY"]
+    if pi["tl"] is None:
+        pi["tl"] = [x["title"].lower() for x in lib]
+        pi["blc"] = [(al or "").lower() for al, _ in ix["bmeta"]]
+    tl, blc = pi["tl"], pi["blc"]
+    score = {}
+    for b, al in enumerate(blc):
+        if all(w in al for w in words):
+            score[b] = 3
+    for i in range(len(lib)):
+        b = BID[i]
+        if score.get(b, 0) >= 2:
+            continue
+        if all(w in tl[i] for w in words):
+            score[b] = 2
+        elif score.get(b, 0) < 1 and all(w in S[i][0] for w in words):
+            score[b] = 1
+    excl = {e["bid"] for e in _appears(ix, nm, [i for i in pi["byname"].get(nm, ())])}
+    cand = []
+    for b, sc in score.items():
+        if b in excl or _lc(ix["bmeta"][b][1]) == nm or ix["lib"][ix["by_b"][b][0]].get("alb") is None:
+            continue
+        cand.append((-sc, -sum(PLY[i] for i in ix["by_b"][b]), ix["bnorm"][b], b))
+    cand.sort()
+    top = [c for c in cand if c[0] <= -2][:10]
+    if len(top) < 10:
+        top += [c for c in cand if c[0] == -1][:10 - len(top)]
+    return {"items": [{**_rel_item(ix, c[3], []), "via": "artist" if c[0] == -1 else "title" if c[0] == -2 else "album"} for c in top]}
+
+
+def lib_similar_artists(body):
+    """Aehnliche Kuenstler*innen ueber die Plex-Aehnlichkeit (Plex-Funktion 'similar'); nur Artists mit eigener Artistseite, hoechstens 10."""
+    ix = ensure_index()
+    pi = _pidx(ix)
+    try:
+        art = int(body.get("art"))
+    except Exception:
+        return {"items": []}
+    b, t = conn()
+
+    def fetch():
+        got = []
+        try:
+            got = api(b, t, f"/library/metadata/{art}/similar", count=40).get("Metadata") or []
+        except Exception:
+            pass
+        if not got:
+            try:
+                for h in api(b, t, f"/hubs/metadata/{art}/related").get("Hub") or []:
+                    if "similar" in (str(h.get("hubIdentifier") or "") + str(h.get("title") or "")).lower() and h.get("Metadata"):
+                        got = h["Metadata"]; break
+            except Exception:
+                pass
+        return [(m.get("ratingKey"), m.get("title")) for m in got]
+    found = _ttl(("simart", art), 600, fetch)
+    hid = _hidden(ix, body.get("hide"))
+    vis = None if isinstance(hid, range) else {ix["AID"][i] for i in hid}
+    own = pi["by_art"].get(art)
+    items, seen = [], set()
+    for rk, title in found:
+        try:
+            a = pi["by_art"].get(int(rk))
+        except Exception:
+            a = None
+        if a is None:
+            a = pi["kn"].get(_lc(title))
+        if a is None or a == own or a in seen or _lc(ix["anames"][a]) in VI_NAMES or (vis is not None and a not in vis):
+            continue
+        seen.add(a)
+        items.append({"name": ix["anames"][a], "art": ix["lib"][ix["by_a"][a][0]].get("art")})
+        if len(items) >= 10:
+            break
+    return {"items": items}
 
 
 def _balb(ix):
@@ -3853,12 +4505,12 @@ def feat_job_state(added=None):
         return r
 
 
-def _top_tracks(ix, tsd, n=10, ref=None):
+def _top_tracks(ix, tsd, n=10, ref=None, cls=None):
     """Meistgespielte Titel; gleiche Titel zusammengefasst (Plays aller Versionen gehen an den zuerst hinzugefuegten Titel),
-    Wiedergaben zum exakt gleichen Zeitpunkt zaehlen nur einmal."""
+    Wiedergaben zum exakt gleichen Zeitpunkt zaehlen nur einmal. cls: bereits berechnete Titelgruppen (statt neu zu berechnen)."""
     ref = tsd if ref is None else ref      # ref: alle je gespielten Titel, tsd: Wiedergaben im betrachteten Zeitraum
     merged = []
-    if ref is ix.get("tsd") and ix.get("tsd_sig") == ix["sig"]:
+    if cls is None and ref is ix.get("tsd") and ix.get("tsd_sig") == ix["sig"]:
         # Gruppen aller je gespielten Titel bis zur naechsten Aenderung zwischenspeichern; nur Gruppen mit Plays im Zeitraum betrachten
         if ix.get("clu_sig") != ix["sig"] or ix.get("clu") is None:
             cls = _clusters(ix, ref)
@@ -3870,7 +4522,7 @@ def _top_tracks(ix, tsd, n=10, ref=None):
             if stamps:
                 merged.append((members[0], len(stamps)))
     else:
-        for members in _clusters(ix, ref):
+        for members in (cls if cls is not None else _clusters(ix, ref)):
             stamps = set().union(*(tsd.get(i, set()) for i in members))
             if stamps:
                 merged.append((members[0], len(stamps)))
@@ -3899,23 +4551,6 @@ def _all_tsd(ix):
         return d
 
 
-def _art_adj(ix):
-    """Doppelzaehlungen je Artist (gleiche Titel/gleicher Zeitpunkt): Differenz zwischen Roh-Plays und eindeutigen Wiedergaben je Titelgruppe.
-    Fuer Alben gilt weiterhin die Roh-Zaehlung; nur die Plays der Artists werden bereinigt."""
-    if ix.get("adj_sig") == ix["sig"] and ix.get("adj") is not None:
-        return ix["adj"]
-    ts = _all_tsd(ix)
-    adj = {}
-    for cl in _clusters(ix, ts):
-        raw = sum(ix["PLY"][i] for i in cl)
-        uni = len(set().union(*(ts[i] for i in cl)))
-        if raw > uni:
-            a = ix["AID"][cl[0]]
-            adj[a] = adj.get(a, 0) + raw - uni
-    ix["adj"], ix["adj_sig"] = adj, ix["sig"]
-    return adj
-
-
 _TTL = {}
 
 
@@ -3941,6 +4576,8 @@ def home_data(body):
             rki = ix["rki"] = {x["rk"]: i for i, x in enumerate(ix["lib"])}
             ix["rki_sig"] = ix["sig"]
     rows = list(STATE["rows"])
+    pi = _pidx(ix)
+    kn, lib0 = pi["kn"], ix["lib"]
 
     # Ein Durchlauf fuer beide Zeitfenster (14 und 28 Tage) statt zwei vollstaendiger Durchlaeufe ueber den Verlauf
     iso14 = (datetime.now() - timedelta(days=14)).isoformat()
@@ -3955,8 +4592,8 @@ def home_data(body):
         i = rki.get(rk) if rk else None
         if i is None or (vis is not None and i not in vis):
             continue
-        a_ = ix["AID"][i]
-        ca[a_] = ca.get(a_, 0) + 1          # Top Artists: letzte 8 Wochen
+        nm_ = _lc(lib0[i].get("tartist") or lib0[i]["artist"])      # Top Artists: letzte 8 Wochen, nach Track-Artist (ungeteilt)
+        ca[nm_] = ca.get(nm_, 0) + 1
         if ts < iso28:
             continue
         c28[i] = c28.get(i, 0) + 1
@@ -3975,13 +4612,16 @@ def home_data(body):
         albums.append({"bid": b, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year"),
                        "plays": per[b], "n": len(ix["by_b"][b]), "ra": RAT["a"].get(t.get("alb"))})
     artists, yr = [], datetime.now().year      # nur Artists mit mindestens einem Release im aktuellen Jahr
-    for a_ in sorted(ca, key=lambda a: (-ca[a], _lc(ix["anames"][a]))):
+    for nm_ in sorted(ca, key=lambda x: (-ca[x], x)):
         if len(artists) >= 20:
             break
+        a_ = kn.get(nm_)
+        if a_ is None:
+            continue
         idx = ix["by_a"][a_]
         if not any(str(ix["lib"][i].get("year") or "")[:4] == str(yr) for i in idx):
             continue
-        artists.append({"name": ix["anames"][a_], "art": ix["lib"][idx[0]].get("art"), "plays": ca[a_]})
+        artists.append({"name": ix["anames"][a_], "art": ix["lib"][idx[0]].get("art"), "plays": ca[nm_]})
     # Tageszeit-Rubrik: meistgespielte Alben (ohne Singles) aus der gesamten Historie, die zur aktuellen Tageszeit gehoert wurden
     hnow = datetime.now().hour
     buckets = (("Morning", 5, 11), ("Midday", 11, 14), ("Afternoon", 14, 18), ("Evening", 18, 22), ("Night", 22, 5))
@@ -4086,7 +4726,8 @@ def _tkey(s):
 
 
 def _parts(s):
-    return {x for x in re.split(r"\s*(?:&|,|;|\bx\b|\bund\b|\band\b|\+|\bfeat\.?|\bft\.?|\bfeaturing\b|\bmit\b)\s*", _lc(s)) if x}
+    # " x " (gross oder klein) trennt nur mit Leerzeichen davor und danach, sonst wuerden z. B. Namen mit x zerschnitten
+    return {x for x in re.split(r"(?:\s*(?:&|,|;|\bund\b|\band\b|\+|\bfeat\.?|\bft\.?|\bfeaturing\b|\bmit\b)\s*|\s+x\s+)", _lc(s)) if x}
 
 
 GONE = {}   # rk -> True/False: Ergebnis der Pruefung, ob der Titel in Plex noch existiert
@@ -4364,6 +5005,8 @@ def handle(method, path, query, body):
             d["clickq"] = bool(body.get("clickq"))
         if "closewarn" in body:
             d["closewarn"] = bool(body.get("closewarn"))
+        if "artview" in body:       # Artistseite: Release-Kategorien als Liste oder als Kachelreihen
+            d["artview"] = "row" if body.get("artview") == "row" else "list"
         ss = body.get("smartstat")
         if isinstance(ss, dict):       # zuletzt bekannte Titelzahl/Dauer der Smart-Playlists (Plex meldet veraltete Werte)
             cur = d.get("smartstat") if isinstance(d.get("smartstat"), dict) else {}
@@ -4444,8 +5087,17 @@ def handle(method, path, query, body):
         return lib_query(body)
     if method == "POST" and p == ["api", "library", "tracks"]:
         return lib_tracks(body)
+    if method == "POST" and p == ["api", "library", "album-links"]:
+        ix = ensure_index()
+        return _album_links(ix, body.get("alb"), _hidden(ix, body.get("hide")))
     if method == "POST" and p == ["api", "library", "similar"]:
         return lib_similar(body)
+    if method == "POST" and p == ["api", "library", "similar-artists"]:
+        return lib_similar_artists(body)
+    if method == "POST" and p == ["api", "appears", "set"]:
+        return appears_set(body)
+    if method == "POST" and p == ["api", "appears", "search"]:
+        return appears_search(body)
     if method == "POST" and p == ["api", "library", "rks"]:
         return lib_rks(body)
     if method == "GET" and p == ["api", "playlists"]:
@@ -5061,8 +5713,9 @@ class App:
     def __init__(self, root):
         self.root, self.q, self.libs = root, queue.Queue(), []
         root.title("CrateLens for Plex")
+        root.protocol("WM_DELETE_WINDOW", self.on_close)
         try:        # Fenster- und Taskleisten-Symbol (gleiches Bild wie das Browser-Icon)
-            self._icon = tk.PhotoImage(data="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")
+            self._icon = tk.PhotoImage(data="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")
             root.iconphoto(True, self._icon)
         except Exception:
             pass
@@ -5109,6 +5762,16 @@ class App:
         self.poll()
         if self.tok.get().strip():
             self.connect()
+
+    def on_close(self):
+        """Programmfenster schliessen: laeuft im Hintergrund noch ein Vorgang und ist die Warnung eingeschaltet (Schalter in der Kopfzeile), wird nachgefragt."""
+        try:
+            warn = bool(_prefs_read().get("closewarn")) and bg_busy()
+        except Exception:
+            warn = False
+        if warn and not messagebox.askyesno("Task still running", "A task is still running in the background (e.g. an update or transfer).\n\nQuit anyway?", default="no"):
+            return
+        self.root.destroy()
 
     def info(self):
         n = len(STATE["rows"])

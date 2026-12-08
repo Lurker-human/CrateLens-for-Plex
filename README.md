@@ -43,6 +43,26 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - **Updating the exe:** just replace the old `.exe` in your program folder with the new one. All settings, your sign-in and the loaded data stay in the `Music_Manager_Data` folder next to it and are kept.
 - **Renamed:** this tool was previously called "Music Manager and Dashboard for Plex". It is the same program under a new name. Replace the old exe with `CrateLens_for_Plex.exe`; the data folder keeps its name `Music_Manager_Data`, so all settings and your sign-in carry over.
 
+## Which tags CrateLens uses
+CrateLens reads everything through Plex and never writes tags or touches your music files. The more complete and consistent your tags are, the more of the app comes to life. This is what each tag is used for (names as shown in Plex; the ID3 frame is given for MP3 files, other formats have equivalents):
+
+| Tag | Used for | If it is missing |
+|---|---|---|
+| **Album Artist** (TPE2) | Artist pages: release categories, “Most played releases”, “Latest release”; library artist view; “Appears on” (releases of other album artists); recognising duos such as “A & B” as one artist | Plex uses the Artist tag |
+| **Artist** (track artist, TPE1) | Play counts of artists (artist page, statistics ranking, home “Top artists”), “Most played tracks”, “Appears on”, “Frequent collaborations”. Several artists in one tag are recognised when separated by `&`, `,`, `;`, `+`, “and”/“und”, ` x ` (with spaces) or “feat.”/“ft.”/“featuring” | The album artist is used |
+| **Title** (TIT2) | Track names; “feat.”, “ft.”, “featuring” or “with” in round or square brackets mark taking part artists (“Appears on”, “Frequent collaborations”); recognising the same track on several releases (identical title, or the same title without the “feat.” part); version words such as “(Live)” or “(Remix)” keep versions apart | – |
+| **Album** (TALB) | Grouping tracks into releases, album pages, “Related releases” (an EP whose name starts with the album's name and contains “EP”), search | Plex files the tracks under an unknown album |
+| **Track number** and **disc number** (TRCK, TPOS) | Order of the tracks; the single's track no. 1 is used to link singles and albums (“Singles with tracks from this album”, “Also included on”) | Order by title |
+| **Year / release date** (TDRC) | Year and decade filters, “Years active”, “Latest release”, release order on artist pages, the “Latest release” tile, tolerance when recognising the same track (1 year) | With a year filter active, tracks without a year are left out unless “Include albums without a year” is ticked |
+| **Genre** (TCON) | Genre filter and genre ranking (the album's genre, otherwise the artist's) | No genre statistics |
+| **Album type** (MusicBrainz Album Type, TXXX; shown by Plex as “Format”/“Subformat”) | Release categories (album, EP, single, mixtape, remix album, compilation, demo, live album, soundtrack); singles stay out of album rankings; the single/album links | The type is estimated from the track count (1–2 tracks single, 3–8 EP, 9 or more album) or can be set by hand in CrateLens (stored in the data folder, never in your files) |
+| **Duration** (from the file) | Listening time, duration column, recognising the same track (duration within 2 seconds; 10 seconds in “Appears on”) | No listening time statistics |
+| **Cover and artist picture** (in Plex) | All pictures; without an artist picture the cover of the newest release is used as a substitute | Empty picture spots |
+
+Not tags, but read from Plex: star ratings, date added, play history, playlists, collections and “Similar artists” / “Similar releases” (Plex's sound analysis).
+
+**Tip for the best result:** put the owner of the release in **Album Artist**, write all taking part artists into the **Artist** tag (for example `Artist A & Artist B`), use “(feat. Artist B)” in the title where it fits, set the **album type** for singles and EPs, and keep the spelling of artist names identical everywhere. “Various Artists” / “Verschiedene Interpreten” is ignored in the similar-artist and collaboration rows.
+
 ## Home
 - Heavy Rotation: most played tracks and albums of the last weeks, with a click-through to the statistics.
 - Top artists with a release this year, rows for your Plex smart collections (new releases, favorite albums, anniversaries), your playlists, and a time-of-day row ("what you usually listen to now").
@@ -53,6 +73,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 
 ## Statistics
 - Rankings for artists, tracks, albums, genres and release decades; key figures (plays, listening time, artists, tracks, albums, plays per day); plays-per-day or per-month timeline; weekday activity pattern.
+- The artist ranking counts plays by track artist as written (see “What's new in 1.4”).
 - Filters: period (presets or custom), release year or decade, genre (multiple), user, metric (number of plays or listening time), length of the rankings.
 - Handles duplicates sensibly: the same track under several releases is merged, identical timestamps count once.
 - Hide artists, albums, tracks or "all plays" from every analysis (kept across restarts).
@@ -63,9 +84,9 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 ## Library
 - Three views (Tracks / Albums / Artists) with instant, case-insensitive search (Artists: artist or album artist tag; Tracks: artist, album artist or title tag; Albums: artist, album artist or album tag; several words must all match, in any order), genre, year, rating and single/EP/album filters, and a separate, remembered sort order for each view (⇅ reverses it). The checkbox “Apply ‘statistics filter’” next to it hides in the library whatever you hid in the statistics.
 - Endless scrolling over very large libraries (the query runs in the program, the page receives only visible rows).
-- Artist pages: latest release, most played releases (all types except singles) and tracks, all releases grouped into albums, EPs, singles, mixtapes, remix albums, compilations, demos, live albums and soundtracks (in this order; a group only appears if it has at least one release), Wikipedia links. Singles show the first 10, the rest can be expanded.
+- **Artist pages:** latest release, most played releases (all types except singles) and tracks, all releases grouped into albums, EPs, singles, **appears on**, mixtapes, remix albums, compilations, demos, live albums and soundtracks (in this order; a group only appears if it has at least one release, except “Appears on”, which is always shown), Wikipedia links. Switch between list and row view (since 1.4); in list view singles show the first 10, the rest can be expanded. The last row shows similar artists and frequent collaborations (since 1.4).
 - **Release types:** the type of every release (album, EP, single, mixtape, remix album, compilation, demo, live album, soundtrack) is determined in this order: 1. your manual assignment, 2. the Plex “Format” field of the album, 3. only if Plex has no entry: estimated from the number of tracks of the release in your library (1–2 tracks single, 3–8 EP, 9 or more album). A small icon in front of the “+” button shows where the type comes from: tag = Plex format, ≈ = estimated, grey hand = set manually. Click the icon to choose another type or to go back to “Automatic”. Going back to “Automatic” also re-reads that release's metadata (format, year, genres, cover) from Plex, so changes you made in Plex show up without a full reload. Since 1.3, assigning or resetting a type updates only the affected release in the library index instead of rebuilding the whole index, so it is much quicker with large libraries. Manual assignments are stored in the data folder next to the program (nothing is written to Plex or to your music files), survive a full reload, and are recognized again by artist, title and year if Plex gives an album a new ID. Singles (including estimated ones) stay out of the album rankings, as before. Plex only shows some types under their own headings and CrateLens can only use what Plex reports for a release, so where Plex has no information, assign the type by hand.
-- Album pages: tracks with play counts, ratings, "sonically similar albums" (from Plex's sound analysis), play album, scrobble the whole album as vinyl.
+- Album pages: tracks with play counts, ratings, "similar releases" (from Plex's sound analysis), play album, scrobble the whole album as vinyl.
 - **Refresh release (since 1.3):** the “🔄 Refresh release” button on an album page (between “Scrobble vinyl” and the collection plus) asks Plex to re-read only that release and then reloads just that release in CrateLens – no full library reload. It takes a few seconds. Handy after you changed tags, the format or the cover in Plex. The page keeps its scroll position (since 1.3.1), and the same applies when you assign a release type by hand.
 - Star ratings (half stars) read from and written to Plex.
 - Multi-select: add many tracks to a playlist, many albums or artists to a collection.
@@ -80,7 +101,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - **Collections tab** (right of "Playlists"): same layout as the playlists – list on the left, selected collection on the right. The list is split into album collections and artist collections, with a filter field. In a collection you can search/filter its entries and remove one or several entries at once (tick checkboxes, Shift+click for a range, "select all"). Removing only takes an entry out of the collection; albums and artists stay in your library. Smart collections are shown read-only (🔒), with the same hint to edit them in the Plex Web App.
 - **Home page collections:** the Collections tab has a built-in guide that explains which collections the home page uses (names containing “new release”, “favorite album”, “anniversar”) and how to create smart collections with random sorting in the Plex Web App, so the home page stays dynamic.
 - The version number is shown next to the app name in the top-left corner.
-- **Own app window:** the buttons in the start window (“Open CrateLens for Plex …”) now open the dashboard maximized in its own browser window without tabs and address bar, but with the usual window controls (Chrome, Edge, Chromium or Brave in app mode; other browsers fall back to a normal new window). An optional switch in the header (“Warn before closing”, off by default) makes the browser ask for confirmation when you close the window while music is still playing.
+- **Own app window:** the buttons in the start window (“Open CrateLens for Plex …”) now open the dashboard maximized in its own browser window without tabs and address bar, but with the usual window controls (Chrome, Edge, Chromium or Brave in app mode; other browsers fall back to a normal new window). An optional switch in the header (“Warn before closing”, off by default) makes the browser ask for confirmation when you close the window while music is still playing or a task is running in the background (update from Plex, play transfer, vinyl scrobbling, refreshing a release, loading). The same switch also makes the program window ask before it is closed while such a task is running.
 
 ## Player
 - Plays your tracks in the browser through the local server (with transcoding), with queue, "up next", previous/next, seek and volume.
@@ -106,11 +127,20 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - **Same moment counts once:** identical entries with the same timestamp are counted once. When Plex records a play on two linked releases of the same track (same title, different release) within about one track length (at least 2 minutes) of each other, only one is kept – whichever way the track was played (player, Plexamp, vinyl button). **Recording follows what was actually played:** the version that is playing right now (player or Plexamp, read from Plex's active sessions) is the one recorded; its linked versions are ignored. Your merging rules are applied afterwards, only when counting.
 - **Plex play count vs. history entries:** Plex keeps its own play counter per track. It does not go down when you delete history entries, and older plays may exist only as a number. The History window shows both ("Plex play count" / "history entries") and marks plays known only to the manager as "local only". A difference is normal, it is not an error.
 
+### Who a play counts for (since 1.4)
+- **Release categories** and “Most played releases” on an artist page are assigned by the **album artist** tag (fallback: track artist tag).
+- **Plays of an artist** (artist page header, “Most played tracks”, statistics artist ranking, home “Top artists”, library artist view) are determined by the **track artist** tag (fallback: album artist tag). A track whose track artist differs from the album artist therefore appears under “Appears on” of the track artist.
+- Multi-artist strings (“A & B”, “A, B”, “A feat. B” …) are split (also at “ x ” with a space before and after, upper or lower case; “x” without spaces never splits) **only** to fill “Appears on” and “Frequent collaborations” (known artists only, i.e. with an artist page in your library). They have no effect on any list or play count: plays go to the track artist string as written.
+- “feat.”, “ft.”, “featuring” and “with” in round or square brackets in the **title tag** are treated like a track-artist entry for “Appears on”, “Frequent collaborations”, “Most played tracks” and artist plays, but only for known artists.
+- “Various Artists” / “Verschiedene Interpreten” is ignored in the similar-artists and collaboration rows and gets no “Appears on” or collaboration data.
+
 ### Tracks counted as the same ("double-assigned" tracks)
 Tracks are merged for rankings and play counts when they meet **all** of these conditions:
 1. same artist and same title (upper/lower case ignored),
 2. durations differ by at most 2 seconds,
 3. release years differ by at most 1 year (missing years do not block a merge).
+
+Since 1.4 the same group is also formed by **“A & B – Title”** and **“A – Title (feat. B)”** (same set of participating artists, same duration and year tolerance as above); plain “A – Title” and “A – Title (feat. B)” stay separate. Live, Remix and Radio Edit rules are unchanged.
 
 For a merged group:
 - All plays of every version are added up and shown under the version that was **added to your library first** (the "main" track). The Plex play count of the other versions is not changed.
