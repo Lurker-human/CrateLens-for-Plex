@@ -367,7 +367,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.3</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.3.1</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -1272,6 +1272,14 @@ function openKindMenu(anchor, a, artist, onDone){
 /* Zurueck-Navigation: Seiten (Album/Artist) merken, von wo man gekommen ist (Startseite, Statistik, Playlist, Liste oder andere Album-/Artist-Seite) */
 const NAV = {stack: [], origin: null, back: false};
 let LASTPAGE = null;
+/* Scrollstand nach Aktualisierung/Zuordnung halten: die Seite wird asynchron neu aufgebaut, daher nach dem Aufbau (und kurz danach) zurueckscrollen, solange der Nutzer nicht selbst scrollt */
+let KEEPY = null;
+['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, () => { KEEPY = null; }, {passive: true}));
+function keepY(y){
+  KEEPY = y;
+  [100, 300, 700, 1500].forEach(ms => setTimeout(() => { if(KEEPY === y && window.scrollY < y - 4) window.scrollTo(0, y); }, ms));
+  setTimeout(() => { if(KEEPY === y) KEEPY = null; }, 1600);
+}
 function curState(){
   const y = window.scrollY;
   if(!$('home').hidden) return {fn: () => showTab('home'), y};
@@ -1329,17 +1337,17 @@ function showAlbum(all){
   const ainfo = {name: t0.album, alb: t0.alb, year: t0.year, kind, src: t0.src, auto: t0.auto ? relKind(t0.auto) : '', tracks: tr};
   const mmss = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
   const multi = new Set(tr.map(t => t.disc || 1)).size > 1;
-  let h = `<div class="aback"><button id="aback">← Back</button></div><div class="plbar">${cov('album', t0.alb, 300)}<h2 style="margin:0;flex:1;font-size:16px">${esc(t0.album)} <small class="hint">${KIND_NAME[kind]} · ${t0.year || '–'} · ${tr.length} tracks · ${plays} Plays${dur ? ' · ' + fmtTime(dur) : ''}</small><br><a href="#" class="lnk" id="aart" style="font-weight:400">${esc(t0.aartist ?? t0.artist)}</a><br><span style="font-weight:400">${stars('a', t0.alb, t0.ra)}</span></h2><button id="aplay">▶ Play album</button><button id="avinyl" title="Counts every track once as played in Plex (time: now) without playing any audio">💿 Scrobble vinyl</button><button id="arefresh" title="Re-reads this release's metadata in Plex and then reloads it in CrateLens (only this release, not the whole library)">🔄 Refresh release</button>${t0.src && t0.alb != null ? kindBtn(ainfo, 'id="akind"') : ''}<button data-menu="1" id="aadd">+</button></div>`;
+  let h = `<div class="aback"><button id="aback">← Back</button></div><div class="plbar">${cov('album', t0.alb, 300)}<h2 style="margin:0;flex:1;font-size:16px">${esc(t0.album)} <small class="hint">${KIND_NAME[kind]} · ${t0.year || '–'} · ${tr.length} tracks · ${plays} Plays${dur ? ' · ' + fmtTime(dur) : ''}</small><br><a href="#" class="lnk" id="aart" style="font-weight:400">${esc(t0.aartist ?? t0.artist)}</a><br><span style="font-weight:400">${stars('a', t0.alb, t0.ra)}</span></h2><button id="aplay">▶ Play album</button><button id="avinyl" title="Counts every track once as played in Plex (time: now) without playing any audio">💿 Scrobble vinyl</button><button id="arefresh" title="Read metadata in Plex and update it in CrateLens">🔄 Refresh release</button>${t0.src && t0.alb != null ? kindBtn(ainfo, 'id="akind"') : ''}<button data-menu="1" id="aadd">+</button></div>`;
   h += `<table class="altab"><thead><tr><th>#</th><th>Tracks</th><th>Duration</th><th>Rating</th><th>Plays</th><th>Recently played</th><th></th></tr></thead><tbody>${tr.map((t, i) =>
     `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${t.rk ? TRLNK('data-p', i, t.title) : esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${stars('t', t.rk, t.r)}</td><td>${t.plays}</td><td>${dstr(t.last)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
-  libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, 0);
+  libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, KEEPY ?? 0);
   $('aback').onclick = navBack;
   $('aart').onclick = ev => { ev.preventDefault(); showArtist({name: t0.aartist ?? t0.artist}); };
   $('aplay').onclick = () => playQueue(toItems(tr), 0);
   $('aadd').title = 'Add to album collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'album', t0.alb, t0.album);
   $('avinyl').onclick = () => vinylScrobble(tr); vinylBtn();
   $('arefresh').onclick = () => refreshRelease(t0); refreshBtn();
-  if($('akind')) $('akind').onclick = () => openKindMenu($('akind'), ainfo, t0.aartist ?? t0.artist, () => { const y = window.scrollY; NAV.back = true; showAlbumBy(t0.album, t0.aartist ?? t0.artist); setTimeout(() => window.scrollTo(0, y), 80); });
+  if($('akind')) $('akind').onclick = () => openKindMenu($('akind'), ainfo, t0.aartist ?? t0.artist, () => { keepY(window.scrollY); NAV.back = true; showAlbumBy(t0.album, t0.aartist ?? t0.artist); });
   box.querySelectorAll('a[data-p]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(tr), +a.dataset.p); });
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = tr[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => openMenu(b, [tr[+b.dataset.m]]));
@@ -1358,9 +1366,8 @@ async function refreshRelease(t0){
   RREF.run = false;
   call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {});
   note(`“${t0.album}” refreshed: ${rr.tracks} tracks${rr.added ? `, ${rr.added} new` : ''}${rr.removed ? `, ${rr.removed} removed` : ''} (Plex reports: ${(rr.seen || []).join(' + ') || 'no format'}).`, 5000);
-  const y = window.scrollY; NAV.back = true;
+  keepY(window.scrollY); NAV.back = true;
   try { const all = await libTracks({view: 'alb', albid: t0.alb}); if(all.length) showAlbum(all); } catch(e){ note('Error: ' + e.message, 6000); }
-  setTimeout(() => window.scrollTo(0, y), 80);
 }
 /* Vinyl: jeden Titel des Albums einmal in Plex als gespielt melden (Zeitpunkt = jetzt) */
 const VINYL = {run: false, i: 0, n: 0};
@@ -1429,13 +1436,13 @@ async function showArtist(e){
     const tab = (list, from) => `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:122px"></colgroup><thead><tr><th></th><th>Album</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${list.map((a, i) => { const r = row(a, i + from, k); return lim && i >= SINGLE_MAX ? r.replace('<tr>', '<tr class="xr">') : r; }).join('')}</tbody></table>`;
     h += `<section class="hsec"><h3>${KIND_PL[k]} (${g.length})</h3>${tab(g, 0)}${lim ? `<a href="#" class="smore" data-n="${g.length}">Show all ${g.length} singles (${g.length - SINGLE_MAX} more)</a>` : ''}</section>`; }
   if(guessed) h += '<div class="hint" style="margin-top:8px">Note: no album type from Plex is available for these tracks (after “Reload everything” it is picked up if it is maintained in Plex). Until then the type is estimated from the track count (1–2 tracks single, 3–8 EP, 9 or more album) and can be changed manually via the icon.</div>';
-  libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, 0);
+  libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, KEEPY ?? 0);
   $('aback').onclick = navBack;
   const al = $('alatlnk'); if(al) al.onclick = ev => { ev.preventDefault(); showAlbum(lat.a.tracks); };
   const aw = $('aimgw'); if(aw){ call('GET', '/api/artist/fb/' + e.art).then(r => { if(r.fallback) { aw.classList.add('fb'); aw.title = 'Placeholder image (cover of the latest release) – right-click: change artist image'; } }).catch(() => {}); aw.oncontextmenu = ev => { ev.preventDefault(); openArtistImg(e); }; aw.ondblclick = () => openArtistImg(e); }
   $('aplay').onclick = () => playQueue(toItems(albs.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).flatMap(a => a.tracks)), 0);
   $('aadd').title = 'Add to artist collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'artist', e.art, e.name);
-  const reArtist = () => { const y = window.scrollY, open = box.querySelector('section.hsec.exp') != null; NAV.back = true; LASTPAGE(); setTimeout(() => { if(open){ const a = $('lartist').querySelector('a.smore'); if(a) a.click(); } window.scrollTo(0, y); }, 60); };
+  const reArtist = () => { const y = window.scrollY, open = box.querySelector('section.hsec.exp') != null; keepY(y); NAV.back = true; LASTPAGE(); setTimeout(() => { if(open){ const a = $('lartist').querySelector('a.smore'); if(a) a.click(); } window.scrollTo(0, y); }, 60); };
   box.querySelectorAll('a.smore').forEach(a => a.onclick = ev => { ev.preventDefault(); const sec = a.closest('section'), on = sec.classList.toggle('exp'); const n = +a.dataset.n; a.textContent = on ? 'Show less' : `Show all ${n} singles (${n - SINGLE_MAX} more)`; });
   box.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => openKindMenu(b, groups[b.dataset.g][+b.dataset.k], e.name, reArtist));
   box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(topT), +a.dataset.tp); });
