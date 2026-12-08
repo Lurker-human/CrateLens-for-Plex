@@ -1446,21 +1446,25 @@ async function loadAlbumLinks(t0, box){
   d1.innerHTML = vis.length ? `<h3 style="margin:0 0 10px;font-size:14px">${head} ${pen}</h3><div class="simgrid">${vis.map(a => tile(a, a.track ? `<div class="sims">Track: ${esc(a.track)}</div>` : '<div class="sims">assigned by hand</div>')).join('')}</div>`
     : `<div class="hint" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px">${head} (0) ${pen}</div>`;
   after.insertAdjacentElement('afterend', d1); after = d1;
-  d1.querySelector('#alken').onclick = () => openAlinks(t0, r, redo);
-  if(r.related && r.related.length){
+  d1.querySelector('#alken').onclick = () => openAlinks(t0, r, redo, 's');
+  const relV = (r.related || []).filter(x => !x.hidden);
+  if(r.rel_ok || (r.related && r.related.length)){
     const d = document.createElement('div'); d.id = 'arelated'; d.style.marginTop = '22px';
-    d.innerHTML = `<h3 style="margin:0 0 10px;font-size:14px">Related releases</h3><div class="simgrid">${r.related.map(a => tile(a, `<div class="sims">${esc(KIND_NAME[a.sub] || a.sub)}</div>`)).join('')}</div>`;
+    const pen2 = `<button class="pen" id="arlen" title="Edit assignment">${PENSVG}</button>`;
+    d.innerHTML = relV.length ? `<h3 style="margin:0 0 10px;font-size:14px">Related releases ${pen2}</h3><div class="simgrid">${relV.map(a => tile(a, `<div class="sims">${esc(KIND_NAME[a.sub] || a.sub)}${a.man ? ' · assigned by hand' : ''}</div>`)).join('')}</div>`
+      : `<div class="hint" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px">Related releases (0) ${pen2}</div>`;
     after.insertAdjacentElement('afterend', d);
+    d.querySelector('#arlen').onclick = () => openAlinks(t0, r, redo, 'r');
   }
 }
 /* Zuordnung Single <-> Album von Hand korrigieren (analog zu „Erscheint auf“): Eintraege ausblenden/einblenden, Releases per Suche (Album oder Artist, naechstes Erscheinungsjahr zuerst) hinzufuegen oder wieder entfernen */
-function openAlinks(t0, r0, onChange){
+function openAlinks(t0, r0, onChange, which){
   document.getElementById('appdlg')?.remove();
-  const single = r0.mode === 'single';
+  const rel = which === 'r', single = r0.mode === 'single';
   const dlg = document.createElement('div'); dlg.id = 'appdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
-  let items = (r0.items || []).slice(), last = -1, hits = [], seq = 0, qt; const sel = new Set();
-  dlg.innerHTML = `<div class="box" style="width:min(720px,94vw)"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">${single ? 'Also included on' : 'Singles with tracks from this album'} <small class="hint" id="ap-n"></small></h3><button id="ap-x">✕</button></div>
-    <div class="hint" style="margin:6px 0 10px">Here you can correct the automatic assignment: hide entries and add ${single ? 'releases of other types' : 'singles'} by hand. This only applies to “${esc(t0.album)}”; nothing is changed in Plex.</div>
+  let items = ((rel ? r0.related : r0.items) || []).slice(), last = -1, hits = [], seq = 0, qt; const sel = new Set();
+  dlg.innerHTML = `<div class="box" style="width:min(720px,94vw)"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">${rel ? 'Related releases' : single ? 'Also included on' : 'Singles with tracks from this album'} <small class="hint" id="ap-n"></small></h3><button id="ap-x">✕</button></div>
+    <div class="hint" style="margin:6px 0 10px">Here you can correct the automatic assignment: hide entries and add ${rel ? 'albums or EPs' : single ? 'releases of other types' : 'singles'} by hand. This only applies to “${esc(t0.album)}”; nothing is changed in Plex.</div>
     <div class="hrow" style="position:sticky;top:-16px;background:var(--card);z-index:1"><label style="flex:1;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ap-all" style="width:auto"> Select all</label><button id="ap-hide" disabled>Hide</button><button id="ap-show" disabled>Show</button><button id="ap-rm" disabled title="Remove entries added by hand">Remove</button></div>
     <div id="ap-list"></div>
     <h4 style="margin:16px 0 4px;font-size:13px">Add release</h4>
@@ -1486,15 +1490,15 @@ function openAlinks(t0, r0, onChange){
     R.innerHTML = hits.length ? hits.map((x, i) => `<div class="hrow">${cov('album', x.alb, 32)}<span><b class="t">${esc(x.album)}</b> <small class="hint">${esc(x.artist)}${x.year ? ' · ' + x.year : ''} · ${esc(kindOf(x))}${x.dist != null ? ' · ' + (x.dist === 0 ? 'same year' : x.dist + (x.dist === 1 ? ' year apart' : ' years apart')) : ''}</small></span><button data-add="${i}" title="Add assignment">+</button></div>`).join('')
       : (dlg.querySelector('#ap-q').value.trim() ? 'No results.' : '');
   };
-  const reload = async () => { try { r0 = await call('POST', '/api/library/album-links', {alb: t0.alb, hide: hidePayload()}); items = r0.items || []; } catch(err){} drawList(); };
+  const reload = async () => { try { r0 = await call('POST', '/api/library/album-links', {alb: t0.alb, hide: hidePayload()}); items = (rel ? r0.related : r0.items) || []; } catch(err){} drawList(); };
   const act = async (key, ids, msg) => {
-    try { await call('POST', '/api/alinks/set', {alb: t0.alb, [key]: ids}); } catch(err){ return note('Failed: ' + err.message, 6000); }
+    try { await call('POST', '/api/alinks/set', {alb: t0.alb, kind: which, [key]: ids}); } catch(err){ return note('Failed: ' + err.message, 6000); }
     ids.forEach(id => sel.delete(id)); await reload(); if(key === 'add') runSearch(); onChange.dirty = true; if(msg) note(msg, 2500);
   };
   const runSearch = async () => {
     const q = dlg.querySelector('#ap-q').value.trim(), my = ++seq;
     if(!q){ hits = []; drawHits(); return; }
-    let r; try { r = await call('POST', '/api/alinks/search', {alb: t0.alb, q}); } catch(err){ R.textContent = 'Search failed: ' + err.message; return; }
+    let r; try { r = await call('POST', '/api/alinks/search', {alb: t0.alb, kind: which, q}); } catch(err){ R.textContent = 'Search failed: ' + err.message; return; }
     if(my !== seq) return; hits = r.items || []; drawHits();
   };
   const close = () => { dlg.remove(); if(onChange.dirty){ onChange.dirty = false; onChange(); } };
@@ -4021,9 +4025,9 @@ def _appears(ix, nm, P):
     return items
 
 
-def _alinks_prefs(alb):
+def _alinks_prefs(alb, key0="alinks"):
     """Manuelle Zuordnungen eines Releases (Ausblenden/Hinzufuegen). Gespiegelt: was auf der Seite eines anderen Releases fuer dieses gesetzt wurde, gilt auch hier."""
-    ap = _prefs_read().get("alinks")
+    ap = _prefs_read().get(key0)
     ap = ap if isinstance(ap, dict) else {}
     me = str(alb)
     out = {"hide": set(), "add": set()}
@@ -4047,8 +4051,9 @@ def alinks_set(body):
         raise ValueError("Release missing")
     me = str(int(alb))
     ids = lambda k: {str(int(x)) for x in (body.get(k) or [])}
+    key0 = "rlinks" if body.get("kind") == "r" else "alinks"      # rlinks: zugehoerige Veroeffentlichungen (Album <-> EP), alinks: Single <-> Album
     d = _prefs_read()
-    ap = d.get("alinks") if isinstance(d.get("alinks"), dict) else {}
+    ap = d.get(key0) if isinstance(d.get(key0), dict) else {}
 
     def get(k):
         e = ap.get(k) if isinstance(ap.get(k), dict) else {}
@@ -4061,7 +4066,7 @@ def alinks_set(body):
             oc = get(o); oc[key].discard(me); ap[o] = oc
     ap[me] = cur
     ap = {k: {"hide": sorted(v["hide"]), "add": sorted(v["add"])} for k, v in ((k, get(k) if k not in (me,) else cur) for k in ap) if v["hide"] or v["add"]}
-    d["alinks"] = ap
+    d[key0] = ap
     _prefs_write(d)
     return {"ok": True}
 
@@ -4076,11 +4081,20 @@ def alinks_search(body):
         return {"items": []}
     lib, bkind, by_b, S = ix["lib"], ix["bkind"], ix["by_b"], ix["S"]
     single = bkind[b] == "Single"
+    rel = body.get("kind") == "r"
+    if rel and bkind[b] not in ("Album", "EP"):
+        return {"items": []}
     yr = next((int(lib[q]["year"]) for q in by_b[b] if lib[q].get("year")), None)
-    excl = {e["bid"] for e in _album_links(ix, body.get("alb"))["items"]} | {b}
+    al_ = _album_links(ix, body.get("alb"))
+    excl = {e["bid"] for e in (al_["related"] if rel else al_["items"])} | {b}
     cand = []
     for b2, mem in enumerate(by_b):
-        if b2 in excl or (bkind[b2] == "Single") == single or lib[mem[0]].get("alb") is None:
+        if b2 in excl or lib[mem[0]].get("alb") is None:
+            continue
+        if rel:       # zugehoerige Veroeffentlichungen: Album <-> EP (jeweils der andere Typ)
+            if bkind[b2] not in ("Album", "EP") or bkind[b2] == bkind[b]:
+                continue
+        elif (bkind[b2] == "Single") == single:
             continue
         txt = S[mem[0]][2]
         if not all(w in txt for w in words):
@@ -4102,7 +4116,7 @@ def _album_links(ix, alb, hid=None):
     Gleicher Titel = dieselbe Regel wie beim Zusammenfassen doppelter Titel (_clusters)."""
     b = _balb(ix).get(int(alb)) if alb is not None else None
     if b is None:
-        return {"mode": "", "items": [], "related": []}
+        return {"mode": "", "items": [], "related": [], "rel_ok": False}
     lib, BID, bkind, by_b = ix["lib"], ix["BID"], ix["bkind"], ix["by_b"]
     pi = _pidx(ix)
     if pi.get("bytitle") is None:
@@ -4142,10 +4156,31 @@ def _album_links(ix, alb, hid=None):
         e = _rel_item(ix, bj, [])
         e["track"], e["man"], e["hidden"] = "", True, False
         items.append(e); seen.add(bj)
-    return {"mode": "single" if single else "album", "items": items, "related": _related_releases(ix, b)}
+    return {"mode": "single" if single else "album", "items": items, "related": _related_all(ix, alb, b), "rel_ok": bkind[b] in ("Album", "EP")}
 
 
 _EP_RE = re.compile(r"\bep\b", re.I)
+
+
+def _related_all(ix, alb, b):
+    """Zugehoerige Veroeffentlichungen samt manueller Korrektur (Ausblenden/Hinzufuegen, in beide Richtungen wirksam wie bei Single <-> Album)."""
+    bkind = ix["bkind"]
+    if bkind[b] not in ("Album", "EP"):
+        return []
+    pr = _alinks_prefs(alb, "rlinks")
+    items, seen = [], {b}
+    for e in _related_releases(ix, b):
+        e["man"], e["hidden"] = False, str(e["alb"]) in pr["hide"]
+        items.append(e); seen.add(e["bid"])
+    balb = _balb(ix)
+    for rid in sorted(pr["add"]):
+        bj = balb.get(int(rid)) if rid.isdigit() else None
+        if bj is None or bj in seen or bkind[bj] not in ("Album", "EP") or bkind[bj] == bkind[b]:
+            continue
+        e = _rel_item(ix, bj, [])
+        e["man"], e["hidden"] = True, False
+        items.append(e); seen.add(bj)
+    return items
 
 
 def _related_releases(ix, b):
