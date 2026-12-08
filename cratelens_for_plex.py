@@ -393,7 +393,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.4</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.4.1</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -3001,6 +3001,8 @@ def history_refresh(days=None):
     try:        # was laeuft gerade (auch in Plexamp)? Diese Version ist die, die aufgezeichnet wird
         for m_ in api(b, t, "/status/sessions").get("Metadata", []):
             if m_.get("type") == "track" and m_.get("ratingKey"):
+                if _NP_LAST.get("rk") != int(m_["ratingKey"]):
+                    _NP_LAST["rk"] = int(m_["ratingKey"]); rewarm_albums()      # anderer Titel laeuft (z. B. in Plexamp)
                 NOWPLAY[_tkey(m_.get("title") or "")] = (int(m_["ratingKey"]), time.time())
     except Exception:
         pass
@@ -3204,6 +3206,7 @@ def library_update():
                 ratings_refresh()
             except Exception:
                 pass
+            threading.Thread(target=warm_caches, daemon=True).start()
             LUPD["res"] = {"tracks": len(lib) - old_n, "albums": max(0, len({(x["album"], x["artist"]) for x in lib}) - old_alb), "total": len(lib),
                            "inc": inc, "warn": warn}
         except Exception as e:
@@ -3565,7 +3568,7 @@ def index_update_release(alb=None, album=None, artist=None, meta=False):
                 gen.update(t.get("genres") or [])
             ix["genres"] = sorted(gen)
             ix["fcache"] = None
-            for k_ in ("clu", "clmap", "clu_sig", "adj", "adj_sig", "feat_ref", "feat_sig", "apl", "apl_sig"):
+            for k_ in ("clu", "clmap", "clu_sig", "adj", "adj_sig", "feat_ref", "feat_sig", "apl", "apl_sig", "mrg", "feat_cases", "yra", "albgrp", "artgrp"):
                 ix[k_] = None        # Titelgruppen und Doppelzaehlungen haengen am Jahr
     return True
 
@@ -3635,7 +3638,7 @@ def ensure_index():
                     bmeta=bmeta, bidx=bidx, sing=sing, bkind=bkind, bsrc=bsrc, bauto=bauto, bautosrc=bautosrc, bext=bext, by_a=by_a, by_b=by_b, anorm=anorm, bnorm=bnorm, RT=RT, RA=RA,
                     genres=sorted(gen), fcache=None, hcache=None,
                     tsd=None, tsd_sig=None, adj=None, adj_sig=None, tk=None, tk_sig=None, balb=None, balb_sig=None, rki=None, rki_sig=None,
-                    pidx=None, apl=None, apl_sig=None, gen=LIBX.get("gen", 0) + 1)
+                    pidx=None, apl=None, apl_sig=None, clu=None, clmap=None, clu_sig=None, mrg=None, feat_cases=None, yra=None, albgrp=None, artgrp=None, feat_ref=None, feat_sig=None, gen=LIBX.get("gen", 0) + 1)
         return LIBX
 
 
@@ -3704,6 +3707,87 @@ def _trow(ix, i):
 LIB_LIMIT = 200
 
 
+def _group_rows(ix, idx, gid):
+    """Grundwerte je Gruppe (Album bzw. Artist): Titelzahl, Plays, zuletzt gespielt, hinzugefuegt, erster Titel, Jahr, Alben."""
+    lib, PLY, LSN, BID = ix["lib"], ix["PLY"], ix["LSN"], ix["BID"]
+    groups = {}
+    for i in idx:
+        g = groups.get(gid[i])
+        if g is None:
+            groups[gid[i]] = g = [0, 0, 0, 0, i, 0, set()]       # n, plays, last, added, first, year, albums
+        g[0] += 1
+        g[1] += PLY[i]
+        if LSN[i] > g[2]:
+            g[2] = LSN[i]
+        ad = lib[i].get("added") or 0
+        if ad > g[3]:
+            g[3] = ad
+        if not g[5] and lib[i].get("year"):
+            g[5] = lib[i]["year"]
+        g[6].add(BID[i])
+    return groups
+
+
+ALB_MAX_AGE = 300      # Sekunden: laenger gilt der vorberechnete Stand der Listen nie als aktuell (zusaetzliche Sicherung neben der Signatur und den Ruecksetzstellen)
+ALB_REFRESH_AGE = 240      # ab diesem Alter (aber noch vor dem Verfall) wird der Stand im Hintergrund erneuert, damit nach 5 Minuten schon ein frischer bereitliegt
+_REFRESHING = set()
+
+
+def _cached_groups(ix, key, build):
+    """Gemeinsame Logik der vorberechneten Listen: gueltig bei gleicher Signatur und Alter < ALB_MAX_AGE; ab ALB_REFRESH_AGE wird im Hintergrund schon ein neuer Stand gebaut
+    (der alte, noch gueltige wird bis dahin weiter verwendet); ist der Stand abgelaufen, wird sofort neu gebaut."""
+    sig0 = ix["sig"]
+    c = ix.get(key)
+    now = time.time()
+    if c is not None and c[0] == sig0 and now - c[1] < ALB_MAX_AGE:
+        if now - c[1] >= ALB_REFRESH_AGE and key not in _REFRESHING:
+            _REFRESHING.add(key)
+
+            def work():
+                try:
+                    ix[key] = (sig0, time.time(), build(ix))
+                except Exception:
+                    pass
+                finally:
+                    _REFRESHING.discard(key)
+            threading.Thread(target=work, daemon=True).start()
+        return c[2]
+    gr = build(ix)
+    ix[key] = (sig0, time.time(), gr)
+    return gr
+
+
+def _alb_groups(ix):
+    """Grundwerte aller Alben der ungefilterten Albumliste. Zwischengespeichert bis sich Bibliothek oder Verlauf aendern (Signatur), bei Aenderung von Jahr/Genre/Typ ausdruecklich zurueckgesetzt,
+    hoechstens ALB_MAX_AGE Sekunden alt und bei jedem Titelwechsel im Player im Hintergrund neu aufgebaut. Der Zwischenspeicher wird nicht veraendert, nur gelesen."""
+    return _cached_groups(ix, "albgrp", lambda x: _group_rows(x, range(x["n"]), x["BID"]))
+
+
+def _art_groups(ix):
+    """Grundwerte aller Artists der ungefilterten Artistliste samt Plays nach Track-Artist; gleiche Absicherungen wie _alb_groups (Signatur, Ruecksetzen, hoechstens ALB_MAX_AGE Sekunden alt).
+    Der Zwischenspeicher wird nur gelesen, nie veraendert."""
+    def build(x):
+        gr = _group_rows(x, range(x["n"]), x["AID"])
+        ap = _art_plays(x, None)
+        for k, g in gr.items():
+            g[1] = ap.get(_lc(x["anames"][k]), 0)
+        return gr
+    return _cached_groups(ix, "artgrp", build)
+
+
+def rewarm_albums():
+    """Bei echter Wiedergabe (Player/Plexamp, nicht beim Scrobbeln): Album- und Artistliste frisch im Hintergrund vorberechnen."""
+    def work():
+        try:
+            ix = ensure_index()
+            ix["albgrp"] = ix["artgrp"] = None
+            _alb_groups(ix)
+            _art_groups(ix)
+        except Exception:
+            pass
+    threading.Thread(target=work, daemon=True).start()
+
+
 def lib_query(body):
     ix = ensure_index()
     idx, base = _filtered(ix, body)
@@ -3720,23 +3804,11 @@ def lib_query(body):
             pick = (heapq.nlargest if rev else heapq.nsmallest)(upto, idx, key=keyf)[off:]
         return {"total": len(idx), "ntracks": len(idx), "base": base, "items": [_trow(ix, i) for i in pick]}
     AID, BID = ix["AID"], ix["BID"]
-    groups = {}
-    gid = BID if view == "alb" else AID
-    for i in idx:
-        g = groups.get(gid[i])
-        if g is None:
-            groups[gid[i]] = g = [0, 0, 0, 0, i, 0, set()]       # n, plays, last, added, first, year, albums
-        g[0] += 1
-        g[1] += PLY[i]
-        if LSN[i] > g[2]:
-            g[2] = LSN[i]
-        ad = lib[i].get("added") or 0
-        if ad > g[3]:
-            g[3] = ad
-        if not g[5] and lib[i].get("year"):
-            g[5] = lib[i]["year"]
-        g[6].add(BID[i])
-    if view == "art":
+    full = isinstance(idx, range) and len(idx) == ix["n"]      # ungefilterte Liste: Grundwerte je Album/Artist aus dem Zwischenspeicher
+    groups = _alb_groups(ix) if (view == "alb" and full) else _art_groups(ix) if (view == "art" and full) else None
+    if groups is None:
+        groups = _group_rows(ix, idx, BID if view == "alb" else AID)
+    if view == "art" and not full:
         # Plays eines Artists nach Track-Artist (ungeteilt, gleiche Titel/Zeitpunkte nur einmal); Releases, Titel- und Albumzahl bleiben beim Album-Artist
         ap = _art_plays(ix, None if isinstance(idx, range) else set(idx))
         for k, g in groups.items():
@@ -3891,10 +3963,36 @@ def _pidx(ix):
     return pi
 
 
+def track_merge():
+    """Titelzuordnung fuer die Statistik (gleiche Titel zusammengefasst, nicht mehr vorhandene Titel, Track-Artists). Das Ergebnis haengt nur am Stand von Bibliothek und Verlauf
+    und wird bis zur naechsten Aenderung (Signatur des Index) wiederverwendet; die Titelgruppen kommen aus demselben Speicher wie bei den Artistseiten."""
+    ix = ensure_index()
+    sig0 = ix["sig"]
+    c = ix.get("mrg")
+    if c is not None and c[0] == sig0:
+        return c[1]
+    m = {}
+    for cl in _played_clusters(ix):
+        if len(cl) > 1:
+            for i in cl[1:]:
+                m[str(ix["lib"][i]["rk"])] = ix["lib"][cl[0]]["rk"]
+    ts = _all_tsd(ix)
+    with LIBX["lock"]:
+        rki = ix.get("rki")
+        if rki is None or ix.get("rki_sig") != ix["sig"]:
+            rki = ix["rki"] = {x["rk"]: i for i, x in enumerate(ix["lib"])}
+            ix["rki_sig"] = ix["sig"]
+    miss = sorted({r["rk"] for r in list(STATE["rows"]) + list(LIVE) if r.get("rk") and r["rk"] not in rki}) if ix["n"] else []
+    res = {"missing": miss, "map": m, "tart": {str(ix["lib"][i]["rk"]): ix["lib"][i]["tartist"] for i in ts if ix["lib"][i].get("tartist")}}
+    ix["mrg"] = (sig0, res)
+    return res
+
+
 def _played_clusters(ix):
     if ix.get("clu_sig") != ix["sig"] or ix.get("clu") is None:
+        sig0 = ix["sig"]      # Stand zu Beginn merken: aendert sich die Bibliothek waehrend der Berechnung, gilt das Ergebnis nicht als aktuell
         cls = _clusters(ix, _all_tsd(ix))
-        ix["clu"], ix["clmap"], ix["clu_sig"] = cls, {i: k for k, m in enumerate(cls) for i in m}, ix["sig"]
+        ix["clu"], ix["clmap"], ix["clu_sig"] = cls, {i: k for k, m in enumerate(cls) for i in m}, sig0
     return ix["clu"]
 
 
@@ -3903,6 +4001,7 @@ def _art_plays(ix, vis=None):
     Beteiligten; ohne bekannte Beteiligte fuer den Artist-Text selbst. vis: nur diese Titelindizes beruecksichtigen (Filter/Ausblendregeln)."""
     if vis is None and ix.get("apl_sig") == ix["sig"] and ix.get("apl") is not None:
         return ix["apl"]
+    sig0 = ix["sig"]
     lib, ts = ix["lib"], _all_tsd(ix)
     out = {}
     for cl in _played_clusters(ix):
@@ -3915,7 +4014,7 @@ def _art_plays(ix, vis=None):
         for nm in names:
             out[nm] = out.get(nm, 0) + n
     if vis is None:
-        ix["apl"], ix["apl_sig"] = out, ix["sig"]
+        ix["apl"], ix["apl_sig"] = out, sig0
     return out
 
 
@@ -4025,6 +4124,42 @@ def _appears(ix, nm, P):
     return items
 
 
+def _bytitle(ix):
+    """Titelindizes nach Titelschluessel (ohne feat.-Zusatz); haengt am Beteiligten-Index und wird mit ihm bei jedem Neuaufbau der Bibliothek erneuert."""
+    pi = _pidx(ix)
+    if pi.get("bytitle") is None:
+        bt = {}
+        for i, x in enumerate(ix["lib"]):
+            bt.setdefault(_tkey(x["title"]), []).append(i)
+        pi["bytitle"] = bt
+    return pi["bytitle"]
+
+
+_WARM_LOCK = threading.Lock()
+
+
+def warm_caches():
+    """Zwischenspeicher fuer Artist-/Albumseiten und Artistliste direkt nach dem Start im Hintergrund vorbereiten (statt erst beim ersten Aufruf). Bricht ab, wenn sich die Bibliothek
+    waehrend der Berechnung aendert; alles wird ohnehin bei Aenderungen ueber die Signatur des Index erneuert und beim naechsten Zugriff frisch gebaut."""
+    if not STATE["lib"] or not _WARM_LOCK.acquire(blocking=False):
+        return
+    old_si = sys.getswitchinterval()
+    try:
+        sys.setswitchinterval(0.001)      # waehrend des Vorwaermens wechseln die Threads oefter, damit Anfragen des Fensters schneller drankommen
+        ix = ensure_index()
+        sig0 = ix["sig"]
+        for fn in (_pidx, _all_tsd, _played_clusters, _art_plays, _balb, _bytitle, lambda x: track_merge(), lambda x: _feat_cases(x), lambda x: _year_artists(x, datetime.now().year), _alb_groups, _art_groups):
+            if ix["sig"] != sig0:
+                break
+            fn(ix)
+            time.sleep(0.05)      # kurze Pause zwischen den Schritten
+    except Exception:
+        pass
+    finally:
+        sys.setswitchinterval(old_si)
+        _WARM_LOCK.release()
+
+
 def _alinks_prefs(alb, key0="alinks"):
     """Manuelle Zuordnungen eines Releases (Ausblenden/Hinzufuegen). Gespiegelt: was auf der Seite eines anderen Releases fuer dieses gesetzt wurde, gilt auch hier."""
     ap = _prefs_read().get(key0)
@@ -4118,13 +4253,7 @@ def _album_links(ix, alb, hid=None):
     if b is None:
         return {"mode": "", "items": [], "related": [], "rel_ok": False}
     lib, BID, bkind, by_b = ix["lib"], ix["BID"], ix["bkind"], ix["by_b"]
-    pi = _pidx(ix)
-    if pi.get("bytitle") is None:
-        bt = {}
-        for i, x in enumerate(lib):
-            bt.setdefault(_tkey(x["title"]), []).append(i)
-        pi["bytitle"] = bt
-    bt = pi["bytitle"]
+    bt = _bytitle(ix)
     keep = None if hid is None or isinstance(hid, range) else set(hid)
     first = lambda j: min(by_b[BID[j]], key=lambda q: (lib[q].get("disc") or 1, lib[q].get("ix") or 0, q)) == j
     single = bkind[b] == "Single"
@@ -4496,15 +4625,28 @@ def _merge_feat_forms(lib_, clusters, compat, info=None):
     return out
 
 
-def feat_info():
-    """Faelle der Zusatzregel (A & B <-> A feat. B) mit den Plays der aelteren Eintraege, die auf den neueren uebertragen werden koennten."""
-    ix = ensure_index()
-    info = []
+def _feat_cases(ix):
+    """Gruppenbildung der Zusatzregel (A & B <-> A feat. B): die aufwendige Berechnung wird bis zur naechsten Aenderung der Bibliothek bzw. des Verlaufs (Signatur) wiederverwendet;
+    Bewertungen und Wiedergaben werden in feat_info() bei jedem Aufruf frisch gelesen."""
+    sig0 = ix["sig"]
+    c = ix.get("feat_cases")
+    if c is not None and c[0] == sig0:
+        return c[1]
     lib = ix["lib"]
+    info = []
     if ix.get("feat_sig") != ix["sig"] or ix.get("feat_ref") is None:      # auch noch nie gespielte Titel in Frage kommender Schreibweisen einbeziehen (z. B. der neue Eintrag)
         ix["feat_ref"] = [i for i, x in enumerate(lib) if _feat_form(x) is not None]; ix["feat_sig"] = ix["sig"]
     ref = set(_all_tsd(ix)) | set(ix["feat_ref"])
     _clusters(ix, ref, info)
+    ix["feat_cases"] = (sig0, info)
+    return info
+
+
+def feat_info():
+    """Faelle der Zusatzregel (A & B <-> A feat. B) mit den Plays der aelteren Eintraege, die auf den neueren uebertragen werden koennten."""
+    ix = ensure_index()
+    lib = ix["lib"]
+    info = _feat_cases(ix)
     plays = {}
     for r in list(STATE["rows"]) + list(LIVE):
         if r.get("rk"):
@@ -4560,6 +4702,7 @@ def feat_step(head, old, check=True):
     return {"ok": True, "remaining": rem, "play": play, "deleted": res, "ts": ts}
 
 
+_NP_LAST = {}
 NOWPLAY = {}      # Titelschluessel -> (ratingKey, Zeitpunkt): die Version, die gerade tatsaechlich abgespielt wird (Player oder Plexamp)
 PSTART = {}      # Titel-ID -> Plex-Zaehlstand (viewCount) zu Beginn der laufenden Wiedergabe im Player
 
@@ -4726,13 +4869,17 @@ def _all_tsd(ix):
         if rki is None or ix.get("rki_sig") != ix["sig"]:
             rki = ix["rki"] = {x["rk"]: i for i, x in enumerate(ix["lib"])}
             ix["rki_sig"] = ix["sig"]
-        d = {}
-        for r in list(STATE["rows"]) + list(LIVE):
-            i = rki.get(r.get("rk")) if r.get("rk") else None
-            if i is not None:
-                d.setdefault(i, set()).add(r["ts"])
-        ix["tsd"], ix["tsd_sig"] = d, ix["sig"]
-        return d
+        sig_s = ix["sig"]
+        rows_s = list(STATE["rows"]) + list(LIVE)
+    d = {}      # die aufwendige Berechnung laeuft ausserhalb der Sperre, damit andere Anfragen (z. B. beim Vorwaermen) nicht warten
+    for r in rows_s:
+        i = rki.get(r.get("rk")) if r.get("rk") else None
+        if i is not None:
+            d.setdefault(i, set()).add(r["ts"])
+    with LIBX["lock"]:
+        if ix["sig"] == sig_s:
+            ix["tsd"], ix["tsd_sig"] = d, sig_s
+    return d
 
 
 _TTL = {}
@@ -4746,6 +4893,33 @@ def _ttl(key, secs, fn):
     v = fn()
     _TTL[key] = (time.time(), v)
     return v
+
+
+def _recent_rows(rows, iso_min):
+    """Verlaufszeilen von neu nach alt (danach die nur im Speicher gefuehrten LIVE-Zeilen). Der Verlauf ist nach Zeit sortiert; sobald 5000 Zeilen hintereinander aelter als die Grenze sind,
+    wird abgebrochen (spart bei sehr grossen Verlaeufen das Durchlaufen alter Zeilen; die Toleranz faengt eine leicht unsortierte Stelle ab)."""
+    old = 0
+    for r in reversed(rows):
+        if r.get("ts", "") < iso_min:
+            old += 1
+            if old >= 5000:
+                break
+            continue
+        old = 0
+        yield r
+    yield from LIVE
+
+
+def _year_artists(ix, yr):
+    """Artists (Index), die mindestens einen Titel mit Erscheinungsjahr yr haben; bis zur naechsten Aenderung der Bibliothek zwischengespeichert (zaehlt je Jahr neu)."""
+    sig0 = ix["sig"]
+    c = ix.get("yra")
+    if c is not None and c[0] == sig0 and c[1] == yr:
+        return c[2]
+    ystr, AID = str(yr), ix["AID"]
+    s = {AID[i] for i, x in enumerate(ix["lib"]) if str(x.get("year") or "")[:4] == ystr}
+    ix["yra"] = (sig0, yr, s)
+    return s
 
 
 def home_data(body):
@@ -4768,7 +4942,7 @@ def home_data(body):
     iso28 = (datetime.now() - timedelta(days=28)).isoformat()
     iso56 = (datetime.now() - timedelta(days=56)).isoformat()
     tsd, c14, c28, per, ca = {}, {}, {}, {}, {}
-    for r in itertools.chain(reversed(rows), LIVE):
+    for r in _recent_rows(rows, iso56):
         ts = r.get("ts", "")
         if ts < iso56:
             continue
@@ -4803,7 +4977,7 @@ def home_data(body):
         if a_ is None:
             continue
         idx = ix["by_a"][a_]
-        if not any(str(ix["lib"][i].get("year") or "")[:4] == str(yr) for i in idx):
+        if a_ not in _year_artists(ix, yr):
             continue
         artists.append({"name": ix["anames"][a_], "art": ix["lib"][idx[0]].get("art"), "plays": ca[nm_]})
     # Tageszeit-Rubrik: meistgespielte Alben (ohne Singles) aus der gesamten Historie, die zur aktuellen Tageszeit gehoert wurden
@@ -5163,6 +5337,7 @@ def handle(method, path, query, body):
             if STATE["lib"]:
                 ensure_index()
             ratings_refresh()
+            warm_caches()
         threading.Thread(target=_warm, daemon=True).start()
         with LIBX["lock"]:
             if ALIAS:
@@ -5341,20 +5516,7 @@ def handle(method, path, query, body):
         alias_change(remove=body.get("old"))
         return {"ok": True}
     if method == "POST" and p == ["api", "track", "merge"]:
-        ix = ensure_index()
-        m = {}
-        for cl in _clusters(ix, _all_tsd(ix)):
-            if len(cl) > 1:
-                for i in cl[1:]:
-                    m[str(ix["lib"][i]["rk"])] = ix["lib"][cl[0]]["rk"]
-        ts = _all_tsd(ix)
-        with LIBX["lock"]:
-            rki = ix.get("rki")
-            if rki is None or ix.get("rki_sig") != ix["sig"]:
-                rki = ix["rki"] = {x["rk"]: i for i, x in enumerate(ix["lib"])}
-                ix["rki_sig"] = ix["sig"]
-        miss = sorted({r["rk"] for r in list(STATE["rows"]) + list(LIVE) if r.get("rk") and r["rk"] not in rki}) if ix["n"] else []
-        return {"missing": miss, "map": m, "tart": {str(ix["lib"][i]["rk"]): ix["lib"][i]["tartist"] for i in ts if ix["lib"][i].get("tartist")}}
+        return track_merge()
     if method == "GET" and len(p) == 4 and p[:3] == ["api", "artist", "fb"]:
         return {"fallback": (not STATE["thumbs"].get("artist", {}).get(str(int(p[3])))) and bool(newest_album_of(p[3]))}
     if method == "GET" and len(p) == 4 and p[:3] == ["api", "artist", "images"]:
@@ -5396,6 +5558,8 @@ def handle(method, path, query, body):
         b, t = conn()
         if body.get("first"):
             PSTART[rk] = _view_count(b, t, rk)
+            if st == "playing":
+                _NP_LAST["rk"] = rk; rewarm_albums()      # neuer Titel laeuft wirklich (nicht: Scrobbeln eines Albums): Albumliste der Bibliothek frisch vorberechnen
         try:
             _lt = next((x for x in ensure_index()["lib"] if x["rk"] == rk), None)
             if _lt and body.get("state") == "playing":
