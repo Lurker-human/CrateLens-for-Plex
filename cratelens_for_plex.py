@@ -367,7 +367,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.2</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.3</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -1329,7 +1329,7 @@ function showAlbum(all){
   const ainfo = {name: t0.album, alb: t0.alb, year: t0.year, kind, src: t0.src, auto: t0.auto ? relKind(t0.auto) : '', tracks: tr};
   const mmss = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
   const multi = new Set(tr.map(t => t.disc || 1)).size > 1;
-  let h = `<div class="aback"><button id="aback">← Back</button></div><div class="plbar">${cov('album', t0.alb, 300)}<h2 style="margin:0;flex:1;font-size:16px">${esc(t0.album)} <small class="hint">${KIND_NAME[kind]} · ${t0.year || '–'} · ${tr.length} tracks · ${plays} Plays${dur ? ' · ' + fmtTime(dur) : ''}</small><br><a href="#" class="lnk" id="aart" style="font-weight:400">${esc(t0.aartist ?? t0.artist)}</a><br><span style="font-weight:400">${stars('a', t0.alb, t0.ra)}</span></h2><button id="aplay">▶ Play album</button><button id="avinyl" title="Counts every track once as played in Plex (time: now) without playing any audio">💿 Scrobble vinyl</button>${t0.src && t0.alb != null ? kindBtn(ainfo, 'id="akind"') : ''}<button data-menu="1" id="aadd">+</button></div>`;
+  let h = `<div class="aback"><button id="aback">← Back</button></div><div class="plbar">${cov('album', t0.alb, 300)}<h2 style="margin:0;flex:1;font-size:16px">${esc(t0.album)} <small class="hint">${KIND_NAME[kind]} · ${t0.year || '–'} · ${tr.length} tracks · ${plays} Plays${dur ? ' · ' + fmtTime(dur) : ''}</small><br><a href="#" class="lnk" id="aart" style="font-weight:400">${esc(t0.aartist ?? t0.artist)}</a><br><span style="font-weight:400">${stars('a', t0.alb, t0.ra)}</span></h2><button id="aplay">▶ Play album</button><button id="avinyl" title="Counts every track once as played in Plex (time: now) without playing any audio">💿 Scrobble vinyl</button><button id="arefresh" title="Re-reads this release's metadata in Plex and then reloads it in CrateLens (only this release, not the whole library)">🔄 Refresh release</button>${t0.src && t0.alb != null ? kindBtn(ainfo, 'id="akind"') : ''}<button data-menu="1" id="aadd">+</button></div>`;
   h += `<table class="altab"><thead><tr><th>#</th><th>Tracks</th><th>Duration</th><th>Rating</th><th>Plays</th><th>Recently played</th><th></th></tr></thead><tbody>${tr.map((t, i) =>
     `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${t.rk ? TRLNK('data-p', i, t.title) : esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${stars('t', t.rk, t.r)}</td><td>${t.plays}</td><td>${dstr(t.last)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
   libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, 0);
@@ -1338,11 +1338,29 @@ function showAlbum(all){
   $('aplay').onclick = () => playQueue(toItems(tr), 0);
   $('aadd').title = 'Add to album collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'album', t0.alb, t0.album);
   $('avinyl').onclick = () => vinylScrobble(tr); vinylBtn();
+  $('arefresh').onclick = () => refreshRelease(t0); refreshBtn();
   if($('akind')) $('akind').onclick = () => openKindMenu($('akind'), ainfo, t0.aartist ?? t0.artist, () => { const y = window.scrollY; NAV.back = true; showAlbumBy(t0.album, t0.aartist ?? t0.artist); setTimeout(() => window.scrollTo(0, y), 80); });
   box.querySelectorAll('a[data-p]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(tr), +a.dataset.p); });
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = tr[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => openMenu(b, [tr[+b.dataset.m]]));
   loadSimilar(t0, box);
+}
+/* Release aktualisieren: Plex liest dieses eine Release neu ein, danach liest CrateLens nur dieses Release neu (die Bibliothek wird nicht komplett neu aufgebaut) */
+const RREF = {run: false};
+const refreshBtn = () => { const b = $('arefresh'); if(!b) return; b.disabled = RREF.run;
+  b.innerHTML = RREF.run ? '<span class="spin"></span> Refreshing …' : '🔄 Refresh release'; };
+async function refreshRelease(t0){
+  if(!SESSION || t0.alb == null) return;
+  if(RREF.run) return note('A refresh is already in progress – please wait a moment.', 4000);
+  RREF.run = true; refreshBtn();
+  let rr; try { rr = await call('POST', '/api/album/refresh', {alb: t0.alb}); }
+  catch(e){ RREF.run = false; refreshBtn(); return alert('Error: ' + e.message); }
+  RREF.run = false;
+  call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {});
+  note(`“${t0.album}” refreshed: ${rr.tracks} tracks${rr.added ? `, ${rr.added} new` : ''}${rr.removed ? `, ${rr.removed} removed` : ''} (Plex reports: ${(rr.seen || []).join(' + ') || 'no format'}).`, 5000);
+  const y = window.scrollY; NAV.back = true;
+  try { const all = await libTracks({view: 'alb', albid: t0.alb}); if(all.length) showAlbum(all); } catch(e){ note('Error: ' + e.message, 6000); }
+  setTimeout(() => window.scrollTo(0, y), 80);
 }
 /* Vinyl: jeden Titel des Albums einmal in Plex als gespielt melden (Zeitpunkt = jetzt) */
 const VINYL = {run: false, i: 0, n: 0};
@@ -3130,7 +3148,7 @@ def relman_load():
     return r if isinstance(r, dict) else {}
 
 
-def reread_album(alb):
+def reread_album(alb, index=True):
     """Metadaten (Format, Jahr, Genres, Cover) eines Albums frisch aus Plex lesen und in Bibliothek und Zwischenspeicher uebernehmen."""
     base, token = conn()
     m = (api(base, token, f"/library/metadata/{int(alb)}").get("Metadata") or [{}])[0]
@@ -3164,8 +3182,68 @@ def reread_album(alb):
             if x.get("alb") == int(alb):
                 x["sub"], x["year"] = new["sub"], new["year"]
                 x["genres"] = new["genres"] or arts.get(str(x.get("art")), [])
-        LIBX["sig"] = None
+    if index:
+        index_update_release(alb=int(alb), meta=True)
     return {"sub": new_sub, "year": new["year"], "seen": seen}
+
+
+def reread_release(alb):
+    """Ein einzelnes Release auffrischen: Plex liest die Metadaten dieses Albums neu ein, danach liest CrateLens nur dieses Release (Album und Titel) neu.
+    Der Bibliotheksindex wird nur dann ganz neu aufgebaut, wenn Titel hinzukamen, wegfielen oder umbenannt wurden; sonst wird nur dieses Release im Index angepasst."""
+    base, token = conn()
+    alb = int(alb)
+    try:
+        api(base, token, f"/library/metadata/{alb}/refresh", method="PUT")
+    except Exception as e:
+        raise RuntimeError(f"Plex could not refresh the release: {e}")
+    time.sleep(2)
+    idle, t0 = 0, time.time()
+    while time.time() - t0 < 60:
+        idle = 0 if _scan_running(base, token, STATE.get("section")) else idle + 1
+        if idle >= 2:
+            break
+        time.sleep(2)
+    res = reread_album(alb, index=False)
+    kids = api(base, token, f"/library/metadata/{alb}/children").get("Metadata") or []
+    c = load_json(OUT_LIB)
+    cached = isinstance(c, dict) and isinstance(c.get("tracks"), dict)
+    arts = c.get("artists", {}) if isinstance(c, dict) else {}
+    newtr = {}
+    for t in kids:
+        newtr[str(t["ratingKey"])] = {"title": t.get("title") or "", "artist": t.get("grandparentTitle") or "", "album": t.get("parentTitle") or "",
+                                      "prk": str(t.get("parentRatingKey") or alb), "grk": str(t.get("grandparentRatingKey")),
+                                      "year": t.get("parentYear") or t.get("year"), "dur": t.get("duration") or 0,
+                                      "added": t.get("addedAt") or 0, "disc": t.get("parentIndex") or 1, "ix": t.get("index") or 0,
+                                      "tart": (t.get("originalTitle") or "") if (t.get("originalTitle") or "") != (t.get("grandparentTitle") or "") else ""}
+    alb_entry = ((c.get("albums") or {}).get(str(alb)) if cached else None) or {"year": res["year"], "genres": [], "sub": res["sub"]}
+    built = {x["rk"]: x for x in build_lib(newtr, {str(newtr[k]["prk"]): alb_entry for k in newtr}, arts)}
+    renamed = False
+    with LIBX["lock"]:
+        lib = STATE["lib"]
+        olds = {x["rk"]: x for x in lib if x.get("alb") == alb}
+        added = [rk for rk in built if rk not in olds]
+        removed = {rk for rk in olds if rk not in built}
+        for rk, x in olds.items():
+            n = built.get(rk)
+            if n is None:
+                continue
+            if any(x.get(f) != n.get(f) for f in ("title", "artist", "album", "tartist", "disc", "ix")):
+                renamed = True
+            x.update({f: n[f] for f in ("title", "artist", "album", "tartist", "disc", "ix", "dur", "added", "year", "genres", "sub", "alb", "art")})
+        if added or removed:
+            STATE["lib"] = [x for x in lib if not (x.get("alb") == alb and x["rk"] in removed)] + [built[rk] for rk in added]
+        if added or removed or renamed:
+            LIBX["sig"] = None
+    if cached:
+        for rk in removed:
+            c["tracks"].pop(str(rk), None)
+        c["tracks"].update(newtr)
+        OUT_LIB.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+    RAT["ts"] = 0
+    full = bool(added or removed or renamed)
+    if not full:
+        index_update_release(alb=alb, meta=True)
+    return {"sub": res["sub"], "year": res["year"], "seen": res["seen"], "tracks": len(newtr), "added": len(added), "removed": len(removed), "full": full}
 
 
 def album_type(sub, n, man):
@@ -3176,6 +3254,54 @@ def album_type(sub, n, man):
     if k:
         return k, "tag"
     return count_kind(n), "est"
+
+
+def _rel_manfk(man):
+    return {v.get("k"): v.get("t") for v in man.values() if isinstance(v, dict) and v.get("k")}
+
+
+def _rel_eval(sub, n, ext, al, ar, man, manfk):
+    """Typ eines Releases bestimmen: (Typ, Quelle, automatischer Typ, automatische Quelle). Wird beim Indexaufbau und beim gezielten Update eines Releases benutzt."""
+    alb_id, yr = ext if ext else (None, None)
+    mv = man.get(str(alb_id)) if alb_id is not None else None
+    mt = mv.get("t") if isinstance(mv, dict) else None
+    if mt not in REL_KINDS:
+        mt = manfk.get(rel_key(ar, al, yr))
+    ak, asr = album_type(sub, n, None)
+    k, sr = album_type(sub, n, mt)
+    return k, sr, ak, asr
+
+
+def index_update_release(alb=None, album=None, artist=None, meta=False):
+    """Nur ein Release im Bibliotheksindex neu bewerten (Typ, Quelle, Singles-Kennzeichen; mit meta=True auch Jahr, Genres und davon abhaengige Zwischenspeicher),
+    statt den ganzen Index neu aufzubauen. Gibt False zurueck, wenn das Release nicht gefunden wurde; dann wird beim naechsten Zugriff alles neu aufgebaut."""
+    ix = ensure_index()
+    with LIBX["lock"]:
+        b = _balb(ix).get(int(alb)) if alb is not None else None
+        if b is None and album is not None:
+            b = ix["bidx"].get((album, artist))
+        if b is None:
+            LIBX["sig"] = None
+            return False
+        man = relman_load()
+        members = ix["by_b"][b]
+        sub = next((x.get("sub") for x in (ix["lib"][i] for i in members) if x.get("sub")), "")
+        first = ix["lib"][members[0]]
+        ix["bext"][b] = (first.get("alb"), first.get("year"))
+        al, ar = ix["bmeta"][b]
+        k, sr, ak, asr = _rel_eval(sub, len(members), ix["bext"][b], al, ar, man, _rel_manfk(man))
+        ix["bkind"][b], ix["bsrc"][b], ix["bauto"][b], ix["bautosrc"][b] = k, sr, ak, asr
+        ix["sing"][b] = (k == "Single")
+        ix["todc"] = None            # Tageszeit-Rubrik der Startseite haengt an den Singles
+        if meta:
+            gen = set()
+            for t in ix["lib"]:
+                gen.update(t.get("genres") or [])
+            ix["genres"] = sorted(gen)
+            ix["fcache"] = None
+            for k_ in ("clu", "clmap", "clu_sig", "adj", "adj_sig", "feat_ref", "feat_sig"):
+                ix[k_] = None        # Titelgruppen und Doppelzaehlungen haengen am Jahr
+    return True
 
 
 def ensure_index():
@@ -3219,16 +3345,10 @@ def ensure_index():
                 bext[b] = (t.get("alb"), t.get("year"))
             AID[i], BID[i] = a, b
             by_a[a].append(i); by_b[b].append(i)
-        man = relman_load(); manfk = {v.get("k"): v.get("t") for v in man.values() if isinstance(v, dict) and v.get("k")}
+        man = relman_load(); manfk = _rel_manfk(man)
         bkind, bsrc, bauto, bautosrc = [], [], [], []
         for b, (al, ar) in enumerate(bmeta):
-            alb_id, yr = bext[b] if bext[b] else (None, None)
-            mv = man.get(str(alb_id)) if alb_id is not None else None
-            mt = mv.get("t") if isinstance(mv, dict) else None
-            if mt not in REL_KINDS:
-                mt = manfk.get(rel_key(ar, al, yr))
-            ak, asr = album_type(bsub[b], len(by_b[b]), None)
-            k, sr = album_type(bsub[b], len(by_b[b]), mt)
+            k, sr, ak, asr = _rel_eval(bsub[b], len(by_b[b]), bext[b], al, ar, man, manfk)
             bkind.append(k); bsrc.append(sr); bauto.append(ak); bautosrc.append(asr)
             sing[b] = (k == "Single")
         anorm = [_norm(x) for x in anames]
@@ -4297,15 +4417,18 @@ def handle(method, path, query, body):
         d["reltype"] = r
         DATA.mkdir(exist_ok=True)
         PREFS.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-        with LIBX["lock"]:
-            LIBX["sig"] = None
         res = {"ok": True}
         if not t and alb is not None:          # zurueck auf automatisch: Metadaten dieses Releases neu aus Plex lesen
             try:
-                res["reread"] = reread_album(alb)
+                res["reread"] = reread_album(alb, index=False)
             except Exception as ex:
                 res["reread_err"] = str(ex)[:200]
+        index_update_release(alb=alb, album=album, artist=artist, meta=bool(not t and alb is not None))      # nur dieses Release im Index anpassen
         return res
+    if method == "POST" and p == ["api", "album", "refresh"]:
+        if body.get("alb") is None:
+            raise ValueError("Release missing")
+        return reread_release(body["alb"])
     if method == "GET" and p == ["api", "library", "singles"]:
         ix = ensure_index()
         return {"keys": [_lc(al) + "\x01" + _lc(ar) for (al, ar), f in zip(ix["bmeta"], ix["sing"]) if f]}
