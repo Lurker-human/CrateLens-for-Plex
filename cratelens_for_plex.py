@@ -1437,18 +1437,81 @@ async function loadAlbumLinks(t0, box){
   const tab = box.querySelector('table.altab'), h2 = box.querySelector('h2');
   if(box.hidden || !tab || !h2 || !h2.textContent.includes(t0.album) || box.querySelector('#alinks, #arelated')) return;
   const tile = (a, extra) => `<div class="simc">${cov('album', a.alb, 120)}<div class="simt"><a href="#" class="lnk" data-bid="${a.bid}" data-album="${esc(a.album)}" title="Open album page">${esc(a.album)}</a></div><div class="sims">${aLnk(a.artist)}${a.year ? ' · ' + a.year : ''}</div>${extra}</div>`;
+  const vis = (r.items || []).filter(x => !x.hidden), single = r.mode === 'single';
+  const head = single ? 'Also included on' : 'Singles with tracks from this album';
+  const pen = `<button class="pen" id="alken" title="Edit assignment">${PENSVG}</button>`;
+  const redo = () => { keepY(window.scrollY); NAV.back = true; showAlbumBy(t0.album, t0.aartist ?? t0.artist); };
   let after = tab;
-  if(r.items && r.items.length){
-    const head = r.mode === 'single' ? 'Also included on' : 'Singles with tracks from this album';
-    const d = document.createElement('div'); d.id = 'alinks'; d.style.marginTop = '22px';
-    d.innerHTML = `<h3 style="margin:0 0 10px;font-size:14px">${head}</h3><div class="simgrid">${r.items.map(a => tile(a, `<div class="sims">Track: ${esc(a.track)}</div>`)).join('')}</div>`;
-    after.insertAdjacentElement('afterend', d); after = d;
-  }
+  const d1 = document.createElement('div'); d1.id = 'alinks'; d1.style.marginTop = '22px';
+  d1.innerHTML = vis.length ? `<h3 style="margin:0 0 10px;font-size:14px">${head} ${pen}</h3><div class="simgrid">${vis.map(a => tile(a, a.track ? `<div class="sims">Track: ${esc(a.track)}</div>` : '<div class="sims">assigned by hand</div>')).join('')}</div>`
+    : `<div class="hint" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px">${head} (0) ${pen}</div>`;
+  after.insertAdjacentElement('afterend', d1); after = d1;
+  d1.querySelector('#alken').onclick = () => openAlinks(t0, r, redo);
   if(r.related && r.related.length){
     const d = document.createElement('div'); d.id = 'arelated'; d.style.marginTop = '22px';
     d.innerHTML = `<h3 style="margin:0 0 10px;font-size:14px">Related releases</h3><div class="simgrid">${r.related.map(a => tile(a, `<div class="sims">${esc(KIND_NAME[a.sub] || a.sub)}</div>`)).join('')}</div>`;
     after.insertAdjacentElement('afterend', d);
   }
+}
+/* Zuordnung Single <-> Album von Hand korrigieren (analog zu „Erscheint auf“): Eintraege ausblenden/einblenden, Releases per Suche (Album oder Artist, naechstes Erscheinungsjahr zuerst) hinzufuegen oder wieder entfernen */
+function openAlinks(t0, r0, onChange){
+  document.getElementById('appdlg')?.remove();
+  const single = r0.mode === 'single';
+  const dlg = document.createElement('div'); dlg.id = 'appdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
+  let items = (r0.items || []).slice(), last = -1, hits = [], seq = 0, qt; const sel = new Set();
+  dlg.innerHTML = `<div class="box" style="width:min(720px,94vw)"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">${single ? 'Also included on' : 'Singles with tracks from this album'} <small class="hint" id="ap-n"></small></h3><button id="ap-x">✕</button></div>
+    <div class="hint" style="margin:6px 0 10px">Here you can correct the automatic assignment: hide entries and add ${single ? 'releases of other types' : 'singles'} by hand. This only applies to “${esc(t0.album)}”; nothing is changed in Plex.</div>
+    <div class="hrow" style="position:sticky;top:-16px;background:var(--card);z-index:1"><label style="flex:1;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ap-all" style="width:auto"> Select all</label><button id="ap-hide" disabled>Hide</button><button id="ap-show" disabled>Show</button><button id="ap-rm" disabled title="Remove entries added by hand">Remove</button></div>
+    <div id="ap-list"></div>
+    <h4 style="margin:16px 0 4px;font-size:13px">Add release</h4>
+    <input type="search" id="ap-q" placeholder="Search album or artist …">
+    <div id="ap-res" class="hint" style="margin-top:6px"></div></div>`;
+  document.body.appendChild(dlg);
+  const L = dlg.querySelector('#ap-list'), R = dlg.querySelector('#ap-res');
+  const kindOf = x => KIND_NAME[relKind(x.sub)];
+  const upd = () => {
+    const s = items.filter(x => sel.has(x.alb));
+    dlg.querySelector('#ap-hide').disabled = !s.some(x => !x.hidden && !x.man);
+    dlg.querySelector('#ap-show').disabled = !s.some(x => x.hidden);
+    dlg.querySelector('#ap-rm').disabled = !s.some(x => x.man);
+    const sc = items.filter(x => x.alb != null); dlg.querySelector('#ap-all').checked = !!sc.length && sc.every(x => sel.has(x.alb));
+  };
+  const drawList = () => {
+    dlg.querySelector('#ap-n').textContent = `· ${items.filter(x => !x.hidden).length} visible` + (items.some(x => x.hidden) ? `, ${items.filter(x => x.hidden).length} hidden` : '');
+    L.innerHTML = items.length ? items.map((x, i) => `<div class="hrow${x.hidden ? ' hid' : ''}"><input type="checkbox" data-i="${i}"${sel.has(x.alb) ? ' checked' : ''}${x.alb == null ? ' disabled' : ''}>${cov('album', x.alb, 32)}<span><b class="t">${esc(x.album)}</b> <small class="hint">${esc(x.artist)}${x.year ? ' · ' + x.year : ''} · ${esc(kindOf(x))}${x.man ? ' · added by hand' : ''}${x.hidden ? ' · hidden' : ''}</small></span></div>`).join('')
+      : '<div class="empty">No entries yet.</div>';
+    upd();
+  };
+  const drawHits = () => {
+    R.innerHTML = hits.length ? hits.map((x, i) => `<div class="hrow">${cov('album', x.alb, 32)}<span><b class="t">${esc(x.album)}</b> <small class="hint">${esc(x.artist)}${x.year ? ' · ' + x.year : ''} · ${esc(kindOf(x))}${x.dist != null ? ' · ' + (x.dist === 0 ? 'same year' : x.dist + (x.dist === 1 ? ' year apart' : ' years apart')) : ''}</small></span><button data-add="${i}" title="Add assignment">+</button></div>`).join('')
+      : (dlg.querySelector('#ap-q').value.trim() ? 'No results.' : '');
+  };
+  const reload = async () => { try { r0 = await call('POST', '/api/library/album-links', {alb: t0.alb, hide: hidePayload()}); items = r0.items || []; } catch(err){} drawList(); };
+  const act = async (key, ids, msg) => {
+    try { await call('POST', '/api/alinks/set', {alb: t0.alb, [key]: ids}); } catch(err){ return note('Failed: ' + err.message, 6000); }
+    ids.forEach(id => sel.delete(id)); await reload(); if(key === 'add') runSearch(); onChange.dirty = true; if(msg) note(msg, 2500);
+  };
+  const runSearch = async () => {
+    const q = dlg.querySelector('#ap-q').value.trim(), my = ++seq;
+    if(!q){ hits = []; drawHits(); return; }
+    let r; try { r = await call('POST', '/api/alinks/search', {alb: t0.alb, q}); } catch(err){ R.textContent = 'Search failed: ' + err.message; return; }
+    if(my !== seq) return; hits = r.items || []; drawHits();
+  };
+  const close = () => { dlg.remove(); if(onChange.dirty){ onChange.dirty = false; onChange(); } };
+  dlg.onclick = ev => { if(ev.target === dlg) close(); };
+  dlg.querySelector('#ap-x').onclick = close;
+  dlg.querySelector('#ap-q').oninput = () => { clearTimeout(qt); qt = setTimeout(runSearch, 300); };
+  dlg.querySelector('#ap-all').onchange = ev => { items.forEach(x => { if(x.alb == null) return; ev.target.checked ? sel.add(x.alb) : sel.delete(x.alb); }); drawList(); };
+  L.addEventListener('click', ev => {
+    const c = ev.target.closest('input[data-i]'); if(!c) return; const i = +c.dataset.i;
+    if(ev.shiftKey && last >= 0){ const [a, z] = [Math.min(i, last), Math.max(i, last)]; for(let k = a; k <= z; k++){ const x = items[k]; if(x.alb == null) continue; c.checked ? sel.add(x.alb) : sel.delete(x.alb); } drawList(); }
+    else { const x = items[i]; c.checked ? sel.add(x.alb) : sel.delete(x.alb); upd(); }
+    last = i; });
+  R.addEventListener('click', ev => { const b = ev.target.closest('button[data-add]'); if(!b) return; const x = hits[+b.dataset.add]; act('add', [x.alb], `“${x.album}” added`); });
+  dlg.querySelector('#ap-hide').onclick = () => act('hide', items.filter(x => sel.has(x.alb) && !x.hidden && !x.man).map(x => x.alb), 'Hidden');
+  dlg.querySelector('#ap-show').onclick = () => act('unhide', items.filter(x => sel.has(x.alb) && x.hidden).map(x => x.alb), 'Shown');
+  dlg.querySelector('#ap-rm').onclick = () => act('remove', items.filter(x => sel.has(x.alb) && x.man).map(x => x.alb), 'Removed');
+  drawList();
 }
 /* Aehnliche Veroeffentlichungen (Plex-Schallanalyse); bleibt unsichtbar, wenn Plex keine Daten liefert */
 async function loadSimilar(t0, box){
@@ -3958,6 +4021,82 @@ def _appears(ix, nm, P):
     return items
 
 
+def _alinks_prefs(alb):
+    """Manuelle Zuordnungen eines Releases (Ausblenden/Hinzufuegen). Gespiegelt: was auf der Seite eines anderen Releases fuer dieses gesetzt wurde, gilt auch hier."""
+    ap = _prefs_read().get("alinks")
+    ap = ap if isinstance(ap, dict) else {}
+    me = str(alb)
+    out = {"hide": set(), "add": set()}
+    for k, e in ap.items():
+        if not isinstance(e, dict):
+            continue
+        for key in ("hide", "add"):
+            ids = {str(x) for x in e.get(key) or []}
+            if k == me:
+                out[key] |= ids
+            elif me in ids:
+                out[key].add(k)
+    return out
+
+
+def alinks_set(body):
+    """Zuordnung Single <-> Album von Hand korrigieren: Eintraege aus-/einblenden, Releases hinzufuegen/entfernen. Gespeichert je Release in den Ansichts-Einstellungen,
+    wirkt aber in beide Richtungen (die Gegenseite spiegelt die Eintraege beim Anzeigen; Entfernen und Einblenden raeumen beide Seiten auf)."""
+    alb = body.get("alb")
+    if alb is None:
+        raise ValueError("Release missing")
+    me = str(int(alb))
+    ids = lambda k: {str(int(x)) for x in (body.get(k) or [])}
+    d = _prefs_read()
+    ap = d.get("alinks") if isinstance(d.get("alinks"), dict) else {}
+
+    def get(k):
+        e = ap.get(k) if isinstance(ap.get(k), dict) else {}
+        return {"hide": {str(x) for x in e.get("hide") or []}, "add": {str(x) for x in e.get("add") or []}}
+    cur = get(me)
+    cur["hide"] |= ids("hide"); cur["add"] |= ids("add")
+    for key, rem in (("hide", ids("unhide")), ("add", ids("remove"))):
+        cur[key] -= rem
+        for o in rem:                      # Gegenseite: Eintrag fuer dieses Release dort ebenfalls loeschen
+            oc = get(o); oc[key].discard(me); ap[o] = oc
+    ap[me] = cur
+    ap = {k: {"hide": sorted(v["hide"]), "add": sorted(v["add"])} for k, v in ((k, get(k) if k not in (me,) else cur) for k in ap) if v["hide"] or v["add"]}
+    d["alinks"] = ap
+    _prefs_write(d)
+    return {"ok": True}
+
+
+def alinks_search(body):
+    """Suche fuer die manuelle Zuordnung: Releases der jeweils anderen Seite (zu einem Album Singles, zu einer Single Nicht-Singles) nach Album oder Artist; die mit dem geringsten
+    Abstand zum Erscheinungsjahr stehen oben; hoechstens 20 Treffer."""
+    ix = ensure_index()
+    b = _balb(ix).get(int(body.get("alb"))) if body.get("alb") is not None else None
+    words = (body.get("q") or "").strip().lower().split()
+    if b is None or not words:
+        return {"items": []}
+    lib, bkind, by_b, S = ix["lib"], ix["bkind"], ix["by_b"], ix["S"]
+    single = bkind[b] == "Single"
+    yr = next((int(lib[q]["year"]) for q in by_b[b] if lib[q].get("year")), None)
+    excl = {e["bid"] for e in _album_links(ix, body.get("alb"))["items"]} | {b}
+    cand = []
+    for b2, mem in enumerate(by_b):
+        if b2 in excl or (bkind[b2] == "Single") == single or lib[mem[0]].get("alb") is None:
+            continue
+        txt = S[mem[0]][2]
+        if not all(w in txt for w in words):
+            continue
+        y2 = next((int(lib[q]["year"]) for q in mem if lib[q].get("year")), None)
+        dist = abs(y2 - yr) if (y2 is not None and yr is not None) else 10 ** 4
+        cand.append((dist, ix["bnorm"][b2], b2))
+    cand.sort()
+    out = []
+    for dist, _n, b2 in cand[:20]:
+        e = _rel_item(ix, b2, [])
+        e["dist"] = None if dist >= 10 ** 4 else dist
+        out.append(e)
+    return {"items": out}
+
+
 def _album_links(ix, alb, hid=None):
     """Album-Ansicht: fuer Releases anderer Typen als Single die Singles, deren Titel Nr. 1 ein Titel des Albums ist; fuer eine Single die Releases (ausser Singles), die den Titel Nr. 1 der Single enthalten.
     Gleicher Titel = dieselbe Regel wie beim Zusammenfassen doppelter Titel (_clusters)."""
@@ -3989,10 +4128,20 @@ def _album_links(ix, alb, hid=None):
             if j != i and j in cands and BID[j] not in found:
                 found[BID[j]] = (lib[j].get("added") or 0, lib[j]["title"])
     items = []
+    pr = _alinks_prefs(alb)
     for bj, (ad, title) in sorted(found.items(), key=lambda kv: (kv[1][0], kv[0])):
         e = _rel_item(ix, bj, [])
         e["track"] = title
+        e["man"], e["hidden"] = False, str(e["alb"]) in pr["hide"]
         items.append(e)
+    balb, seen = _balb(ix), set(found)
+    for rid in sorted(pr["add"]):      # von Hand hinzugefuegte Zuordnungen
+        bj = balb.get(int(rid)) if rid.isdigit() else None
+        if bj is None or bj == b or bj in seen or (bkind[bj] == "Single") == single:
+            continue
+        e = _rel_item(ix, bj, [])
+        e["track"], e["man"], e["hidden"] = "", True, False
+        items.append(e); seen.add(bj)
     return {"mode": "single" if single else "album", "items": items, "related": _related_releases(ix, b)}
 
 
@@ -5094,6 +5243,10 @@ def handle(method, path, query, body):
         return lib_similar(body)
     if method == "POST" and p == ["api", "library", "similar-artists"]:
         return lib_similar_artists(body)
+    if method == "POST" and p == ["api", "alinks", "set"]:
+        return alinks_set(body)
+    if method == "POST" and p == ["api", "alinks", "search"]:
+        return alinks_search(body)
     if method == "POST" and p == ["api", "appears", "set"]:
         return appears_set(body)
     if method == "POST" and p == ["api", "appears", "search"]:
