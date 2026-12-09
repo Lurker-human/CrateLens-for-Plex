@@ -8,7 +8,7 @@ An unofficial, community-made tool. Not affiliated with, endorsed by or sponsore
 SPDX-License-Identifier: MIT
 Copyright (c) 2026 VibeCoder - licensed under the MIT License (see LICENSE)
 """
-import base64, bisect, heapq, itertools, json, os, queue, random, re, shutil, subprocess, unicodedata, secrets, sys, threading, time, webbrowser, urllib.request, urllib.parse, urllib.error
+import base64, bisect, ipaddress, heapq, itertools, json, os, queue, random, re, shutil, subprocess, unicodedata, secrets, sys, threading, time, webbrowser, urllib.request, urllib.parse, urllib.error
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -167,6 +167,10 @@ TEMPLATE = r'''<!DOCTYPE html>
   h1 .logo{flex:none;border-radius:7px;box-shadow:0 0 0 1px var(--line,#3a4049)}
   .tabs{display:flex;gap:6px}
   .hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .hbgrid{display:grid;grid-template-columns:auto auto;gap:3px 6px;align-items:center;justify-items:stretch}
+  .hbgrid button{margin:0}
+  .hbgrid label{justify-self:start;margin:0;line-height:1.2}
+  .hbgrid input{margin:0 3px 0 0;vertical-align:middle}
   h1.home{cursor:pointer;user-select:none}
   h1 .ver{font-size:12px;font-weight:500;color:var(--mute);align-self:flex-end;margin-bottom:3px;margin-left:-4px}
   details.colhelp{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--card)}
@@ -393,7 +397,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.4.1</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.4.2</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -401,7 +405,7 @@ TEMPLATE = r'''<!DOCTYPE html>
     <button id="tab-pl">Playlists</button>
     <button id="tab-col">Collections</button>
   </div>
-  <div class="hbtns"><span class="hint" id="lupmsg"></span> <button id="lupd" hidden title="Starts a scan of the music library in Plex and then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button> <button id="syncchk" title="Re-reads the current artist images and covers from Plex and checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Images &amp; history</button> <label class="hint" id="cwlbl" hidden title="If music is still playing or a task is running in the background (e.g. an update or transfer), closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label></div>
+  <div class="hbtns"><span class="hint" id="lupmsg"></span><div class="hbgrid"><button id="lupd" hidden title="Starts a scan of the music library in Plex, then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button><button id="syncchk" title="Re-reads the current artist images and covers from Plex and checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Images &amp; history</button><button id="relpush" hidden title="Transfers the album types assigned by hand that are not yet in Plex to Plex (the album's format and subformat; the music files stay untouched). This takes a while: to avoid overloading the Plex server, only one album is transferred every 10 seconds." style="font-size:12px;padding:2px 8px">⇪ Album types to Plex (0)</button><label class="hint" id="cwlbl" hidden title="If music is still playing or a task is running in the background (e.g. an update or transfer), closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label></div></div>
 </header>
 
 <div id="drop" hidden>
@@ -1268,10 +1272,10 @@ const dstr = s => s ? String(s).slice(0, 10) : '–';
 const astr = e => e ? new Date(e * 1000).toISOString().slice(0, 10) : '–';
 const toItems = tracks => tracks.map(x => ({rk: x.rk, title: x.title, artist: x.artist, dur: x.dur, alb: x.alb, r: x.r}));
 let LSHOWN = [];
-const relKind = sub => { const s = (sub || '').trim().toLowerCase(); return s === 'single' ? 'Single' : s === 'ep' ? 'EP' : s.includes('mixtape') ? 'Mixtape' : s.includes('remix') ? 'Remix' : s === 'demo' || s === 'demos' ? 'Demo' : s.includes('soundtrack') ? 'Soundtrack' : s === 'compilation' ? 'Compilation' : s === 'live' ? 'Live' : 'Album'; };   // Albumtyp, vom Server bestimmt (manuell, Plex-Format oder Titelanzahl)
-const KIND_NAME = {Album: 'Album', EP: 'EP', Single: 'Single', Mixtape: 'Mixtape', Remix: 'Remix album', Compilation: 'Compilation', Demo: 'Demo', Live: 'Live album', Soundtrack: 'Soundtrack'};
-const KIND_PL = {Album: 'Albums', EP: 'EPs', Single: 'Singles', Mixtape: 'Mixtapes', Remix: 'Remix albums', Compilation: 'Compilations', Demo: 'Demos', Live: 'Live albums', Soundtrack: 'Soundtracks'};
-const KIND_ORDER = ['Album', 'EP', 'Single', 'Mixtape', 'Remix', 'Compilation', 'Demo', 'Live', 'Soundtrack'];
+const relKind = sub => { const s = (sub || '').trim().toLowerCase(); return s === 'single' ? 'Single' : s === 'ep' ? 'EP' : s.includes('mixtape') ? 'Mixtape' : s.replace(/[\s_-]+/g, '') === 'djmix' || s.replace(/[\s_-]+/g, '') === 'djmixes' ? 'DJ Mix' : s.includes('remix') ? 'Remix' : s === 'demo' || s === 'demos' ? 'Demo' : s.includes('soundtrack') ? 'Soundtrack' : s === 'compilation' ? 'Compilation' : s === 'live' ? 'Live' : 'Album'; };   // Albumtyp, vom Server bestimmt (manuell, Plex-Format oder Titelanzahl)
+const KIND_NAME = {Album: 'Album', EP: 'EP', Single: 'Single', Mixtape: 'Mixtape', 'DJ Mix': 'DJ mix', Remix: 'Remix album', Compilation: 'Compilation', Demo: 'Demo', Live: 'Live album', Soundtrack: 'Soundtrack'};
+const KIND_PL = {Album: 'Albums', EP: 'EPs', Single: 'Singles', Mixtape: 'Mixtapes', 'DJ Mix': 'DJ mixes', Remix: 'Remix albums', Compilation: 'Compilations', Demo: 'Demos', Live: 'Live albums', Soundtrack: 'Soundtracks'};
+const KIND_ORDER = ['Album', 'EP', 'Single', 'Mixtape', 'DJ Mix', 'Remix', 'Compilation', 'Demo', 'Live', 'Soundtrack'];
 const SINGLE_MAX = 10;
 /* Symbol vor dem +-Button: woher der Typ stammt (Tag = Plex-Format, ≈ = per Titelanzahl geschätzt, Hand = manuell) */
 function kindBtn(a, attr){
@@ -1296,7 +1300,8 @@ function openKindMenu(anchor, a, artist, onDone){
     let rr; try { rr = await call('POST', '/api/reltype', {alb: a.alb, album: a.name, artist, year: a.year, t}); }
     catch(e){ return alert('Error: ' + e.message); }
     call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {});
-    note(t ? `“${a.name}” is now set to ${KIND_NAME[t]}.` : `“${a.name}” is assigned automatically again` + (rr && rr.reread ? ` (metadata re-read from Plex; Plex reports: ${(rr.reread.seen || []).join(' + ') || 'no format'}).` : rr && rr.reread_err ? ' (metadata could not be re-read).' : '.'), t ? 3500 : 5000);
+    note(t ? `“${a.name}” is now set to ${KIND_NAME[t]}.` : `“${a.name}” is assigned automatically again` + (rr && rr.reread ? ` (metadata re-read from Plex; Plex reports: ${(rr.reread.seen || []).join(' + ') || 'no format'}).` : rr && rr.reread_err ? ' (metadata could not be re-read).' : '.'), t ? 4500 : 5000);
+    relPushRefresh();
     onDone();
   });
 }
@@ -1661,7 +1666,7 @@ async function showArtist(e){
       : `<div class="simgrid">${featV.slice(0, 10).map(ftile).join('')}</div>${featV.length > 10 ? more('Feat', featV.length, 'releases') : ''}`;
     return `<section class="hsec"><h3>Appears on (${featV.length}) ${pen}</h3>${body}</section>`;
   };
-  for(const k of ['Album', 'EP', 'Single', 'Feat', 'Mixtape', 'Remix', 'Compilation', 'Demo', 'Live', 'Soundtrack']){
+  for(const k of ['Album', 'EP', 'Single', 'Feat', 'Mixtape', 'DJ Mix', 'Remix', 'Compilation', 'Demo', 'Live', 'Soundtrack']){
     if(k === 'Feat'){ h += featSec(); continue; }
     const g = albs.filter(a => a.kind === k).sort((a, b) => (b.year || 0) - (a.year || 0) || cmpStr(a.name, b.name)); groups[k] = g; if(!g.length) continue;
     const asList = !asRow || EXP.has(k), lim = !asRow && k === 'Single' && g.length > SINGLE_MAX;
@@ -2185,6 +2190,37 @@ async function refreshThumbs(manual, silent){
   finally { TH_BUSY = false; }
 }
 /* Bilder und Verlauf in einem Schritt (Knopf „Bilder & Verlauf“ und nach „Aus Plex aktualisieren“); liefert einen Satz fuer die Rueckmeldung */
+/* Transfer album types assigned by hand that are not yet in Plex to Plex with a button of their own. The program throttles: one album per interval (Plex is not overloaded), keeps running in the background and resumes where it stopped after an interruption. */
+const RELPUSH = {run: false};
+async function relPushRefresh(){
+  if(!SESSION) return null;
+  try {
+    const st = await call('GET', '/api/reltype/push'), b = $('relpush');
+    b.title = `Transfers the album types assigned by hand that are not yet in Plex to Plex (the album's format and subformat; the music files stay untouched). This takes a while: to avoid overloading the Plex server, only one album is transferred every ${st.interval} seconds.`;
+    if(!RELPUSH.run){ b.textContent = `⇪ Album types to Plex (${st.pending})`; b.disabled = !st.pending; }
+    return st;
+  } catch(e){ return null; }
+}
+async function relPushWatch(st){
+  const b = $('relpush'); RELPUSH.run = true; b.disabled = true;
+  try {
+    while(st.busy){ b.textContent = `⇪ Album types to Plex: ${st.done} of ${st.total}`; await new Promise(r => setTimeout(r, 3000)); st = await call('GET', '/api/reltype/push'); }
+    if(st.total) note(st.err ? `Album types to Plex: ${st.ok} of ${st.total} transferred, stopped (${st.err})`
+      : st.fail ? `${st.ok} of ${st.total} album types transferred to Plex, ${st.fail} not accepted` : `${st.ok} album types transferred to Plex`, 8000);
+  } catch(e){ note('Transferring album types to Plex failed: ' + e.message, 8000); }
+  finally { RELPUSH.run = false; await relPushRefresh(); }
+}
+async function relPushRun(){
+  if(RELPUSH.run) return;
+  try {
+    const st = await call('POST', '/api/reltype/push', {});
+    if(!st.total){ note('All album types assigned by hand are already in Plex.', 4000); return relPushRefresh(); }
+    const min = Math.max(1, Math.round(st.total * st.interval / 60));
+    note(`Transfer started: ${st.total} album ${st.total === 1 ? 'type' : 'types'}, one every ${st.interval} seconds (about ${min} ${min === 1 ? 'minute' : 'minutes'}) so the Plex server is not overloaded. You can keep using CrateLens.`, 10000);
+    relPushWatch(st);
+  } catch(e){ note('Transferring album types to Plex failed: ' + e.message, 8000); }
+}
+$('relpush').onclick = relPushRun;
 async function syncBoth(){
   const [r, h] = await Promise.all([refreshThumbs(true, true), refreshHistory(60, true)]);
   const parts = [];
@@ -2207,7 +2243,7 @@ window.addEventListener('beforeunload', ev => {
 });
 /* laeuft im Hintergrund noch etwas (Aktualisierung, Uebertragung, Vinyl, Release aktualisieren, Verlauf/Bilder, Loeschen, Ladevorgang)? */
 function bgBusy(){
-  return !!($('lupd').disabled || $('syncchk').disabled || VINYL.run || RREF.run || XFER.busy || HIST_BUSY || TH_BUSY || VL.del || BUSYN > 0);
+  return !!($('lupd').disabled || $('syncchk').disabled || RELPUSH.run || VINYL.run || RREF.run || XFER.busy || HIST_BUSY || TH_BUSY || VL.del || BUSYN > 0);
 }
 $('brand').onclick = () => { if(!$('tabs').hidden) { showTab('home'); window.scrollTo(0, 0); } };   /* Logo/Name = Startseite (der Tab bleibt) */
 setTimeout(() => refreshThumbs(false), 3000);
@@ -2293,7 +2329,7 @@ document.body.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files
 ].forEach(n => { window[n] = withBusy(window[n]); });
 if(SESSION){
   busy(true);
-  $('tabs').hidden = false; $('plsave').hidden = false; $('lupd').hidden = false; $('cwlbl').hidden = false; loadCloseWarn();
+  $('tabs').hidden = false; $('plsave').hidden = false; $('lupd').hidden = false; $('relpush').hidden = false; $('cwlbl').hidden = false; loadCloseWarn(); relPushRefresh().then(st => { if(st && st.busy) relPushWatch(st); });
   Promise.all([call('GET','/api/settings').catch(() => ({})), call('GET','/api/history')])
     .then(([s, r]) => { setExcl(s); init(r.rows); showTab('home'); call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {}); })
     .catch(e => { $('nodata').hidden = false; $('nodata').textContent = 'Error while loading: ' + e.message; })
@@ -2324,7 +2360,27 @@ def _hdrs():
             "X-Plex-Device-Name": "CrateLens for Plex"}
 
 
+def _is_local_host(host):
+    h = (host or "").strip("[]").lower()
+    if not h:
+        return False
+    try:
+        ip = ipaddress.ip_address(h)
+        return ip.is_private or ip.is_loopback or ip.is_link_local
+    except ValueError:
+        pass
+    return h == "localhost" or h.endswith(".local") or "." not in h
+
+
+def check_secure(base):
+    """Unverschluesseltes http ist nur im lokalen Netz erlaubt."""
+    u = urllib.parse.urlparse(base if "://" in base else "http://" + base)
+    if u.scheme == "http" and not _is_local_host(u.hostname):
+        raise RuntimeError("Unencrypted connections (http) to a non-local server are not allowed. Please use the https address.")
+
+
 def api(base, token, path, method="GET", **params):
+    check_secure(base)
     params["X-Plex-Token"] = token
     url = base.rstrip("/") + path + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, method=method, headers=_hdrs())
@@ -2366,7 +2422,7 @@ def pick_format(vals):
     vals = [v for v in vals if v]
     if not vals:
         return ""
-    prio = ("Live", "Demo", "Remix", "Soundtrack", "Mixtape", "Compilation", "Single", "EP", "Album")
+    prio = ("Live", "Demo", "Remix", "Soundtrack", "Mixtape", "DJ Mix", "Compilation", "Single", "EP", "Album")
     def rank(v):
         k = sub_kind(v)
         return prio.index(k) if k in prio else len(prio)
@@ -2406,7 +2462,7 @@ def format_pass(base, token, key, log, albums):
     for k, a in albums.items():
         if k in found:
             a["sub"] = found[k]
-        elif (a.get("sub") or "").strip().lower() in (("album", "ep", "single", "mixtape", "mixtape/street", "compilation", "live", "demo", "remix", "soundtrack") if sub_ok else ("album", "ep", "single")):
+        elif (a.get("sub") or "").strip().lower() in (("album", "ep", "single", "mixtape", "mixtape/street", "dj mix", "dj-mix", "djmix", "compilation", "live", "demo", "remix", "soundtrack") if sub_ok else ("album", "ep", "single")):
             a["sub"] = ""
     return True
 
@@ -2546,6 +2602,7 @@ def pin_login(log, open_url, timeout=300):
 
 def reachable(base):
     try:
+        check_secure(base)
         urllib.request.urlopen(urllib.request.Request(base.rstrip("/") + "/identity", headers=_hdrs()), timeout=3).read()
         return True
     except Exception:
@@ -2562,10 +2619,11 @@ def find_servers(token):
         for c in sorted(r.get("connections") or [], key=lambda c: not c.get("local")):
             if c.get("relay"):
                 continue
-            if c.get("address") and c.get("port"):
-                cands.append(f"http://{c['address']}:{c['port']}")
-            if c.get("uri"):
+            if c.get("uri") and str(c["uri"]).startswith("https://"):
                 cands.append(c["uri"])
+            if c.get("address") and c.get("port"):
+                if c.get("local") and _is_local_host(c["address"]):
+                    cands.append(f"http://{c['address']}:{c['port']}")
         for base in dict.fromkeys(cands):
             if reachable(base):
                 out.append((r.get("name") or "Server", base))
@@ -3144,7 +3202,7 @@ def history_refresh(days=None):
 
 def bg_busy():
     """Laeuft im Programm gerade ein Hintergrundvorgang (Aktualisierung aus Plex, Plays-Uebertragung, Bild-/Bewertungsabgleich)?"""
-    return bool(LUPD.get("busy") or FJOB.get("busy") or RAT.get("busy") or _TH_BUSY.locked())
+    return bool(LUPD.get("busy") or FJOB.get("busy") or RAT.get("busy") or _TH_BUSY.locked() or RP.get("busy"))
 
 
 LUPD = {"busy": False, "msg": "", "err": None, "res": None}
@@ -3372,7 +3430,7 @@ def delete_play(rk, key, ts):
     return res
 
 
-REL_KINDS = ("Album", "EP", "Single", "Mixtape", "Remix", "Compilation", "Demo", "Live", "Soundtrack")
+REL_KINDS = ("Album", "EP", "Single", "Mixtape", "DJ Mix", "Remix", "Compilation", "Demo", "Live", "Soundtrack")
 
 
 def sub_kind(sub):
@@ -3386,6 +3444,8 @@ def sub_kind(sub):
         return "EP"
     if "mixtape" in s or s == "street":
         return "Mixtape"
+    if re.sub(r"[\s_-]+", "", s) in ("djmix", "djmixes"):
+        return "DJ Mix"
     if "remix" in s:
         return "Remix"
     if s in ("demo", "demos"):
@@ -3415,6 +3475,184 @@ def relman_load():
     except Exception:
         r = None
     return r if isinstance(r, dict) else {}
+
+
+# ---------------------------------------------------------------- Albumtyp nach Plex schreiben (Format / Subformat des Albums; die Musikdateien bleiben unberuehrt)
+REL_PLEX = {"Album": ("Album", None), "EP": ("EP", None), "Single": ("Single", None), "Live": ("Album", "Live"), "Compilation": ("Album", "Compilation"),
+            "Remix": ("Album", "Remix"), "Soundtrack": ("Album", "Soundtrack"), "Demo": ("Album", "Demo"), "Mixtape": ("Album", "Mixtape/Street"), "DJ Mix": ("Album", "DJ Mix")}
+PUSH_INTERVAL = 10      # Sekunden zwischen zwei Albumtypen: Plex wird hoechstens mit einem Album je Intervall belastet (dauert bei vielen Eintraegen entsprechend lange)
+PUSH_SLEEP = time.sleep      # austauschbar (Tests)
+RP = {"busy": False, "done": 0, "total": 0, "ok": 0, "fail": 0, "err": "", "interval": PUSH_INTERVAL}
+RP_DIAG = []
+_PUSH_LOCK = threading.Lock()
+
+
+def _pushed_read():
+    p = _prefs_read().get("reltype_pushed")
+    return p if isinstance(p, dict) else {}
+
+
+def _pushed_write(upd):
+    """upd: {Album-ID: Typ oder None (= Eintrag loeschen)}; unter Sperre, damit sich Einzel- und Sammelabgleich nicht in die Quere kommen."""
+    with _PUSH_LOCK:
+        d = _prefs_read()
+        p = d.get("reltype_pushed") if isinstance(d.get("reltype_pushed"), dict) else {}
+        for k, v in upd.items():
+            if v is None:
+                p.pop(str(k), None)
+            else:
+                p[str(k)] = v
+        d["reltype_pushed"] = p
+        _prefs_write(d)
+
+
+def _tag_name(sec, flt, want):
+    """Schreibweise eines Format-/Subformat-Werts so, wie Plex sie in dieser Bibliothek schon fuehrt (Gross-/Kleinschreibung); sonst der Standardname."""
+    if not want:
+        return want
+    b, t = conn()
+    try:
+        titles = _ttl(("fmt", sec, flt), 600, lambda: [d.get("title") for d in api(b, t, f"/library/sections/{sec}/{flt}").get("Directory", []) if d.get("title")])
+    except Exception:
+        titles = []
+    w = _lc(want)
+    for x in titles:
+        if _lc(x) == w:
+            return x
+    if "mixtape" in w:
+        for x in titles:
+            if "mixtape" in _lc(x):
+                return x
+    return want
+
+
+def plex_push_type(alb, kind):
+    """Typ eines Albums als Format (Album/EP/Single) und Subformat (Live, Compilation ...) in Plex setzen und die Felder sperren, damit ein Metadaten-Refresh sie nicht zurueckschreibt.
+    Danach wird zur Kontrolle gelesen, was Plex gespeichert hat. Gibt (ok, Meldung) zurueck."""
+    b, t = conn()
+    sec = STATE["section"]
+    fmt, sub = REL_PLEX[kind]
+    fmt, sub = _tag_name(sec, "format", fmt), _tag_name(sec, "subformat", sub)
+    alb = int(alb)
+    rd = lambda: (api(b, t, f"/library/metadata/{alb}").get("Metadata") or [{}])[0]
+    m = rd()
+    cf, cs = [x.get("tag") for x in (m.get("Format") or []) if x.get("tag")], [x.get("tag") for x in (m.get("Subformat") or []) if x.get("tag")]
+    params = {"type": 9, "id": alb, "format.locked": 1, "subformat.locked": 1}
+    low = lambda l: [_lc(x) for x in l]
+    gone_f = [x for x in cf if _lc(x) != _lc(fmt)]
+    if gone_f:
+        params["format[].tag.tag-"] = ",".join(gone_f)
+    if _lc(fmt) not in low(cf):
+        params["format[0].tag.tag"] = fmt
+    gone_s = [x for x in cs if not sub or _lc(x) != _lc(sub)]
+    if gone_s:
+        params["subformat[].tag.tag-"] = ",".join(gone_s)
+    if sub and _lc(sub) not in low(cs):
+        params["subformat[0].tag.tag"] = sub
+    api(b, t, f"/library/sections/{sec}/all", method="PUT", **params)
+    m2 = rd()
+    nf, ns = [x.get("tag") for x in (m2.get("Format") or []) if x.get("tag")], [x.get("tag") for x in (m2.get("Subformat") or []) if x.get("tag")]
+    ok = set(low(nf)) == {_lc(fmt)} and set(low(ns)) == ({_lc(sub)} if sub else set())
+    msg = "" if ok else f"Plex then reports format “{', '.join(nf) or '–'}” and subformat “{', '.join(ns) or '–'}” (expected: {fmt}{' + ' + sub if sub else ''})"
+    RP_DIAG.append({"alb": alb, "typ": kind, "vorher": [cf, cs], "gesendet": {k: v for k, v in params.items()}, "danach": [nf, ns], "ok": ok})
+    try:
+        (DATA / "albumtyp_plex_diagnose.json").write_text(json.dumps(RP_DIAG[-60:], ensure_ascii=False, indent=1), encoding="utf-8")
+    except Exception:
+        pass
+    return ok, msg
+
+
+def rel_push_one(alb, kind):
+    """Einzelner Albumtyp nach Plex; merkt sich bei Erfolg, dass der Stand uebertragen ist. Fehler werden als Meldung zurueckgegeben, nie geworfen."""
+    try:
+        if kind is None:
+            rel_unlock(alb)
+            return {"ok": True, "msg": ""}
+        ok, msg = plex_push_type(alb, kind)
+    except Exception as e:
+        return {"ok": False, "msg": str(e)[:200]}
+    if ok:
+        _pushed_write({alb: kind})
+    return {"ok": ok, "msg": msg}
+
+
+def rel_unlock(alb):
+    """Zurueck auf automatisch: Sperre von Format/Subformat in Plex loesen und Plex das Album neu einlesen lassen (dann gilt wieder der Tag aus den Dateien)."""
+    b, t = conn()
+    api(b, t, f"/library/sections/{STATE['section']}/all", method="PUT", **{"type": 9, "id": int(alb), "format.locked": 0, "subformat.locked": 0})
+    try:
+        api(b, t, f"/library/metadata/{int(alb)}/refresh", method="PUT")
+        time.sleep(2)
+    except Exception:
+        pass
+    _pushed_write({alb: None})
+
+
+UNLOCK_MARK = "~frei"
+
+
+def rel_pending():
+    """Manuell zugeordnete Alben, deren Typ noch nicht (oder anders) nach Plex uebertragen wurde: [(Album-ID, Typ)];
+    dazu zurueck auf automatisch gesetzte Alben, deren Sperre in Plex noch zu loesen ist: (Album-ID, None)."""
+    ix = ensure_index()
+    pushed = _pushed_read()
+    out = []
+    man = set()
+    for b in range(len(ix["bmeta"])):
+        if ix["bsrc"][b] == "man":
+            alb = ix["lib"][ix["by_b"][b][0]].get("alb")
+            if alb is not None:
+                man.add(str(alb))
+                if pushed.get(str(alb)) != ix["bkind"][b]:
+                    out.append((alb, ix["bkind"][b]))
+    for k, v in pushed.items():
+        if v == UNLOCK_MARK and k not in man:
+            try: out.append((int(k), None))
+            except ValueError: pass
+    return out
+
+
+def rel_push_status():
+    """Stand des Abgleichs plus Zahl der noch nicht uebertragenen manuellen Albumtypen."""
+    d = dict(RP)
+    d["pending"] = max(0, RP["total"] - RP["done"]) if RP["busy"] else len(rel_pending())
+    return d
+
+
+def rel_push_start():
+    """Alle noch nicht uebertragenen manuellen Albumtypen im Hintergrund nach Plex schreiben, nur ueber den eigenen Knopf, und gebremst: ein Album je PUSH_INTERVAL Sekunden
+    (dauert eine Anfrage laenger, wird entsprechend laenger gewartet). Ist bereits alles uebertragen, passiert nichts. Lehnt Plex die ersten drei Aenderungen ab, bricht der Abgleich ab.
+    Der Stand wird nach jedem Album gespeichert; ein abgebrochener Abgleich setzt beim naechsten Start dort fort."""
+    if RP["busy"]:
+        return rel_push_status()
+    items = rel_pending()
+    RP.update(busy=bool(items), done=0, total=len(items), ok=0, fail=0, err="", interval=PUSH_INTERVAL)
+    if not items:
+        return rel_push_status()
+
+    def work():
+        first_fail = []
+        try:
+            for n, (alb, kind) in enumerate(items):
+                t0 = time.time()
+                r = rel_push_one(alb, kind)
+                RP["done"] += 1
+                if r["ok"]:
+                    RP["ok"] += 1
+                else:
+                    RP["fail"] += 1
+                    first_fail.append(r["msg"])
+                    if RP["ok"] == 0 and RP["fail"] >= 3:
+                        RP["err"] = first_fail[0] or "Plex did not accept the change"
+                        break
+                if n < len(items) - 1:
+                    PUSH_SLEEP(max(PUSH_INTERVAL, 3 * (time.time() - t0)))
+        except Exception as e:
+            RP["err"] = str(e)[:200]
+        finally:
+            RP["busy"] = False
+    threading.Thread(target=work, daemon=True).start()
+    return rel_push_status()
 
 
 def reread_album(alb, index=True):
@@ -5426,7 +5664,9 @@ def handle(method, path, query, body):
         d["reltype"] = r
         DATA.mkdir(exist_ok=True)
         PREFS.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
-        res = {"ok": True}
+        res = {"ok": True}      # nach Plex geschrieben wird nur ueber den eigenen Knopf (gebremst), nicht bei der Zuordnung
+        if not t and alb is not None and str(alb) in _pushed_read():       # frueher nach Plex uebertragen: Freigabe dort ebenfalls erst ueber den eigenen Knopf (hier nur vormerken)
+            _pushed_write({alb: UNLOCK_MARK})
         if not t and alb is not None:          # zurueck auf automatisch: Metadaten dieses Releases neu aus Plex lesen
             try:
                 res["reread"] = reread_album(alb, index=False)
@@ -5434,6 +5674,11 @@ def handle(method, path, query, body):
                 res["reread_err"] = str(ex)[:200]
         index_update_release(alb=alb, album=album, artist=artist, meta=bool(not t and alb is not None))      # nur dieses Release im Index anpassen
         return res
+    if method == "POST" and p == ["api", "reltype", "push"]:
+        conn()
+        return rel_push_start()
+    if method == "GET" and p == ["api", "reltype", "push"]:
+        return rel_push_status()
     if method == "POST" and p == ["api", "album", "refresh"]:
         if body.get("alb") is None:
             raise ValueError("Release missing")
