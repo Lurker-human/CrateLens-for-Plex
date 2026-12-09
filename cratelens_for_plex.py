@@ -8,7 +8,7 @@ An unofficial, community-made tool. Not affiliated with, endorsed by or sponsore
 SPDX-License-Identifier: MIT
 Copyright (c) 2026 VibeCoder - licensed under the MIT License (see LICENSE)
 """
-import base64, bisect, ipaddress, heapq, itertools, json, os, queue, random, re, shutil, subprocess, unicodedata, secrets, sys, threading, time, webbrowser, urllib.request, urllib.parse, urllib.error
+import base64, bisect, hashlib, marshal, types, ipaddress, heapq, itertools, json, os, queue, random, re, shutil, subprocess, unicodedata, secrets, sys, threading, time, webbrowser, urllib.request, urllib.parse, urllib.error
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -45,7 +45,51 @@ PL_ORDER = DATA / "playlist_reihenfolge.json"
 RAT_FILE = DATA / "bewertungen.json"
 DEL_FILE = DATA / "geloeschte_wiedergaben.json"
 BACKUP_DIR = DATA / "Sicherungen"
+YIR_DIR = DATA / "Rueckblick"        # Jahr im Rueckblick: je Kalenderjahr eine dauerhaft gespeicherte Datei (Archivdaten, bleibt bei "Alles komplett neu laden" erhalten)
 CID_FILE = DATA / "geraete_id.txt"
+
+
+def yir_now():
+    """Heutiges Datum (YYYY-MM-DD); fuer Tests per Umgebungsvariable CRATELENS_FAKE_NOW verstellbar."""
+    v = os.environ.get("CRATELENS_FAKE_NOW", "").strip()
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", v):
+        return v
+    return datetime.now().date().isoformat()
+
+
+def yir_index():
+    out = {}
+    try:
+        for f in sorted(YIR_DIR.glob("*.json")):
+            if not f.stem.isdigit():
+                continue
+            try:
+                d = json.loads(f.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if isinstance(d, dict):
+                out[f.stem] = {"none": bool(d.get("none")), "final": bool(d.get("final")), "stand": d.get("stand"), "plays": int((d.get("kpi") or {}).get("plays") or 0)}
+    except Exception:
+        pass
+    return out
+
+
+def yir_get(year):
+    try:
+        return json.loads((YIR_DIR / f"{int(year)}.json").read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def yir_save(year, data):
+    year = int(year)
+    if not 1900 <= year <= 2200 or not isinstance(data, dict):
+        raise ValueError("Ungueltiges Jahr oder Daten")
+    YIR_DIR.mkdir(parents=True, exist_ok=True)
+    data["year"] = year
+    tmp = YIR_DIR / f"{year}.json.tmp"
+    tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, YIR_DIR / f"{year}.json")
 
 
 def _migrate_old():
@@ -158,17 +202,34 @@ TEMPLATE = r'''<!DOCTYPE html>
 <title>CrateLens for Plex</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%231f2328%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2222%22 fill=%22%232f3540%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%227%22 fill=%22%23c9648d%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%222%22 fill=%22%231f2328%22/%3E%3Cpath d=%22M32 14a18 18 0 0 1 18 18%22 fill=%22none%22 stroke=%22%23c9648d%22 stroke-width=%224%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <style>
-  :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#76736c;--line:#e4e1da;--acc:#a63d68;--bar:#ecd3df;--danger:#b91c1c}
-  @media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#201f1d;--ink:#ece9e2;--mute:#9a968c;--line:#34322e;--acc:#c0638a;--bar:#4a2c3a;--danger:#f87171}}
+  :root{--bg:#161615;--card:#201c1f;--ink:#ece9e2;--mute:#9a968c;--line:#38303a;--acc:#c0638a;--bar:#4a2c3a;--danger:#f87171;color-scheme:dark}
+  :root[data-theme=light]{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#76736c;--line:#e4dde1;--acc:#a63d68;--bar:#ecd3df;--danger:#b91c1c;color-scheme:light}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+  body{margin:0;background-color:#070508;background-image:radial-gradient(900px 700px at 4% 1%,rgba(236,64,140,.42),transparent 62%),radial-gradient(800px 900px at 100% 6%,rgba(110,30,150,.40),transparent 62%),radial-gradient(900px 800px at 104% 38%,rgba(190,30,110,.34),transparent 62%),radial-gradient(800px 900px at -4% 55%,rgba(130,16,60,.42),transparent 62%),radial-gradient(1100px 800px at 60% 102%,rgba(236,64,140,.34),transparent 62%),linear-gradient(170deg,#040304 0%,#1a0914 35%,#07050a 62%,#1d0a1a 100%);background-attachment:fixed;min-height:100vh;color:var(--ink);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+  :root[data-theme=light] body{background-color:#fff;background-image:radial-gradient(900px 700px at 4% 1%,rgba(244,130,176,.50),transparent 62%),radial-gradient(800px 900px at 100% 6%,rgba(214,186,245,.50),transparent 62%),radial-gradient(900px 800px at 104% 38%,rgba(248,160,196,.45),transparent 62%),radial-gradient(800px 900px at -4% 55%,rgba(255,200,180,.45),transparent 62%),radial-gradient(1100px 800px at 60% 102%,rgba(244,130,176,.42),transparent 62%),linear-gradient(170deg,#fff 0%,#fdeef4 35%,#fff 62%,#fbe6f0 100%)}
+  :root{--ttl:linear-gradient(90deg,#fff,#f3b3cf 55%,#e57aa6)}   /* Verlauf des Namens: dieselben Farben wie im JPG-Export (YIR_THEME.title) */
+  :root[data-theme=light]{--ttl:linear-gradient(90deg,#7d1f4a,#c0306f)}
+  h1 .bn{background-image:var(--ttl);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700;letter-spacing:.3px}
+  #themebtn,#procbtn{font-size:12px;padding:2px 8px;margin:0;line-height:1.3}
+  #procbtn{position:relative;opacity:.55;padding:2px 7px}
+  #procbtn.on{opacity:1;border-color:var(--acc)}
+  #procbtn.on .pico{display:inline-block;animation:pspin 1.6s linear infinite}
+  #procbtn .pcnt{margin-left:4px;font-size:11px;color:var(--acc);font-weight:700}
+  @keyframes pspin{to{transform:rotate(360deg)}}
+  .yirgrid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  #yirsec>h3{text-align:center}
+  .yirt{width:112px;height:112px;border-radius:14px;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff;font-size:26px;font-weight:700;font-style:italic;letter-spacing:.5px;background:linear-gradient(135deg,#7d1f4a,#c0306f 55%,#2a0d1c);border:1px solid rgba(192,99,138,.5);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  .yirt:hover{filter:brightness(1.12);border-color:var(--acc)}
+  #yir{padding:12px 24px 32px}
   header{padding:18px 24px 6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
   h1{font-size:20px;margin:0;display:flex;align-items:center;gap:10px}
   h1 .logo{flex:none;border-radius:7px;box-shadow:0 0 0 1px var(--line,#3a4049)}
   .tabs{display:flex;gap:6px}
   .hbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  .hbgrid{display:grid;grid-template-columns:auto auto;gap:3px 6px;align-items:center;justify-items:stretch}
-  .hbgrid button{margin:0}
+  .hbgrid{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+  .hbrow{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+  .hbgrid button{margin:0;font-size:12px;padding:2px 8px}
+  .hbgrid #procbtn{padding:2px 7px}
   .hbgrid label{justify-self:start;margin:0;line-height:1.2}
   .hbgrid input{margin:0 3px 0 0;vertical-align:middle}
   h1.home{cursor:pointer;user-select:none}
@@ -315,8 +376,8 @@ TEMPLATE = r'''<!DOCTYPE html>
   #aid .grid button.cand img{width:106px;height:106px;object-fit:cover;border-radius:6px;display:block}
   #aid .grid button.cand.sel{border-color:var(--accent,#c9648d)}
   #aid h4{margin:8px 0 2px;font-size:13px}
-  #histdlg,#aliasdlg,#appdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
-  #aliasdlg .box,#histdlg .box,#appdlg .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(520px,92vw);max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+  #histdlg,#aliasdlg,#appdlg,#rpdlg,#procdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+  #aliasdlg .box,#histdlg .box,#appdlg .box,#rpdlg .box,#procdlg .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(520px,92vw);max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
   #aliasdlg .hrow,#histdlg .hrow,#appdlg .hrow{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
   #aliasdlg .hrow span,#histdlg .hrow span,#appdlg .hrow span{flex:1}
   #appdlg .hrow.hid .t{opacity:.5;text-decoration:line-through}
@@ -397,7 +458,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span>CrateLens for Plex</span><small class="ver" title="Version">v1.4.2</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -405,7 +466,10 @@ TEMPLATE = r'''<!DOCTYPE html>
     <button id="tab-pl">Playlists</button>
     <button id="tab-col">Collections</button>
   </div>
-  <div class="hbtns"><span class="hint" id="lupmsg"></span><div class="hbgrid"><button id="lupd" hidden title="Starts a scan of the music library in Plex, then reads new tracks, albums and artists into this app" style="font-size:12px;padding:2px 8px">↻ Update from Plex</button><button id="syncchk" title="Re-reads the current artist images and covers from Plex and checks the last 60 days of the Plex history for missing plays" style="font-size:12px;padding:2px 8px">↻ Images &amp; history</button><button id="relpush" hidden title="Transfers the album types assigned by hand that are not yet in Plex to Plex (the album's format and subformat; the music files stay untouched). This takes a while: to avoid overloading the Plex server, only one album is transferred every 10 seconds." style="font-size:12px;padding:2px 8px">⇪ Album types to Plex (0)</button><label class="hint" id="cwlbl" hidden title="If music is still playing or a task is running in the background (e.g. an update or transfer), closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label></div></div>
+  <div class="hbtns"><span class="hint" id="lupmsg"></span><div class="hbgrid">
+    <div class="hbrow"><button id="themebtn" title="Switch theme"><span id="themeico">☀</span> Light/Dark</button><label class="hint" id="cwlbl" hidden title="If music is still playing or a task is running in the background (e.g. an update or transfer), closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label><button id="procbtn" title="Show running background processes" aria-label="Running background processes"><span class="pico">⚙</span><span class="pcnt" id="proccnt" hidden>0</span></button></div>
+    <div class="hbrow"><button id="lupd" hidden title="Starts a scan of the music library in Plex, then reads new tracks, albums and artists into this app">↻ Update</button><button id="syncchk" title="Re-reads the current artist images and covers from Plex and checks the last 60 days of the Plex history for missing plays">↻ Images/history</button><button id="relpush" hidden title="Transfers the album types assigned by hand that are not yet in Plex to Plex (the album's format and subformat; the music files stay untouched). This takes a while: to avoid overloading the Plex server, only one album is transferred every 20 seconds (the pause can be set after the click).">⇪ Album types (0)</button></div>
+  </div></div>
 </header>
 
 <div id="drop" hidden>
@@ -489,6 +553,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </main>
 
 <div id="home" hidden style="padding:12px 24px 32px"><div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:14px"><input type="search" id="hsearch" placeholder="Search the library: track, artist, album …" style="flex:1 1 320px;max-width:640px;font-size:15px;padding:8px 12px"><label class="hint" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="homehide"> Hide empty sections</label></div><div id="homebody"></div></div>
+<div id="yir" hidden></div>
 <div id="lib" hidden style="padding:12px 24px 32px">
   <div class="card">
     <div class="plbar">
@@ -575,7 +640,7 @@ let SA = new Set(), SL = new Set(), SB = new Set(), STK = new Set(), STN = new S
 const DEFAULT_EXCL = [];
 const maxOf = (a, d = -Infinity) => { let m = d; for(const x of a) if(x > m) m = x; return m; };   // kein Math.max(...a): bricht bei >100.000 Werten ab
 const minOf = (a, d = Infinity) => { let m = d; for(const x of a) if(x < m) m = x; return m; };
-let SINGLES = new Set();   // Singles: Albumtyp (Format) in Plex ist „Single“
+let SINGLES = new Set(), SINGLES_P = Promise.resolve();   // Singles: Albumtyp (Format) in Plex ist „Single“
 const isSingleAlb = (al, ar) => SINGLES.has(lc(al) + '\u0001' + lc(ar));
 const lc = s => String(s ?? '').trim().toLowerCase();
 const kAlb = (al, ar) => lc(al) + '\u0001' + lc(ar);
@@ -689,8 +754,10 @@ function init(rows){
   $('user').style.display = $('userlabel').style.display = users.length>1 ? '' : 'none';
 
   ['from','to','yfrom','yto','noyear','user','topn','metric','hidemiss'].forEach(id => $(id).onchange = $(id).oninput = render);
-  render();
+  statsRefresh();
 }
+/* Statistik erst berechnen, wenn die Seite sichtbar ist (beim Start ist die Startseite offen); sonst nur vormerken, showTab('ana') holt es nach */
+function statsRefresh(){ if(SESSION && !$('tab-ana').classList.contains('on')){ STATS_DIRTY = true; } else { STATS_DIRTY = false; render(); } }
 
 function filtered(){
   const from = $('from').value, to = $('to').value;
@@ -739,15 +806,21 @@ function list(id, items, limit, kind){
   if(kind==='track') el.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(SHOWN[id].map(x => ({rk:x.rk, title:x.name, artist:x.sub, dur:x.n ? x.ms/x.n : 0, r: undefined})), +a.dataset.pl); });
 }
 
-function render(){
-  METRIC = $('metric').value;
-  const rows = filtered(), topn = +$('topn').value;
+/* Gemeinsame Zaehlung (Statistikseite und Jahr im Rueckblick) */
+function statCore(rows){
   if(!TRKC || TRKC.n !== DATA.length){ const info = new Map(); DATA.forEach(r => { if(r.rk && !info.has(r.rk)) info.set(r.rk, r); }); TRKC = {n: DATA.length, info}; }
   const canon = {get: rk => TRKMAP[rk] ?? rk}, seenTs = new Set();     // Haupttitel je Gruppe gleicher Titel kommt vom Programm (zuerst hinzugefuegt)
   const trows = rows.filter(r => { const k = r.rk ? canon.get(r.rk) : null; if(!k) return true; const s = k + '|' + r.ts; if(seenTs.has(s)) return false; seenTs.add(s); return true; });   // gleicher Titel zum exakt gleichen Zeitpunkt = Dublette
   const art = sortM(tallyArt(trows, r => [TRKART[r.rk] || r.artist].filter(n => !SL.has(lc(n)))));   // Artist-Plays ohne Doppelzaehlung gleicher Titel, nach Track-Artist (ungeteilt)
   const trk = sortM(tally(trows, r=>r.rk ? 'k' + canon.get(r.rk) : r.track+'\u0001'+r.artist+'\u0001'+r.album, r=>{ const c = (r.rk && TRKC.info.get(canon.get(r.rk))) || r; return {name:c.track,sub:TRKART[c.rk] || c.artist,album:c.album,rk:c.rk}; }));
   const alb = sortM(tally(rows.filter(r => !isSingleAlb(r.album, r.artist)), r=>r.album+'\u0001'+r.artist, r=>({name:r.album,sub:r.artist})));
+  return {trows, art, trk, alb};
+}
+
+function render(){
+  METRIC = $('metric').value;
+  const rows = filtered(), topn = +$('topn').value;
+  const {trows, art, trk, alb} = statCore(rows);
   CUR = {rows, art, trk, alb};
   const totMs = rows.reduce((s,r)=>s+(r.dur||0),0);
   const days = Math.max(1, (new Date($('to').value) - new Date($('from').value))/864e5 + 1);
@@ -816,11 +889,15 @@ $('plgo').onclick = async () => {
 
 /* ---------- Playlists ---------- */
 const PL = {list:[], cur:null, items:[], staged:[], creating:false, drag:null};
-async function loadPlaylists(keep){
-  try { PL.list = (await call('GET','/api/playlists')).playlists; }
-  catch(e){ $('pllist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+async function loadPlaylists(keep, swr){
+  /* swr (beim Oeffnen des Reiters): vorhandenen Stand sofort zeigen und im Hintergrund auffrischen; Aenderungsaktionen warten weiter auf frische Daten */
+  const warm = !!swr && PL.list.length > 0;
+  if(warm){ smartApply(); renderPlList(); }
+  try { const fresh = (await call('GET','/api/playlists')).playlists; PL.list = fresh; }
+  catch(e){ if(!warm) $('pllist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   await smartLoad(); smartApply(); renderPlList();
-  if(keep && PL.cur) openPlaylist(PL.cur.id);
+  if(keep && PL.cur){ if(warm){ const id = PL.cur.id, cur = PL.list.find(p => p.id === id); if(cur){ const prev = PL.cur; PL.cur = cur; try { const it = (await call('GET', '/api/playlists/' + id)).items; if(PL.cur && PL.cur.id === id && !PL.creating && !($('pl').hidden) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#pldetail'))){ PL.items = it; smartStat(PL.cur); renderPlList(); renderDetail(); } } catch(e){} } }
+    else openPlaylist(PL.cur.id); }
 }
 function renderPlList(){
   const q = $('plfilter').value.toLowerCase();
@@ -967,16 +1044,19 @@ function colHelp(open){
       <li>Set filters at the top, for example for <i>New releases</i>: release date/year within the last year; for <i>Favorite albums</i>: rating at least 4 stars; for <i>Anniversaries</i>: release year matching round anniversaries (e.g. year is 2016 or 2006).</li>
       <li>Set the sort order to <b>Randomly</b> (Random).</li>
       <li>In the filter bar menu choose “Save as Smart Collection” and give it a name that contains the search term above (e.g. “New releases”).</li>
-      <li>Here in the dashboard click “Update from Plex” or reload the home page.</li></ol>
+      <li>Here in the dashboard click “Update” or reload the home page.</li></ol>
     <p class="hint">The exact menu labels can differ slightly depending on your Plex version. The collection then also appears in the list on the left (with 🔒, because smart collections are read-only here). You maintain their rules in Plex.</p>
   </details>`;
 }
-async function loadCollections(keep){
+async function loadCollections(keep, swr){
+  const warm = !!swr && (COL.list.album.length + COL.list.artist.length) > 0;
+  if(warm) renderColList();      /* Oeffnen des Reiters: alten Stand sofort zeigen, danach auffrischen */
   try { COL.list = await call('GET', '/api/collections-all'); }
-  catch(e){ $('collist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  catch(e){ if(!warm) $('collist').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   if(COL.cur){ const all = [...COL.list.album, ...COL.list.artist]; const c = all.find(x => x.id === COL.cur.id); if(c){ c.kind = COL.cur.kind; COL.cur = c; } else { COL.cur = null; $('coldetail').innerHTML = '<div class="empty">Select a collection on the left.</div>' + colHelp(true); } }
   renderColList();
-  if(keep && COL.cur) openCollection(COL.cur.id, COL.cur.kind);
+  if(keep && COL.cur){ if(!warm) openCollection(COL.cur.id, COL.cur.kind);
+    else { const id = COL.cur.id, kind = COL.cur.kind; try { const it = (await call('GET', '/api/collection/' + id)).items; if(COL.cur && COL.cur.id === id && !$('col').hidden && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#coldetail'))){ COL.items = it; if(COL.cur.smart) COL.cur.count = it.length; renderColList(); renderColDetail(); } } catch(e){} } }
 }
 function renderColList(){
   const q = $('colfilter').value.toLowerCase();
@@ -1063,8 +1143,8 @@ const covq = (kind, o, size, round) => SESSION
 /* Bilder werden nur bei Sichtbarkeit und hoechstens 4 gleichzeitig geladen, damit die Seite nie blockiert */
 const IMGQ = []; let imgActive = 0;
 function pumpImg(){
-  while(imgActive < 4 && IMGQ.length){
-    const im = IMGQ.shift(); if(!im.isConnected) continue; imgActive++;
+  while(imgActive < 6 && IMGQ.length){
+    const im = IMGQ.shift(); if(!im.isConnected || im.getAttribute('src') || (im.dataset.pre && $('yir').hidden)) continue; imgActive++;
     const done = () => { imgActive--; pumpImg(); };
     im.onload = done; im.onerror = () => { im.style.visibility = 'hidden'; done(); };
     im.src = im.dataset.src; }
@@ -1076,23 +1156,31 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if(n.node
 
 
 /* ---------- Artist-Bild aendern (Rechtsklick auf das Artist-Bild) ---------- */
-async function openArtistImg(e){
+/* Einzelnes Bild sofort neu aus Plex lesen (Rechtsklick auf Artist-Bild/Cover) und die sichtbaren Bilder dieses Eintrags auffrischen */
+function refreshImgNow(kind, id){
+  if(!SESSION || id == null) return;
+  call('POST', '/api/image/refresh', {kind, id}).then(() => {
+    document.querySelectorAll(`img.cov[data-src*="/img/${kind}/${id}?"]`).forEach(im => { im.style.visibility = ''; im.src = im.dataset.src + '&v=' + Date.now(); });
+  }).catch(() => {});
+}
+async function openArtistImg(e, kind = 'artist'){
+  const AL = kind === 'album';
   document.getElementById('aid')?.remove();
   const d = document.createElement('div'); d.id = 'aid';
-  d.innerHTML = '<div class="box"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><h3 style="margin:0;font-size:15px;flex:1">Artist image: ' + esc(e.name) + '</h3><button id="aid-x">✕</button></div><div id="aid-b" class="hint">Loading suggestions …</div></div>';
+  d.innerHTML = '<div class="box"><div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><h3 style="margin:0;font-size:15px;flex:1">' + (AL ? 'Cover: ' : 'Artist image: ') + esc(e.name) + '</h3><button id="aid-x">✕</button></div><div id="aid-b" class="hint">Loading suggestions …</div></div>';
   document.body.appendChild(d);
   const close = () => d.remove(); d.onclick = ev => { if(ev.target === d) close(); }; d.querySelector('#aid-x').onclick = close;
   const b = d.querySelector('#aid-b');
   const apply = async (payload, label) => {
     b.className = 'hint'; b.textContent = 'Applying image …';
     try{
-      await call('POST', '/api/artist/image', Object.assign({id: e.art}, payload));
-      document.querySelectorAll(`img.cov[data-src*="/img/artist/${e.art}?"]`).forEach(im => { im.style.visibility = ''; im.src = im.dataset.src + '&v=' + Date.now(); });
-      document.getElementById('aimgw')?.classList.remove('fb'); note('Artist image changed.'); close();
+      await call('POST', AL ? '/api/album/image' : '/api/artist/image', Object.assign({id: e.art}, payload));
+      document.querySelectorAll(`img.cov[data-src*="/img/${kind}/${e.art}?"]`).forEach(im => { im.style.visibility = ''; im.src = im.dataset.src + '&v=' + Date.now(); });
+      if(!AL) document.getElementById('aimgw')?.classList.remove('fb'); note(AL ? 'Cover changed.' : 'Artist image changed.'); close();
     }catch(err){ b.className = ''; note('Could not set the image: ' + err.message, 5000); openArtistImg(e); }
   };
   let r;
-  try{ r = await call('GET', '/api/artist/images/' + e.art); }catch(err){ b.textContent = 'Error: ' + err.message; return; }
+  try{ r = await call('GET', (AL ? '/api/album/images/' : '/api/artist/images/') + e.art); }catch(err){ b.textContent = 'Error: ' + err.message; return; }
   const k = encodeURIComponent(SESSION);
   let h = '';
   if(r.plex && r.plex.length){
@@ -1103,8 +1191,8 @@ async function openArtistImg(e){
   h += '<h4>Suggestions from TheAudioDB</h4>';
   h += r.audiodb && r.audiodb.length ? '<div class="grid">' + r.audiodb.map((x, i) => `<button class="cand" data-ad="${i}" title="${esc(x.name)}"><img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('') + '</div>' : '<div class="hint">' + (r.audiodb_err ? 'TheAudioDB not reachable: ' + esc(r.audiodb_err) : 'No results.') + '</div>';
   
-  if(r.newest) h += `<h4>Last resort</h4><div style="display:flex;gap:10px;align-items:center"><button class="cand" data-nw="1" title="Upload cover as artist image to Plex" style="padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer"><img src="/img/album/${r.newest.id}?k=${k}&w=256" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:6px;display:block"></button><span>Cover of the latest release${r.newest.name ? ' („' + esc(r.newest.name) + '“)' : ''} use as artist image in Plex</span></div>`;
-  const gq = encodeURIComponent(r.name || e.name);
+  if(r.newest && !AL) h += `<h4>Last resort</h4><div style="display:flex;gap:10px;align-items:center"><button class="cand" data-nw="1" title="Upload cover as artist image to Plex" style="padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer"><img src="/img/album/${r.newest.id}?k=${k}&w=256" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:6px;display:block"></button><span>Cover of the latest release${r.newest.name ? ' („' + esc(r.newest.name) + '“)' : ''} use as artist image in Plex</span></div>`;
+  const gq = encodeURIComponent(AL ? (r.query || r.name || e.name) : (r.name || e.name));
   h += '<h4>Your own image</h4><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="text" id="aid-url" placeholder="Paste image URL (https://…)" style="flex:1;min-width:240px;font-size:14px;padding:6px 10px"><button id="aid-go">Use URL</button></div>'
      + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input type="file" id="aid-file" accept="image/*"><a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' + gq + '">Open Google image search ↗</a></div>'
      + '<div class="hint" style="margin-top:6px">Google offers no freely usable interface. On Google, right-click the image you want → “Copy image address” and paste it here – or save the image and select it above.</div>';
@@ -1234,7 +1322,7 @@ function linkImg(a, kind){
 /* Klick auf ein Artist-Bild oeffnet die Artist-Seite, Klick auf ein Album-Cover die Release-Seite (auf allen Seiten) */
 document.addEventListener('click', ev => {
   const im = ev.target.closest && ev.target.closest('img.cov[data-src]'); if(!im || ev.defaultPrevented) return;
-  if(im.closest('a, button, input, select, #aimgw, #p-cov, #aid, .alatb')) return;
+  if(im.closest('a, button, input, select, #aimgw, #p-cov, #aid, .alatb, #lartist .plbar')) return;
   const q = /\/img\/q\/(artist|album|track)\?(.*)$/.exec(im.dataset.src || '');
   if(q){ ev.preventDefault(); const pr = new URLSearchParams(q[2]);
     if(q[1] === 'artist') return goLib(() => showArtistByName(pr.get('n')), im);
@@ -1299,7 +1387,7 @@ function openKindMenu(anchor, a, artist, onDone){
     m.hidden = true; const t = el.dataset.kind;
     let rr; try { rr = await call('POST', '/api/reltype', {alb: a.alb, album: a.name, artist, year: a.year, t}); }
     catch(e){ return alert('Error: ' + e.message); }
-    call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {});
+    call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) statsRefresh(); }).catch(() => {});
     note(t ? `“${a.name}” is now set to ${KIND_NAME[t]}.` : `“${a.name}” is assigned automatically again` + (rr && rr.reread ? ` (metadata re-read from Plex; Plex reports: ${(rr.reread.seen || []).join(' + ') || 'no format'}).` : rr && rr.reread_err ? ' (metadata could not be re-read).' : '.'), t ? 4500 : 5000);
     relPushRefresh();
     onDone();
@@ -1319,6 +1407,7 @@ function keepY(y){
 }
 function curState(){
   const y = window.scrollY;
+  if(!$('yir').hidden && LASTPAGE) return {fn: LASTPAGE, y, page: true};
   if(!$('home').hidden) return {fn: () => showTab('home'), y};
   if(!$('app').hidden) return {fn: () => showTab('ana'), y};
   if(!$('pl').hidden) return {fn: () => showTab('pl'), y};
@@ -1326,12 +1415,35 @@ function curState(){
   if(!$('lib').hidden && !$('lartist').hidden && LASTPAGE) return {fn: LASTPAGE, y, page: true};
   return {fn: () => showTab('lib'), y};
 }
+/* Browser-Verlauf: jede neue Ansicht (Reiter, Album-/Artist-/Rückblick-Seite) wird als Verlaufseintrag abgelegt; dadurch funktionieren die seitlichen Maustasten
+   (Zurück/Vor), Alt+Pfeil und die Pfeiltasten des Browsers wie auf jeder Webseite, und „← Zurück“ in der App geht denselben Weg */
+const HIST = {list: [], i: -1, quiet: false};
+try { history.scrollRestoration = 'manual'; } catch(e){}
+function histPush(key, fn, page){
+  if(HIST.quiet) return;
+  const cur = HIST.list[HIST.i];
+  if(cur) cur.y = window.scrollY;
+  if(cur && cur.key === key && !page) return;      /* derselbe Reiter noch einmal: kein neuer Eintrag */
+  const first = HIST.i < 0;
+  HIST.list.length = HIST.i + 1; HIST.list.push({key, fn, page: !!page, y: 0}); HIST.i = HIST.list.length - 1;
+  try { first ? history.replaceState({h: HIST.i}, '') : history.pushState({h: HIST.i}, ''); } catch(e){}
+}
+window.addEventListener('popstate', ev => {
+  const n = ev.state && ev.state.h; if(n == null || !HIST.list[n]) return;
+  const cur = HIST.list[HIST.i]; if(cur) cur.y = window.scrollY;
+  HIST.i = n; const o = HIST.list[n];
+  if(o.page) NAV.back = true;
+  HIST.quiet = true; try { o.fn(); } finally { HIST.quiet = false; }
+  [150, 600].forEach(ms => setTimeout(() => window.scrollTo(0, o.y), ms));
+});
 function navEnter(){
   const o = NAV.origin; NAV.origin = null;
-  if(NAV.back){ NAV.back = false; return; }
+  if(NAV.back){ NAV.back = false; return false; }
   NAV.stack.push(o || curState()); if(NAV.stack.length > 30) NAV.stack.shift();
+  return true;
 }
 function navBack(){
+  if(HIST.i > 0){ history.back(); return; }
   const o = NAV.stack.pop(); if(!o) return renderLib();
   if(o.page) NAV.back = true;
   o.fn(); [150, 600].forEach(ms => setTimeout(() => window.scrollTo(0, o.y), ms));
@@ -1355,7 +1467,7 @@ function withBusy(fn){ return function(){
   return Promise.resolve(r).finally(done); }; }
 function libShell(){      /* Bibliotheks-Reiter anzeigen, ohne die Liste neu aufzubauen */
   if(!$('lib').hidden) return;
-  $('app').hidden = true; $('pl').hidden = true; $('col').hidden = true; $('home').hidden = true; $('lib').hidden = false;
+  $('app').hidden = true; $('pl').hidden = true; $('col').hidden = true; $('home').hidden = true; $('yir').hidden = true; $('lib').hidden = false;
   ['home','ana','lib','pl','col'].forEach(x => $('tab-'+x).classList.toggle('on', x === 'lib'));
 }
 /* Ladesymbol direkt im angeklickten Cover bzw. Artist-Bild */
@@ -1378,7 +1490,7 @@ async function showAlbumBy(album, artist){
   showAlbum(all);
 }
 function showAlbum(all){
-  navEnter(); LASTPAGE = () => showAlbum(all);
+  const fresh = navEnter(); LASTPAGE = () => showAlbum(all); if(fresh) histPush('page', LASTPAGE, true);
   const tr = all.slice().sort(cmpTrack), t0 = tr[0], plays = tr.reduce((s, t) => s + t.plays, 0);
   const kind = relKind(t0.sub), dur = tr.reduce((s, t) => s + (t.dur || 0), 0);
   const ainfo = {name: t0.album, alb: t0.alb, year: t0.year, kind, src: t0.src, auto: t0.auto ? relKind(t0.auto) : '', tracks: tr};
@@ -1389,6 +1501,7 @@ function showAlbum(all){
     `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${t.rk ? TRLNK('data-p', i, t.title) : esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${stars('t', t.rk, t.r)}</td><td>${t.plays}</td><td>${dstr(t.last)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
   libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, KEEPY ?? 0);
   $('aback').onclick = navBack;
+  const ci = box.querySelector('.plbar img.cov'); if(ci && SESSION && t0.alb != null){ ci.title = 'Right-click: change cover'; ci.style.cursor = 'context-menu'; ci.oncontextmenu = ev => { ev.preventDefault(); refreshImgNow('album', t0.alb); openArtistImg({name: t0.album, art: t0.alb}, 'album'); }; }
   $('aart').onclick = ev => { ev.preventDefault(); showArtist({name: t0.aartist ?? t0.artist}); };
   $('aplay').onclick = () => playQueue(toItems(tr), 0);
   $('aadd').title = 'Add to album collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'album', t0.alb, t0.album);
@@ -1412,7 +1525,7 @@ async function refreshRelease(t0){
   let rr; try { rr = await call('POST', '/api/album/refresh', {alb: t0.alb}); }
   catch(e){ RREF.run = false; refreshBtn(); return alert('Error: ' + e.message); }
   RREF.run = false;
-  call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {});
+  call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) statsRefresh(); }).catch(() => {});
   note(`“${t0.album}” refreshed: ${rr.tracks} tracks${rr.added ? `, ${rr.added} new` : ''}${rr.removed ? `, ${rr.removed} removed` : ''} (Plex reports: ${(rr.seen || []).join(' + ') || 'no format'}).`, 5000);
   keepY(window.scrollY); NAV.back = true;
   try { const all = await libTracks({view: 'alb', albid: t0.alb}); if(all.length) showAlbum(all); } catch(e){ note('Error: ' + e.message, 6000); }
@@ -1620,7 +1733,7 @@ async function showArtist(e){
   let all; try { all = await libTracks(req); } catch(err){ return note('Error: ' + err.message, 6000); }
   if(!all.length) return note(`“${e.name}” is not contained in the saved library data.`, 6000);
   if(!ARTVIEW_LOADED) await loadArtView();
-  navEnter(); LASTPAGE = () => showArtist(e.artid != null ? {artid: e.artid} : {name: all[0].aartist ?? all[0].artist, key: e.key});
+  const fresh = navEnter(); LASTPAGE = () => showArtist(e.artid != null ? {artid: e.artid} : {name: all[0].aartist ?? all[0].artist, key: e.key}); if(fresh) histPush('page', LASTPAGE, true);
   const P = t => t.plays, m = new Map(); e = {name: byId ? (all[0].aartist ?? all[0].artist) : e.name, art: all[0].art, plays: all.plays != null ? all.plays : all.reduce((s, t) => s + t.plays, 0)};
   if(ARTEXP.name !== e.name){ ARTEXP.name = e.name; ARTEXP.set = new Set(); }
   for(const t of all){ const k = t.alb || t.album; let a = m.get(k);
@@ -1680,7 +1793,7 @@ async function showArtist(e){
   libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, KEEPY ?? 0);
   $('aback').onclick = navBack;
   const al = $('alatlnk'); if(al) al.onclick = ev => { ev.preventDefault(); showAlbum(lat.a.tracks); };
-  const aw = $('aimgw'); if(aw){ call('GET', '/api/artist/fb/' + e.art).then(r => { if(r.fallback) { aw.classList.add('fb'); aw.title = 'Placeholder image (cover of the latest release) – right-click: change artist image'; } }).catch(() => {}); aw.oncontextmenu = ev => { ev.preventDefault(); openArtistImg(e); }; aw.ondblclick = () => openArtistImg(e); }
+  const aw = $('aimgw'); if(aw){ call('GET', '/api/artist/fb/' + e.art).then(r => { if(r.fallback) { aw.classList.add('fb'); aw.title = 'Placeholder image (cover of the latest release) – right-click: change artist image'; } }).catch(() => {}); aw.oncontextmenu = ev => { ev.preventDefault(); refreshImgNow('artist', e.art); openArtistImg(e); }; aw.ondblclick = () => { refreshImgNow('artist', e.art); openArtistImg(e); }; }
   $('aplay').onclick = () => playQueue(toItems(albs.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).flatMap(a => a.tracks)), 0);
   $('aadd').title = 'Add to artist collection …'; $('aadd').onclick = () => openCollMenu($('aadd'), 'artist', e.art, e.name);
   const reArtist = () => { const y = window.scrollY, open = box.querySelector('section.hsec.exp') != null; keepY(y); NAV.back = true; LASTPAGE(); setTimeout(() => { if(open){ const a = $('lartist').querySelector('a.smore'); if(a) a.click(); } window.scrollTo(0, y); }, 60); };
@@ -1750,7 +1863,7 @@ async function updateLibrary(){
       } else {      /* andere Seite: Bibliothek beim nächsten Öffnen neu laden, aktuelle Seite auffrischen */
         LIB.meta = null; LIB.p = null; TRKC = null; HOME_SEQ++;
         await loadTrkMaps(tab);
-        if(tab !== 'pl' && tab !== 'col'){ STATS_DIRTY = true; showTab(tab); }
+        if(tab !== 'pl' && tab !== 'col'){ STATS_DIRTY = true; HIST.quiet = true; try { showTab(tab); } finally { HIST.quiet = false; } }
       }
       const txt = ((r.tracks > 0 ? (r.tracks === 1 ? '1 new track' : `${fmt(r.tracks)} new tracks`) + (r.albums ? (r.albums === 1 ? ' in 1 new album' : ` in ${fmt(r.albums)} new albums`) : '') + ' imported' : 'No new tracks found')
         + ` (library: ${fmt(r.total)} tracks).` + (r.warn || ''));
@@ -2173,8 +2286,6 @@ async function refreshHistory(days, silent){
   catch(e){ if(days && !silent) note('History check failed: ' + e.message, 6000); return days ? {err: e.message} : null; }   // im Hintergrund still ignorieren
   finally { HIST_BUSY = false; }
 }
-setInterval(() => { if(!document.hidden) refreshHistory(); }, 45000);
-document.addEventListener('visibilitychange', () => { if(!document.hidden) refreshHistory(); });
 setTimeout(refreshHistory, 4000);
 let TH_BUSY = false;
 async function refreshThumbs(manual, silent){
@@ -2189,36 +2300,64 @@ async function refreshThumbs(manual, silent){
   } catch(e){ if(manual && !silent) note('Refreshing images failed: ' + e.message, 6000); return manual ? {err: e.message} : null; }
   finally { TH_BUSY = false; }
 }
-/* Bilder und Verlauf in einem Schritt (Knopf „Bilder & Verlauf“ und nach „Aus Plex aktualisieren“); liefert einen Satz fuer die Rueckmeldung */
-/* Transfer album types assigned by hand that are not yet in Plex to Plex with a button of their own. The program throttles: one album per interval (Plex is not overloaded), keeps running in the background and resumes where it stopped after an interruption. */
+/* Bilder und Verlauf in einem Schritt (Knopf „Bilder/Verlauf“ und nach „Update“); liefert einen Satz fuer die Rueckmeldung */
+/* Transfer album types assigned by hand that are not yet in Plex to Plex with a button of their own. The button opens a window in which the pause between two albums is set (default 20 seconds); the program throttles: one album per pause (Plex is not overloaded), keeps running in the background and resumes where it stopped after an interruption. */
 const RELPUSH = {run: false};
 async function relPushRefresh(){
   if(!SESSION) return null;
   try {
     const st = await call('GET', '/api/reltype/push'), b = $('relpush');
-    b.title = `Transfers the album types assigned by hand that are not yet in Plex to Plex (the album's format and subformat; the music files stay untouched). This takes a while: to avoid overloading the Plex server, only one album is transferred every ${st.interval} seconds.`;
-    if(!RELPUSH.run){ b.textContent = `⇪ Album types to Plex (${st.pending})`; b.disabled = !st.pending; }
+    b.title = `Transfers the album types assigned by hand that are not yet in Plex to Plex (the album's format and subformat; the music files stay untouched). This takes a while: to avoid overloading the Plex server, only one album is transferred every ${st.interval} seconds (the pause can be set after the click).`;
+    if(!RELPUSH.run){ b.textContent = `⇪ Album types (${st.pending})`; b.disabled = !st.pending; }
     return st;
   } catch(e){ return null; }
 }
 async function relPushWatch(st){
   const b = $('relpush'); RELPUSH.run = true; b.disabled = true;
   try {
-    while(st.busy){ b.textContent = `⇪ Album types to Plex: ${st.done} of ${st.total}`; await new Promise(r => setTimeout(r, 3000)); st = await call('GET', '/api/reltype/push'); }
+    while(st.busy){ b.textContent = `⇪ Album types: ${st.done} of ${st.total}`; await new Promise(r => setTimeout(r, 3000)); st = await call('GET', '/api/reltype/push'); }
     if(st.total) note(st.err ? `Album types to Plex: ${st.ok} of ${st.total} transferred, stopped (${st.err})`
-      : st.fail ? `${st.ok} of ${st.total} album types transferred to Plex, ${st.fail} not accepted` : `${st.ok} album types transferred to Plex`, 8000);
+      : st.fail ? `${st.ok} of ${st.total} album types transferred to Plex, ${st.fail} not accepted` + (st.fails && st.fails.length ? ` (${st.fails[0]})` : '') : `${st.ok} album types transferred to Plex`, 12000);
   } catch(e){ note('Transferring album types to Plex failed: ' + e.message, 8000); }
   finally { RELPUSH.run = false; await relPushRefresh(); }
 }
 async function relPushRun(){
-  if(RELPUSH.run) return;
-  try {
-    const st = await call('POST', '/api/reltype/push', {});
-    if(!st.total){ note('All album types assigned by hand are already in Plex.', 4000); return relPushRefresh(); }
-    const min = Math.max(1, Math.round(st.total * st.interval / 60));
-    note(`Transfer started: ${st.total} album ${st.total === 1 ? 'type' : 'types'}, one every ${st.interval} seconds (about ${min} ${min === 1 ? 'minute' : 'minutes'}) so the Plex server is not overloaded. You can keep using CrateLens.`, 10000);
-    relPushWatch(st);
-  } catch(e){ note('Transferring album types to Plex failed: ' + e.message, 8000); }
+  if(RELPUSH.run || $('rpdlg')) return;
+  let st;
+  try { st = await call('GET', '/api/reltype/push'); } catch(e){ return note('Transferring album types to Plex failed: ' + e.message, 8000); }
+  if(st.busy){ relPushWatch(st); return; }
+  if(!st.pending){ note('All album types assigned by hand are already in Plex.', 4000); return relPushRefresh(); }
+  const dlg = document.createElement('div'); dlg.id = 'rpdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
+  dlg.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Transfer album types to Plex (${st.pending})</h3><button id="rp-x">✕</button></div>
+    <div class="hint" style="margin:8px 0">Transfers the album types assigned by hand that are not yet in Plex (the album's format and subformat; the music files stay untouched). One album is transferred at a time, then CrateLens waits for the pause you set.</div>
+    <label style="display:flex;gap:8px;align-items:center;margin:12px 0 4px">Pause between two albums: <input type="number" id="rp-iv" min="1" max="600" step="1" value="${st.interval}" style="width:80px"> seconds</label>
+    <div class="hint" id="rp-est"></div>
+    <div class="hint" style="margin-top:8px">Pauses shorter than ${st.default} seconds are at your own risk: they can briefly overload Plex because it has to process every change for the whole album.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button id="rp-c">Cancel</button><button id="rp-go" class="primary">Start transfer</button></div></div>`;
+  document.body.appendChild(dlg);
+  const inp = dlg.querySelector('#rp-iv'), est = dlg.querySelector('#rp-est'), go = dlg.querySelector('#rp-go');
+  const val = () => { const v = Number(inp.value); return Number.isFinite(v) && v >= 1 && v <= 600 ? Math.round(v) : null; };
+  const upd = () => {
+    const v = val(); go.disabled = !v;
+    if(!v){ est.textContent = 'Please enter a pause between 1 and 600 seconds.'; return; }
+    const m = Math.max(1, Math.round(Math.max(0, st.pending - 1) * v / 60));
+    est.textContent = `Duration: about ${m} ${m === 1 ? 'minute' : 'minutes'}. You can keep using CrateLens in the meantime.`;
+  };
+  inp.oninput = upd; upd();
+  dlg.querySelector('#rp-x').onclick = dlg.querySelector('#rp-c').onclick = () => dlg.remove();
+  go.onclick = async () => {
+    const v = val(); if(!v) return;
+    go.disabled = true;
+    try {
+      const r = await call('POST', '/api/reltype/push', {interval: v});
+      dlg.remove();
+      if(!r.total){ note('All album types assigned by hand are already in Plex.', 4000); return relPushRefresh(); }
+      const min = Math.max(1, Math.round(Math.max(0, r.total - 1) * r.interval / 60));
+      note(`Transfer started: ${r.total} album ${r.total === 1 ? 'type' : 'types'}, one every ${r.interval} seconds (about ${min} ${min === 1 ? 'minute' : 'minutes'}). You can keep using CrateLens.`, 10000);
+      relPushWatch(r);
+    } catch(e){ dlg.remove(); note('Transferring album types to Plex failed: ' + e.message, 8000); }
+  };
+  inp.focus(); inp.select();
 }
 $('relpush').onclick = relPushRun;
 async function syncBoth(){
@@ -2242,60 +2381,133 @@ window.addEventListener('beforeunload', ev => {
   if(CLOSEWARN && ((a && !$('player').hidden && !a.paused && !a.ended) || bgBusy())){ ev.preventDefault(); ev.returnValue = ''; return ''; }
 });
 /* laeuft im Hintergrund noch etwas (Aktualisierung, Uebertragung, Vinyl, Release aktualisieren, Verlauf/Bilder, Loeschen, Ladevorgang)? */
-function bgBusy(){
-  return !!($('lupd').disabled || $('syncchk').disabled || RELPUSH.run || VINYL.run || RREF.run || XFER.busy || HIST_BUSY || TH_BUSY || VL.del || BUSYN > 0);
+function bgBusy(){      /* nur Vorgaenge, die man selbst angestossen hat; die stillen automatischen Pruefungen (Verlauf, Bilder, Ladeanzeige) loesen die Warnung nicht aus */
+  return !!($('lupd').disabled || $('syncchk').disabled || RELPUSH.run || VINYL.run || RREF.run || XFER.busy || VL.del);
 }
+/* Prozessanzeige in der Kopfzeile: alle Hintergrundvorgaenge, auch die stillen, mit Laufzeit; Klick oeffnet die Liste */
+let AUDW = 0, BGSRV = {};
+const PROC = {t: new Map(), list: []};
+function procList(){
+  const L = [], add = (id, label) => L.push({id, label});
+  if($('lupd').disabled) add('upd', 'Update from Plex');
+  if($('syncchk').disabled) add('sync', 'Updating images and history');
+  if(RELPUSH.run) add('rel', 'Transferring album types to Plex');
+  if(VINYL.run) add('vin', 'Vinyl scrobbling');
+  if(RREF.run) add('rref', 'Updating release');
+  if(XFER.busy) add('xfer', 'Transferring plays');
+  if(VL.del) add('del', 'Deleting plays');
+  if(HIST_BUSY) add('hist', 'Checking plays in Plex (automatic)');
+  if(TH_BUSY) add('th', 'Reading image references from Plex');
+  if(YIR.p) add('yir', 'Calculating your musical journey');
+  if(IMGQ.length + imgActive > 0) add('img', `Loading images (${IMGQ.length + imgActive})`);
+  if(AUDW) add('aud', 'Starting track');
+  if(BUSYN > 0) add('page', 'Loading page');
+  if(BGSRV.ratings) add('srat', 'Server: loading ratings from Plex');
+  if(BGSRV.warm) add('swarm', 'Server: preparing caches');
+  if(BGSRV.thumbs && !TH_BUSY) add('sth', 'Server: reading image references from Plex');
+  if(BGSRV.hist && !HIST_BUSY) add('shist', 'Server: checking plays in Plex');
+  return L;
+}
+function procTick(){
+  const L = procList(), now = Date.now(), ids = new Set(L.map(x => x.id));
+  for(const x of L) if(!PROC.t.has(x.id)) PROC.t.set(x.id, now);
+  for(const k of [...PROC.t.keys()]) if(!ids.has(k)) PROC.t.delete(k);
+  PROC.list = L.map(x => ({...x, sec: Math.max(0, Math.round((now - PROC.t.get(x.id)) / 1000))}));
+  const b = $('procbtn'), c = $('proccnt'); if(!b) return;
+  b.classList.toggle('on', L.length > 0); c.hidden = !L.length; c.textContent = L.length;
+  b.title = !L.length ? 'No background processes – click for details' : L.length === 1 ? 'One background process is running – click for details' : `${L.length} background processes are running – click for details`;
+  if($('procdlg')) procPaint();
+}
+function procPaint(){
+  const box = $('procdlg'); if(!box) return;
+  const body = box.querySelector('#procbody');
+  body.innerHTML = PROC.list.length ? `<table class="reltab" style="width:100%"><tbody>${PROC.list.map(x => `<tr><td>${esc(x.label)}</td><td style="text-align:right;white-space:nowrap" class="hint">${x.sec} s</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing is running in the background right now.</div>';
+}
+async function procSrv(){
+  if(!SESSION || document.hidden) return;
+  try { BGSRV = await call('GET', '/api/bg'); } catch(e){ BGSRV = {}; }
+  procTick();
+}
+$('procbtn').onclick = () => {
+  if($('procdlg')) return $('procdlg').remove();
+  const dlg = document.createElement('div'); dlg.id = 'procdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
+  dlg.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Running background processes</h3><button id="proc-x">✕</button></div><div id="procbody" style="margin-top:10px"></div><div class="hint" style="margin-top:10px">The list updates by itself. Automatic checks run in the background and do not trigger the warning on closing.</div></div>`;
+  document.body.appendChild(dlg); dlg.querySelector('#proc-x').onclick = () => dlg.remove(); procSrv(); procTick();
+};
+aud.addEventListener('loadstart', () => { AUDW = AUDW || Date.now(); });
+['playing', 'error', 'abort', 'emptied', 'pause'].forEach(ev => aud.addEventListener(ev, () => { AUDW = 0; }));
+setInterval(procTick, 700);
+setInterval(() => { if($('procdlg')) procSrv(); }, 1500);
+setInterval(procSrv, 5000);
 $('brand').onclick = () => { if(!$('tabs').hidden) { showTab('home'); window.scrollTo(0, 0); } };   /* Logo/Name = Startseite (der Tab bleibt) */
-setTimeout(() => refreshThumbs(false), 3000);
+/* kein automatischer Abgleich aller Bildverweise mehr beim Start: Bilder werden bei Bedarf geholt (Server prueft aeltere einzeln); der Knopf „Bilder/Verlauf“ gleicht weiterhin alles ab */
 /* ---------- Startseite ---------- */
 let MISSING = new Set(), TRKMAP = {}, TRKART = {}, TRKC = null, HOME_SEQ = 0, setRangeDays = () => {};
+/* Startseite: die Reihen werden nacheinander aufgebaut. Zuerst kommen Wiedergabelisten und Collection-Reihen (kommen aus Plex), die Statistik-Reihen (Heavy Rotation, Top Artists, Tageszeit)
+   folgen, sobald das Programm sie berechnet hat. Der Ladeschleier endet nach den ersten Reihen; wer die Seite erneut besucht, sieht sofort den alten Stand, der reihenweise aktualisiert wird. */
 async function renderHome(){
   const box = $('homebody'), my = ++HOME_SEQ;
-  if(!box.innerHTML) box.innerHTML = '<div class="empty">Loading home page …</div>';
-  const [pl, hd] = await Promise.all([call('GET', '/api/playlists').then(r => r.playlists).catch(() => []),
-                                      call('POST', '/api/home', {hide: hidePayload()}).catch(e => ({err: e.message}))]);
-  if(my !== HOME_SEQ) return;
-  if(hd.err){ box.innerHTML = `<div class="empty">${esc(hd.err)}</div>`; return; }
-  const top5 = pl.slice(0, 5); PL.list = pl.length ? pl : PL.list;
+  const warmHome = !!box.querySelector('#hs-pl') && !box.querySelector('#hs-pl .hload');      /* Startseite war schon einmal aufgebaut: alter Stand bleibt sichtbar, Reihen werden still aktualisiert */
+  let bd = !warmHome; if(bd) busy(true); const unbusy = () => { if(bd){ bd = false; busy(false); } };
+  try {
+  const SEC = ['pl', 'neu', 'heavy', 'artists', 'fav', 'jub', 'tod'], secEl = k => box.querySelector('#hs-' + k);
+  if(!secEl('pl')) box.innerHTML = SEC.map(k => `<section class="hsec" id="hs-${k}"><div class="hint hload" style="padding:8px">Loading …</div></section>`).join('') + '<div class="hint" id="hs-err" style="margin-top:10px" hidden></div>';
   const HCN = {neu: 'new release', fav: 'favorite album', jub: 'anniversar'};
-  const row = (k, label) => { const c = (hd.coll || {})[k] || {items: []};
-    return `<section class="hsec"><h3>${esc(c.title || label)}</h3>` + (c.items.length
+
+  const rowH = (k, label, hc) => { const c = (hc.coll || {})[k] || {items: []};
+    return `<h3>${esc(c.title || label)}</h3>` + (c.items.length
       ? `<div class="hgrid">${c.items.map(a => `<div class="simc">${cov('album', a.alb, 220)}<div class="simt">${bLnk(a.album, a.bid)}</div><div class="sims">${aLnk(a.artist)}${a.year ? ' · ' + a.year : ''}</div></div>`).join('')}</div>`
-      : `<div class="empty">${c.title ? 'The collection is empty.' : `No collection “${esc(label)}” found in Plex.<br>The home page looks for an album collection whose name contains “${HCN[k]}”. You can create one in the library’s album view via the plus, or – for changing entries – as a smart collection with random sort order in the Plex Web App (guide in the “Collections” tab).`}</div>`) + '</section>'; };
-  const T = hd.tracks, A = hd.albums;
-  let h = '<section class="hsec"><h3>Your playlists</h3>' + (top5.length
+      : `<div class="empty">${c.title ? 'The collection is empty.' : `No collection “${esc(label)}” found in Plex.<br>The home page looks for an album collection whose name contains “${HCN[k]}”. You can create one in the library’s album view via the plus, or – for changing entries – as a smart collection with random sort order in the Plex Web App (guide in the “Collections” tab).`}</div>`) ; };
+  const plH = pl => { const top5 = pl.slice(0, 5); return '<h3>Your playlists</h3>' + (top5.length
     ? `<div class="hplgrid">${top5.map(p => `<div class="hpl" data-pl="${p.id}">${cov('playlist', p.id, 48)}<span style="min-width:0"><b>${esc(p.title)}</b><small>${p.count} Tracks</small></span></div>`).join('')}</div>`
-    : '<div class="empty">No playlists</div>') + '</section>';
-  h += row('neu', 'New releases');
-  h += '<section class="hsec"><h3>Heavy Rotation</h3><div class="topbox" style="margin:0;background:none;border:0;padding:0"><div><h3 style="margin:2px 0 4px"><a href="#" class="lnk" data-stat="28" data-list="l-album" title="Go to statistics (period: last 4 weeks)">Most played releases</a></h3>' + (A.length
+    : '<div class="empty">No playlists</div>'); };
+  const heavyH = (T, A) => { let h = '<h3>Heavy Rotation</h3><div class="topbox" style="margin:0;background:none;border:0;padding:0"><div><h3 style="margin:2px 0 4px"><a href="#" class="lnk" data-stat="28" data-list="l-album" title="Go to statistics (period: last 4 weeks)">Most played releases</a></h3>' + (A.length
     ? `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th></th><th>Release</th><th>Year</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${A.map((a, i) =>
       `<tr><td>${cov('album', a.alb, 40)}</td><td>${bLnk(a.album, a.bid)}<br><small>${aLnk(a.artist)}</small></td><td>${a.year || ''}</td><td>${a.plays}</td><td>${stars('a', a.alb, a.ra)}</td><td class="act"><button class="play" data-ap="${i}">▶</button> <button data-apm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`
     : '<div class="empty">No plays in the last 4 weeks</div>') + '</div>';
   h += '<div><h3 style="margin:10px 0 4px"><a href="#" class="lnk" data-stat="14" data-list="l-track" title="Go to statistics (period: last 2 weeks)">Most played tracks</a></h3>' + (T.length
     ? `<table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Album</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${T.map((x, i) =>
       `<tr><td>${i + 1}</td><td>${cov('album', x.alb, 32)}</td><td>${x.rk ? TRLNK('data-tp', i, x.title) : esc(x.title)}<br>${aLnk(x.artist)}</td><td>${bLnk(x.album, x.bid)}</td><td>${x.plays}</td><td>${stars('t', x.rk, x.r)}</td><td class="act">${x.rk ? HBT('data-th', i) : ''} ${scBtn(x.rk, x.title, x.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`
-    : '<div class="empty">No plays in the last 2 weeks</div>') + '</div></div></section>';
-  const AR = hd.artists || [];
-  h += '<section class="hsec"><h3>Top Artists</h3>' + (AR.length
+    : '<div class="empty">No plays in the last 2 weeks</div>') + '</div></div>'; return h; };
+  const artH = AR => '<h3>Top Artists</h3>' + (AR.length
     ? `<div class="hgrid hg10">${AR.map(x => `<div class="simc">${cov('artist', x.art, 220, true)}<div class="simt">${aLnk(x.name)}</div><div class="sims">${x.plays} Plays</div></div>`).join('')}</div>`
-    : '<div class="empty">No artists with a release this year and plays in the last 8 weeks</div>') + '</section>';
-  h += row('fav', 'Favorite albums');
-  h += row('jub', 'Anniversaries');
-  const td = hd.tod;
-  if(td) h += `<section class="hsec"><h3>Your ${esc(td.label)} rotation</h3>` + (td.items.length
+    : '<div class="empty">No artists with a release this year and plays in the last 8 weeks</div>');
+  const todH = td => `<h3>Your ${esc(td.label)} rotation</h3>` + (td.items.length
     ? `<div class="hgrid hg10">${td.items.map(a => `<div class="simc">${cov('album', a.alb, 220)}<div class="simt">${bLnk(a.album, a.bid)}</div><div class="sims">${aLnk(a.artist)} · ${a.plays} Plays</div></div>`).join('')}</div>`
-    : '<div class="empty">There are no plays at this time of day yet.</div>') + '</section>';
-  if((hd.coll || {}).err) h += `<div class="hint" style="margin-top:10px">Collections could not be loaded: ${esc(hd.coll.err)}</div>`;
-  box.innerHTML = h;
-  box.querySelectorAll('.hsec').forEach(sec => sec.classList.toggle('isempty', !!sec.querySelector('.empty') && !sec.querySelector('table, .hgrid, .hplgrid')));
+    : '<div class="empty">There are no plays at this time of day yet.</div>');
+  const paint = (k, html, post) => { if(my !== HOME_SEQ) return; const el = secEl(k); if(!el) return; el.innerHTML = html; el.hidden = false;
+    el.classList.toggle('isempty', !!el.querySelector('.empty') && !el.querySelector('table, .hgrid, .hplgrid')); if(post) post(el); };
+  const hq = part => call('POST', '/api/home', {hide: hidePayload(), part}).catch(e => ({err: e.message}));
+  const fail = (k, e) => paint(k, `<div class="empty">${esc(e)}</div>`);
+  const bindStat = el => el.querySelectorAll('a[data-stat]').forEach(a => a.onclick = ev => { ev.preventDefault(); showTab('ana'); setRangeDays(+a.dataset.stat); const l = $(a.dataset.list); if(l && l.parentElement) l.parentElement.scrollIntoView({block: 'start'}); });
+  const pP = call('GET', '/api/playlists?home=1').then(r => r.playlists).catch(() => []), cP = hq('coll');
+  /* Statistik-Reihen nacheinander (sie teilen sich teure Zwischenspeicher), parallel zu den Plex-Reihen */
+  const sP = (async () => {
+    const h = await hq('heavy'); if(my !== HOME_SEQ) return;
+    if(h.err) fail('heavy', h.err); else { const T = h.tracks, A = h.albums;
+      paint('heavy', heavyH(T, A), el => { bindStat(el);
+        el.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(T), +a.dataset.tp); });
+        el.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = T[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
+        el.querySelectorAll('button[data-tm]').forEach(b => b.onclick = () => openMenu(b, [T[+b.dataset.tm]]));
+        el.querySelectorAll('button[data-ap]').forEach(b => b.onclick = async () => { try { playQueue(toItems(await libTracks({view: 'alb', key: A[+b.dataset.ap].bid})), 0); } catch(e){ note('Error: ' + e.message, 5000); } });
+        el.querySelectorAll('button[data-am]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => openCollMenu(b, 'album', A[+b.dataset.am].alb, A[+b.dataset.am].album); }); }); }
+    const ar = await hq('artists'); if(my !== HOME_SEQ) return;
+    if(ar.err) fail('artists', ar.err); else paint('artists', artH(ar.artists || []));
+    const t = await hq('tod'); if(my !== HOME_SEQ) return;
+    if(t.err) fail('tod', t.err); else if(t.tod) paint('tod', todH(t.tod)); else { const el = secEl('tod'); if(el) el.hidden = true; }
+  })();
+  const [pls, hc] = await Promise.all([pP, cP]); if(my !== HOME_SEQ) return;
+  PL.list = pls.length ? pls : PL.list;
+  paint('pl', plH(pls), el => el.querySelectorAll('.hpl').forEach(e2 => e2.onclick = async () => { showTab('pl'); await loadPlaylists(); PL.creating = false; openPlaylist(e2.dataset.pl); }));
+  if(hc.err){ ['neu', 'fav', 'jub'].forEach(k => fail(k, hc.err)); }
+  else { ['neu', 'fav', 'jub'].forEach(k => paint(k, rowH(k, {neu: 'New releases', fav: 'Favorite albums', jub: 'Anniversaries'}[k], hc)));
+    const er = $('hs-err'); if(er){ er.hidden = !(hc.coll || {}).err; er.textContent = (hc.coll || {}).err ? 'Collections could not be loaded: ' + hc.coll.err : ''; } }
+  yirPaintRow();
   if(!renderHome.prefs){ renderHome.prefs = true; loadHomePref(); }
-  box.querySelectorAll('a[data-stat]').forEach(a => a.onclick = ev => { ev.preventDefault(); showTab('ana'); setRangeDays(+a.dataset.stat); const l = $(a.dataset.list); if(l && l.parentElement) l.parentElement.scrollIntoView({block: 'start'}); });
-  box.querySelectorAll('.hpl').forEach(el => el.onclick = async () => { showTab('pl'); await loadPlaylists(); PL.creating = false; openPlaylist(el.dataset.pl); });
-  box.querySelectorAll('a[data-tp]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(T), +a.dataset.tp); });
-  box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = T[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
-  box.querySelectorAll('button[data-tm]').forEach(b => b.onclick = () => openMenu(b, [T[+b.dataset.tm]]));
-  box.querySelectorAll('button[data-ap]').forEach(b => b.onclick = async () => { try { playQueue(toItems(await libTracks({view: 'alb', key: A[+b.dataset.ap].bid})), 0); } catch(e){ note('Error: ' + e.message, 5000); } });
-  box.querySelectorAll('button[data-am]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => openCollMenu(b, 'album', A[+b.dataset.am].alb, A[+b.dataset.am].album); });
+  unbusy();
+  await sP; if(my !== HOME_SEQ) return;
+  yirEnsure();
+  } finally { unbusy(); }
 }
 $('hsearch').oninput = () => {      /* Eingabe auf der Startseite: weiter in der Bibliothek, Suche dort fortsetzen (Text sofort uebernehmen und Fokus sofort setzen, damit nichts verloren geht, auch wenn die Bibliothek noch laedt) */
   const v = $('hsearch').value; if(!v) return;
@@ -2306,16 +2518,16 @@ $('hsearch').oninput = () => {      /* Eingabe auf der Startseite: weiter in der
 };
 const loadTrkMaps = tab => SESSION ? call('POST', '/api/track/merge', {}).then(r => { const n = JSON.stringify(r.map) + JSON.stringify(r.tart) + (r.missing || []).length; if(n !== JSON.stringify(TRKMAP) + JSON.stringify(TRKART) + MISSING.size){ TRKMAP = r.map; TRKART = r.tart || {}; MISSING = new Set(r.missing || []); $('missnote').textContent = MISSING.size ? (MISSING.size === 1 ? '1 track with plays is' : `${fmt(MISSING.size)} tracks with plays are`) + ' no longer in the library.' : ''; STATS_DIRTY = true; if(tab === 'ana') { STATS_DIRTY = false; render(); } } }).catch(() => {}) : null;
 function showTab(t){
+  if(t !== 'yir') histPush('tab:' + t, () => showTab(t));
   if(t !== 'pl' && !$('pl').hidden) smartLeave();      /* Smart-Playlist wird verlassen: Titelzahl in der Liste aktualisieren */
-  $('app').hidden = t !== 'ana' || !DATA.length; $('pl').hidden = t !== 'pl'; $('col').hidden = t !== 'col'; $('lib').hidden = t !== 'lib'; $('home').hidden = t !== 'home';
-  ['home','ana','lib','pl','col'].forEach(x => $('tab-'+x).classList.toggle('on', t===x));
+  $('app').hidden = t !== 'ana' || !DATA.length; $('pl').hidden = t !== 'pl'; $('col').hidden = t !== 'col'; $('lib').hidden = t !== 'lib'; $('home').hidden = t !== 'home'; $('yir').hidden = t !== 'yir';
+  ['home','ana','lib','pl','col'].forEach(x => $('tab-'+x).classList.toggle('on', (t === 'yir' ? 'home' : t) === x));
   if(t==='home') renderHome();
   loadTrkMaps(t);
-  if(t==='pl') loadPlaylists(true);
-  if(t==='col') loadCollections(true);
+  if(t==='pl') loadPlaylists(true, true);
+  if(t==='col') loadCollections(true, true);
   fitLists();
   if(t==='lib') loadLib();
-  refreshHistory();
   if(t==='ana' && STATS_DIRTY){ STATS_DIRTY = false; render(); }
 }
 ['home','ana','lib','pl','col'].forEach(x => $('tab-' + x).onclick = () => { NAV.stack.length = 0; NAV.origin = null; showTab(x); });
@@ -2324,14 +2536,274 @@ $('file').onchange = e => e.target.files[0] && e.target.files[0].text().then(t =
 document.body.ondragover = e => e.preventDefault();
 document.body.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; f && f.text().then(t => init(JSON.parse(t))); };
 
+
+/* ---------- Deine musikalische Reise (Jahresrückblick) ---------- */
+const YIR = {now: '', idx: {}, cur: null, sig: '', p: null};
+const YIR_MIN = 200;                   /* mindestens so viele Plays im Kalenderjahr, damit eine Kachel entsteht */
+const YT = {head: 'Your musical journey', stand: 'As of', recalc: 'Recalculate', exp: 'Export as JPG', back: '← Back',
+  all: 'Overall', allsub: 'all release years', newsub: 'New releases', art: 'Artists', rel: 'Releases', trk: 'Tracks',
+  plays: 'Plays', time: 'Listening time', artists: 'Artists', tracks: 'Tracks', albums: 'Album', avg: 'Ø plays/day',
+  heat: 'When do you listen? (weekday × time of day)', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], more: 'more', dec: 's',
+  noyear: 'plays without release year', gone: 'No longer in Plex', none: 'No plays', busy: 'Calculating …',
+  expbusy: 'Creating JPG …', experr: 'Export failed', recalcok: 'Recalculated', fail: 'Your musical journey could not be loaded',
+  tip: 'Open', intro: 'Permanently saved – only plays from this calendar year'};
+const YE = {head: 'Your musical journey', stand: 'As of', all: 'Overall', allsub: 'all release years', newsub: 'new releases', art: 'Artists', rel: 'Releases', trk: 'Tracks',
+  plays: 'Plays', time: 'Listening time', artists: 'Artists', tracks: 'Tracks', albums: 'Albums', avg: 'Avg. plays/day',
+  heat: 'When do you listen? (weekday × hour)', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], dec: 's', noyear: 'plays without release year'};
+const YQR = {n: 35, d: 'M1 1h7v1h-7zM9 1h3v1h-3zM17 1h1v1h-1zM20 1h3v1h-3zM24 1h1v1h-1zM27 1h7v1h-7zM1 2h1v1h-1zM7 2h1v1h-1zM9 2h4v1h-4zM15 2h1v1h-1zM17 2h2v1h-2zM22 2h1v1h-1zM24 2h2v1h-2zM27 2h1v1h-1zM33 2h1v1h-1zM1 3h1v1h-1zM3 3h3v1h-3zM7 3h1v1h-1zM10 3h6v1h-6zM19 3h3v1h-3zM23 3h1v1h-1zM25 3h1v1h-1zM27 3h1v1h-1zM29 3h3v1h-3zM33 3h1v1h-1zM1 4h1v1h-1zM3 4h3v1h-3zM7 4h1v1h-1zM9 4h1v1h-1zM11 4h2v1h-2zM19 4h1v1h-1zM27 4h1v1h-1zM29 4h3v1h-3zM33 4h1v1h-1zM1 5h1v1h-1zM3 5h3v1h-3zM7 5h1v1h-1zM10 5h2v1h-2zM17 5h3v1h-3zM25 5h1v1h-1zM27 5h1v1h-1zM29 5h3v1h-3zM33 5h1v1h-1zM1 6h1v1h-1zM7 6h1v1h-1zM14 6h1v1h-1zM16 6h3v1h-3zM22 6h2v1h-2zM25 6h1v1h-1zM27 6h1v1h-1zM33 6h1v1h-1zM1 7h7v1h-7zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM23 7h1v1h-1zM25 7h1v1h-1zM27 7h7v1h-7zM9 8h2v1h-2zM13 8h1v1h-1zM16 8h3v1h-3zM20 8h1v1h-1zM25 8h1v1h-1zM1 9h1v1h-1zM3 9h2v1h-2zM6 9h3v1h-3zM11 9h2v1h-2zM15 9h5v1h-5zM21 9h5v1h-5zM27 9h1v1h-1zM30 9h1v1h-1zM32 9h2v1h-2zM5 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM17 10h5v1h-5zM24 10h1v1h-1zM27 10h2v1h-2zM30 10h4v1h-4zM2 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h3v1h-3zM14 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM21 11h1v1h-1zM23 11h2v1h-2zM26 11h5v1h-5zM32 11h2v1h-2zM1 12h3v1h-3zM5 12h2v1h-2zM8 12h1v1h-1zM13 12h1v1h-1zM18 12h1v1h-1zM20 12h2v1h-2zM28 12h1v1h-1zM30 12h1v1h-1zM33 12h1v1h-1zM2 13h1v1h-1zM7 13h2v1h-2zM10 13h1v1h-1zM12 13h1v1h-1zM15 13h3v1h-3zM20 13h1v1h-1zM23 13h4v1h-4zM28 13h3v1h-3zM4 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM11 14h2v1h-2zM15 14h1v1h-1zM21 14h3v1h-3zM25 14h1v1h-1zM28 14h1v1h-1zM30 14h1v1h-1zM32 14h1v1h-1zM3 15h3v1h-3zM7 15h3v1h-3zM11 15h2v1h-2zM15 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM27 15h1v1h-1zM29 15h1v1h-1zM31 15h1v1h-1zM2 16h2v1h-2zM5 16h2v1h-2zM8 16h2v1h-2zM12 16h5v1h-5zM22 16h1v1h-1zM24 16h1v1h-1zM26 16h2v1h-2zM29 16h3v1h-3zM3 17h1v1h-1zM7 17h2v1h-2zM10 17h1v1h-1zM13 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM21 17h4v1h-4zM26 17h2v1h-2zM29 17h3v1h-3zM2 18h4v1h-4zM10 18h1v1h-1zM12 18h5v1h-5zM20 18h2v1h-2zM23 18h5v1h-5zM29 18h2v1h-2zM32 18h2v1h-2zM3 19h3v1h-3zM7 19h4v1h-4zM13 19h4v1h-4zM19 19h1v1h-1zM21 19h2v1h-2zM25 19h5v1h-5zM31 19h2v1h-2zM1 20h1v1h-1zM3 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM18 20h3v1h-3zM24 20h2v1h-2zM29 20h1v1h-1zM32 20h1v1h-1zM2 21h1v1h-1zM5 21h1v1h-1zM7 21h8v1h-8zM16 21h2v1h-2zM22 21h1v1h-1zM30 21h2v1h-2zM33 21h1v1h-1zM1 22h6v1h-6zM8 22h3v1h-3zM12 22h1v1h-1zM16 22h2v1h-2zM22 22h1v1h-1zM24 22h1v1h-1zM26 22h2v1h-2zM31 22h1v1h-1zM33 22h1v1h-1zM7 23h3v1h-3zM11 23h1v1h-1zM13 23h1v1h-1zM15 23h2v1h-2zM18 23h2v1h-2zM21 23h2v1h-2zM24 23h5v1h-5zM32 23h2v1h-2zM2 24h1v1h-1zM5 24h2v1h-2zM8 24h1v1h-1zM11 24h2v1h-2zM14 24h1v1h-1zM16 24h1v1h-1zM19 24h2v1h-2zM25 24h1v1h-1zM27 24h4v1h-4zM32 24h2v1h-2zM1 25h1v1h-1zM3 25h1v1h-1zM6 25h3v1h-3zM10 25h2v1h-2zM15 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM23 25h8v1h-8zM9 26h1v1h-1zM13 26h1v1h-1zM16 26h2v1h-2zM19 26h4v1h-4zM25 26h1v1h-1zM29 26h2v1h-2zM1 27h7v1h-7zM9 27h1v1h-1zM11 27h5v1h-5zM18 27h4v1h-4zM24 27h2v1h-2zM27 27h1v1h-1zM29 27h1v1h-1zM32 27h1v1h-1zM1 28h1v1h-1zM7 28h1v1h-1zM9 28h1v1h-1zM12 28h2v1h-2zM16 28h4v1h-4zM21 28h2v1h-2zM24 28h2v1h-2zM29 28h3v1h-3zM33 28h1v1h-1zM1 29h1v1h-1zM3 29h3v1h-3zM7 29h1v1h-1zM10 29h2v1h-2zM14 29h7v1h-7zM22 29h8v1h-8zM31 29h2v1h-2zM1 30h1v1h-1zM3 30h3v1h-3zM7 30h1v1h-1zM9 30h4v1h-4zM17 30h1v1h-1zM21 30h4v1h-4zM28 30h1v1h-1zM30 30h1v1h-1zM33 30h1v1h-1zM1 31h1v1h-1zM3 31h3v1h-3zM7 31h1v1h-1zM9 31h2v1h-2zM15 31h5v1h-5zM21 31h1v1h-1zM23 31h1v1h-1zM27 31h2v1h-2zM31 31h1v1h-1zM1 32h1v1h-1zM7 32h1v1h-1zM11 32h2v1h-2zM15 32h1v1h-1zM18 32h1v1h-1zM23 32h3v1h-3zM27 32h3v1h-3zM33 32h1v1h-1zM1 33h7v1h-7zM9 33h1v1h-1zM13 33h3v1h-3zM17 33h2v1h-2zM20 33h1v1h-1zM22 33h1v1h-1zM27 33h1v1h-1zM29 33h1v1h-1zM31 33h1v1h-1z'};
+const yirTick = () => new Promise(r => setTimeout(r, 0));
+const yirDays = (y, stand, final) => { const end = final ? `${y}-12-31` : (stand < `${y}-12-31` ? stand : `${y}-12-31`); return Math.max(1, Math.round((new Date(end + 'T00:00:00') - new Date(`${y}-01-01T00:00:00`)) / 864e5) + 1); };
+/* Zaehlung wie auf der Statistikseite: Ausblendungen, Dubletten-Regel, fehlende Titel */
+function yirGroups(){
+  const g = new Map(), hm = $('hidemiss').checked && MISSING.size;
+  for(const r of DATA){ if(hm && r.rk && MISSING.has(r.rk)) continue; const y = +r.day.slice(0, 4); let a = g.get(y); if(!a) g.set(y, a = []); a.push(r); }
+  return g;
+}
+async function yirBuild(y, rows, stand, kind, final){
+  const sc = rs => { const m0 = METRIC; METRIC = 'n'; try { return statCore(rs); } finally { METRIC = m0; } };      /* immer nach Plays sortieren, ohne die Auswahl der Statistikseite zu stoeren */
+  const top = async rs => { await yirTick(); const c = sc(rs); return {c, art: c.art.slice(0, 5).map(e => ({name: e.name, n: e.n})), rel: c.alb.slice(0, 5).map(e => ({name: e.name, sub: e.sub, n: e.n})),
+    trk: c.trk.slice(0, 5).map(e => ({name: e.name, sub: e.sub, n: e.n, rk: e.rk || null})), plays: rs.length}; };
+  const T = await top(rows), strip = t => { const {c, ...o} = t; return o; };
+  const cols = [{k: 'all', ...strip(T)}];
+  const yearRows = rows.filter(r => r.year === y);
+  if(yearRows.length) cols.push({k: 'y', from: y, to: y, ...strip(await top(yearRows))});
+  const dy = Math.floor(y / 10) * 10, decs = [...new Set(rows.filter(r => r.year && r.year <= y).map(r => Math.floor(r.year / 10) * 10))].sort((a, b) => b - a);
+  for(const d of decs){
+    const from = d, to = d === dy ? y - 1 : d + 9; if(to < from) continue;
+    const rs = rows.filter(r => r.year >= from && r.year <= to); if(rs.length) cols.push({k: 'd', from, to, ...strip(await top(rs))});
+  }
+  const H = Array.from({length: 7}, () => Array(24).fill(0));
+  rows.forEach(r => { H[(r.t.getDay() + 6) % 7][r.t.getHours()]++; });
+  const ms = rows.reduce((s, r) => s + (r.dur || 0), 0), days = yirDays(y, stand, final);
+  return {year: y, kind, final, stand, created: new Date().toISOString(), days,
+    kpi: {plays: rows.length, ms, artists: T.c.art.length, tracks: T.c.trk.length, albums: T.c.alb.length, avg: rows.length / days},
+    cols, heat: H, noyear: rows.filter(r => !r.year).length};
+}
+async function yirSave(y, d){ await call('POST', '/api/yir/save', {year: y, data: d}); YIR.idx[y] = {none: !!d.none, final: !!d.final, stand: d.stand, plays: (d.kpi || {}).plays || 0}; }
+/* Planung: Vergangene Jahre ab 200 Plays endgueltig, aktuelles Jahr ab dem 01.12. als einmaliger Zwischenstand */
+async function yirRun(){
+  const r = await call('GET', '/api/yir'); YIR.now = r.now; YIR.idx = r.years || {};
+  await Promise.all([loadTrkMaps(), SINGLES_P]);
+  const sig = [DATA.length, MISSING.size, SINGLES.size, YIR.now, Object.keys(YIR.idx).length].join('|');
+  if(sig === YIR.sig) return;
+  const today = YIR.now, Y = +today.slice(0, 4), dec = +today.slice(5, 7) === 12, g = yirGroups();
+  const years = [...g.keys()].sort((a, b) => a - b);
+  for(const y of years){
+    const rows = g.get(y), ex = YIR.idx[y];
+    if(y < Y){
+      if(ex && ex.final && !ex.none) continue;
+      if((ex && !ex.none) || rows.length >= YIR_MIN){ await yirSave(y, await yirBuild(y, rows, today, 'past', true)); await yirTick(); }
+    } else if(y === Y && dec && !ex){
+      if(rows.length >= YIR_MIN) await yirSave(y, await yirBuild(y, rows, today, 'dec', false)); else await yirSave(y, {none: true, final: false, stand: today, kpi: {plays: rows.length}});
+      await yirTick();
+    }
+  }
+  YIR.sig = [DATA.length, MISSING.size, SINGLES.size, YIR.now, Object.keys(YIR.idx).length].join('|');
+}
+function yirEnsure(){
+  if(!SESSION) return Promise.resolve();
+  if(!YIR.p) YIR.p = yirRun().catch(() => {}).finally(() => { YIR.p = null; yirPaintRow(); });
+  return YIR.p;
+}
+function yirPaintRow(){
+  const box = $('homebody'); if(!box) return;
+  const old = $('yirsec'); if(old) old.remove();
+  const ys = Object.keys(YIR.idx).filter(k => !YIR.idx[k].none).sort((a, b) => b - a);
+  if(!ys.length || !box.querySelector('.hsec')) return;
+  const now = YIR.now || new Date().toISOString().slice(0, 10), mo = +now.slice(5, 7), dd = +now.slice(8, 10), first = mo === 12 || (mo === 1 && dd <= 7);
+  const sec = document.createElement('section'); sec.className = 'hsec'; sec.id = 'yirsec';
+  sec.innerHTML = `<h3>${YT.head}</h3><div class="yirgrid">${ys.map(y => `<a href="#" class="yirt" data-y="${y}" title="${YT.tip}"><span>${y}</span></a>`).join('')}</div>`;
+  if(first) box.prepend(sec); else box.appendChild(sec);
+  sec.querySelectorAll('.yirt').forEach(a => a.onclick = ev => { ev.preventDefault(); showYir(+a.dataset.y); });
+}
+/* Zeilenverteilung: hoechstens 4 Spalten je Zeile, moeglichst gleichmaessig, kuerzere Zeile unten und zentriert */
+function yirSizes(n){ const rows = Math.ceil(n / 4), per = Math.ceil(n / rows), s = Array(Math.floor(n / per)).fill(per); if(n % per) s.push(n % per); return {per, sizes: s}; }
+function yirPresent(){
+  if(yirPresent.c && yirPresent.c.n === DATA.length + '|' + MISSING.size) return yirPresent.c;
+  const art = new Set(), alb = new Set(), hm = MISSING.size;
+  for(const r of DATA){ if(r.rk && hm && MISSING.has(r.rk)) continue; art.add(lc(r.artist)); alb.add(kAlb(r.album, r.artist)); }
+  return yirPresent.c = {n: DATA.length + '|' + MISSING.size, art, alb};
+}
+function yirPageHtml(d, o){
+  const X = !!o.exp, L = X ? {...YT, ...YE} : YT, loc = X ? 'en-US' : 'de-DE', nf = n => Math.round(n).toLocaleString(loc);
+  const P = X ? null : yirPresent();
+  const lab = c => c.k === 'all' ? [L.all, L.allsub] : c.k === 'y' ? [String(c.from), L.newsub] : [c.from === c.to ? String(c.from) : (c.to === c.from + 9 ? `${c.from}${L.dec}` : `${c.from}–${c.to}`), ''];
+  const cov = (kind, o2) => X ? `<img class="cov${kind === 'artist' ? ' round' : ''}" width="34" height="34" data-src="/img/q/${kind}?k=${encodeURIComponent(SESSION)}&w=68${o2.n != null ? '&n=' + encodeURIComponent(o2.n) : ''}${o2.s ? '&s=' + encodeURIComponent(o2.s) : ''}${o2.rk ? '&rk=' + o2.rk : ''}" alt="">` : covq(kind, o2, 34, kind === 'artist');
+  const li = (e, i, kind, cm) => {
+    const max = cm[0].n || 1, name = esc(e.name), sub = e.sub ? esc(e.sub) : '';
+    let nm, img;
+    if(kind === 'art'){ img = cov('artist', {n: e.name}); nm = (!X && P.art.has(lc(e.name))) ? `<a href="#" class="lnk" data-ya="${esc(e.name)}">${name}</a>` : name; }
+    else if(kind === 'rel'){ img = cov('album', {n: e.name, s: e.sub}); nm = (!X && P.alb.has(kAlb(e.name, e.sub))) ? `<a href="#" class="lnk" data-yb="${name}" data-yaa="${sub}">${name}</a>` : name; }
+    else { img = e.rk ? cov('track', {rk: e.rk}) : ''; nm = (!X && e.rk && !MISSING.has(e.rk)) ? `<a href="#" class="lnk" data-yt="${e.rk}" data-yn="${name}" data-ys="${sub}">${name}</a>` : name; }
+    return `<li><i class="fill" style="width:${Math.max(18, e.n / max * 100).toFixed(1)}%"></i><span class="rk">${i + 1}</span>${img}<span class="nm">${nm}${sub ? `<small>${sub}</small>` : ''}</span><span class="ct">${nf(e.n)}</span></li>`;
+  };
+  const box = (c, ci, kind, title) => `<div class="ybox"><h4>${title}</h4><ol>${c[kind].map((e, i) => li(e, i, kind, c[kind])).join('')}</ol>${X || !c[kind].length ? '' : `<a href="#" class="ymore" data-yc="${ci}" data-yk="${kind}">${L.more}</a>`}</div>`;
+  const ds = new Date(d.stand + 'T00:00:00'), dstr = X ? ds.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : ds.toLocaleDateString('en-GB');
+  const k = d.kpi, kp = [[L.plays, nf(k.plays)], [L.time, k.ms ? fmtTime(k.ms) : '–'], [L.artists, nf(k.artists)], [L.tracks, nf(k.tracks)], [L.albums, nf(k.albums)], [L.avg, k.avg.toFixed(1).replace('.', X ? '.' : ',')]];
+  const cols = d.cols.map((c, ci) => { const [t, s] = lab(c); return `<section class="ycol"><h3>${t}${s ? `<span>${s}</span>` : ''}</h3>${box(c, ci, 'art', L.art)}${box(c, ci, 'rel', L.rel)}${box(c, ci, 'trk', L.trk)}</section>`; });
+  const {per, sizes} = yirSizes(cols.length); let pos = 0, rows = '';
+  for(const sz of sizes){ rows += `<div class="yrow">${cols.slice(pos, pos + sz).join('')}</div>`; pos += sz; }
+  const hmx = Math.max(1, ...d.heat.flat());
+  let heat = '<div></div>' + Array.from({length: 24}, (_, i) => `<div class="h">${i % 3 === 0 ? i : ''}</div>`).join('');
+  L.days.forEach((dn, i) => { heat += `<div class="d">${dn}</div>` + d.heat[i].map(v => `<div class="c" style="opacity:${v ? Math.max(.08, v / hmx).toFixed(2) : .04}"></div>`).join(''); });
+  const nyr = d.noyear ? `<div class="ynote">${nf(d.noyear)} ${L.noyear}</div>` : '';
+  const head = X ? '' : `<div class="ybar"><button id="yback">${YT.back}</button><span class="hint">${YT.intro}</span><span style="flex:1"></span><button id="yrecalc">${YT.recalc}</button><button id="yexp" class="primary">${YT.exp}</button></div>`;
+  return head + `<div class="yh"><h1>${L.head} ${d.year}</h1><span>${L.stand}${X ? ' ' : ': '}${dstr}</span></div><div class="ykpis">${kp.map(([l, v]) => `<div class="ykpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div><div class="ycols" style="--per:${per}">${rows}</div><div class="yheat"><h4>${L.heat}</h4><div class="heat">${heat}</div></div>${nyr}`;
+}
+const YIR_CSS = `
+.yw{color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.yw,.yw *{box-sizing:border-box}
+.yw .yh{display:flex;align-items:baseline;gap:18px;margin:6px 0 4px;flex-wrap:wrap}
+.yw .yh h1{margin:0;font-size:46px;font-style:italic;letter-spacing:.5px;display:block}
+.yw .yh span{color:var(--mute);font-size:17px}
+.yw .ykpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:16px 0 26px}
+.yw .ykpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.yw .ykpi b{display:block;font-size:24px}.yw .ykpi span{color:var(--mute);font-size:13px}
+.yw .ycols{display:flex;flex-direction:column;gap:6px}
+.yw .yrow{display:flex;justify-content:center;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.yw .ycol{flex:0 0 calc((100% - (var(--per) - 1) * 18px) / var(--per));min-width:0}
+.yw .ycol h3{margin:0 0 10px;font-size:22px;font-style:italic;padding:0 4px;display:flex;flex-direction:column;gap:2px;min-height:58px;justify-content:flex-end}
+.yw .ycol h3 span{font-size:12px;font-style:normal;font-weight:400;color:var(--mute);letter-spacing:.04em}
+.yw .ybox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 10px 8px;margin-bottom:14px}
+.yw .ybox h4{margin:2px 4px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+.yw .ybox ol{list-style:none;margin:0;padding:0}
+.yw .ybox li{position:relative;display:flex;gap:8px;align-items:center;padding:5px;border-radius:5px;overflow:hidden;min-height:44px}
+.yw .ybox li .fill{position:absolute;left:0;top:0;bottom:0;background:var(--bar);opacity:.7;z-index:0}
+.yw .ybox li>*{position:relative;z-index:1}
+.yw .ybox .rk{width:16px;text-align:right;color:var(--mute);font-size:12px;flex:none}
+.yw .ybox img.cov{width:34px;height:34px;flex:none;display:block;border-radius:6px;margin:0}
+.yw .ybox img.cov.round{border-radius:50%}
+.yw .ybox .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:1.2}
+.yw .ybox .nm small{display:block;color:var(--mute);font-size:12px;margin:0;overflow:hidden;text-overflow:ellipsis}
+.yw .ybox .ct{font-weight:600;font-variant-numeric:tabular-nums;font-size:14px}
+.yw .ymore{display:block;text-align:right;font-size:12px;padding:2px 6px 0;color:var(--acc)}
+.yw .yheat{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.yw .yheat h4{margin:0 0 10px;font-size:14px}
+.yw .heat{display:grid;grid-template-columns:34px repeat(24,1fr);gap:3px;font-size:11px;color:var(--mute)}
+.yw .heat .c{height:24px;border-radius:3px;background:var(--acc)}.yw .heat .h{text-align:center}.yw .heat .d{align-self:center}
+.yw .ynote{margin-top:14px;color:var(--mute);font-size:13px}
+.yw .ybar{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
+@media(max-width:1000px){.yw .ykpis{grid-template-columns:repeat(3,1fr)}.yw .ycol{flex-basis:100%}}
+.yw.yx{padding:44px 56px 40px}
+.yw.yx .yrow{flex-wrap:nowrap}
+.yw .ytop{display:flex;align-items:center;gap:34px;padding:30px 36px;border-radius:22px;border:1px solid rgba(192,99,138,.35);box-shadow:0 10px 40px rgba(0,0,0,.45);margin-bottom:26px}
+.yw .ytop .logo{display:block;line-height:0;border-radius:28px;box-shadow:0 0 0 1px rgba(192,99,138,.5),0 8px 30px rgba(192,99,138,.35)}
+.yw .ytop .yt{flex:1;font-size:64px;line-height:1.05;letter-spacing:.3px;font-weight:700;-webkit-background-clip:text;background-clip:text;color:transparent}
+.yw .ytop .yq{display:flex;align-items:center;gap:16px;font-size:20px}
+.yw .ytop .yq svg{width:136px;height:136px;border-radius:12px;padding:12px}
+`;
+const YIR_THEME = {
+  dark: {vars: '--bg:#161615;--card:rgba(32,28,31,.82);--ink:#ece9e2;--mute:#9a968c;--line:#3a2f36;--acc:#c0638a;--bar:#4a2c3a',
+    bg: 'radial-gradient(900px 700px at 4% 1%,rgba(236,64,140,.60),transparent 62%),radial-gradient(800px 900px at 100% 6%,rgba(110,30,150,.55),transparent 62%),radial-gradient(900px 800px at 104% 30%,rgba(190,30,110,.50),transparent 62%),radial-gradient(800px 900px at -4% 42%,rgba(130,16,60,.60),transparent 62%),radial-gradient(800px 700px at 100% 58%,rgba(240,96,120,.30),transparent 62%),radial-gradient(900px 900px at 0% 76%,rgba(104,28,130,.50),transparent 62%),radial-gradient(1100px 800px at 60% 102%,rgba(236,64,140,.50),transparent 62%),linear-gradient(170deg,#040304 0%,#1a0914 30%,#07050a 55%,#1d0a1a 78%,#060406 100%)',
+    top: 'linear-gradient(120deg,rgba(192,99,138,.30),rgba(20,12,17,.85) 55%,rgba(8,7,8,.9))', title: 'linear-gradient(90deg,#fff,#f3b3cf 55%,#e57aa6)', qr: '#1a0f16', qrbg: '#ffffff'},
+  light: {vars: '--bg:#f6f5f2;--card:rgba(255,255,255,.86);--ink:#1d1d1b;--mute:#76736c;--line:#ead9e1;--acc:#a63d68;--bar:#f0cfdf',
+    bg: 'radial-gradient(900px 700px at 4% 1%,rgba(244,130,176,.65),transparent 62%),radial-gradient(800px 900px at 100% 6%,rgba(214,186,245,.65),transparent 62%),radial-gradient(900px 800px at 104% 30%,rgba(248,160,196,.60),transparent 62%),radial-gradient(800px 900px at -4% 42%,rgba(255,200,180,.60),transparent 62%),radial-gradient(800px 700px at 100% 58%,rgba(244,130,176,.40),transparent 62%),radial-gradient(900px 900px at 0% 76%,rgba(222,190,248,.55),transparent 62%),radial-gradient(1100px 800px at 60% 102%,rgba(244,130,176,.55),transparent 62%),linear-gradient(170deg,#ffffff 0%,#fdeef4 30%,#fff 55%,#fbe6f0 78%,#fff 100%)',
+    top: 'linear-gradient(120deg,rgba(236,150,186,.55),rgba(255,255,255,.9) 60%,#fff)', title: 'linear-gradient(90deg,#7d1f4a,#c0306f)', qr: '#1a0f16', qrbg: '#ffffff'}};
+const YIR_LOGO = '<svg viewBox="0 0 64 64" width="132" height="132"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg>';
+(() => { const st = document.createElement('style'); st.id = 'yircss'; st.textContent = YIR_CSS; document.head.appendChild(st); })();
+function yirWire(d){
+  const root = $('yir');
+  $('yback').onclick = () => navBack();
+  $('yrecalc').onclick = () => yirRecalc(d.year);
+  $('yexp').onclick = () => yirExport(d);
+  root.querySelectorAll('a[data-ya]').forEach(a => a.onclick = ev => { ev.preventDefault(); const n = a.dataset.ya; goLib(() => showArtistByName(n), a.closest('li').querySelector('img.cov')); });
+  root.querySelectorAll('a[data-yb]').forEach(a => a.onclick = ev => { ev.preventDefault(); const n = a.dataset.yb, s = a.dataset.yaa; goLib(() => showAlbumBy(n, s), a.closest('li').querySelector('img.cov')); });
+  root.querySelectorAll('a[data-yt]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack([{rk: +a.dataset.yt, title: a.dataset.yn, artist: a.dataset.ys, dur: 0}], 0, true); });
+  root.querySelectorAll('a.ymore').forEach(a => a.onclick = ev => { ev.preventDefault(); yirMore(d, d.cols[+a.dataset.yc], a.dataset.yk); });
+}
+/* "mehr": die Statistikseite oeffnet live (nicht eingefroren) mit vorbelegten Filtern */
+function yirMore(d, c, kind){
+  showTab('ana');
+  const a = `${d.year}-01-01`, z = `${d.year}-12-31`;
+  $('from').value = a < $('from').min ? $('from').min : a; $('to').value = z > $('to').max ? $('to').max : z;
+  $('yfrom').value = c.k === 'all' ? '' : c.from; $('yto').value = c.k === 'all' ? '' : c.to; $('noyear').checked = false;
+  state.genres.clear(); $('user').value = ''; buildGenres();
+  const tn = $('topn'); if(+tn.value < 50) tn.value = '50';
+  render();
+  const l = $({art: 'l-artist', rel: 'l-album', trk: 'l-track'}[kind]); if(l && l.parentElement) l.parentElement.scrollIntoView({block: 'start'});
+}
+async function showYir(y){
+  let d; busy(true);
+  try { await Promise.all([loadTrkMaps(), SINGLES_P]); } catch(e){}      /* Links der Seite brauchen die geladene Bibliothek (welche Titel/Alben es noch gibt) */
+  try { d = (await call('POST', '/api/yir/get', {year: y})).data; } catch(e){ d = null; } finally { busy(false); }
+  if(!d || d.none) return note(YT.fail, 4000);
+  const fresh = navEnter(); LASTPAGE = () => showYir(y); if(fresh) histPush('page', LASTPAGE, true);
+  YIR.cur = d;
+  const sy = window.scrollY;
+  showTab('yir');
+  const el = $('yir'); el.innerHTML = `<div class="yw">${yirPageHtml(d, {})}</div>`;
+  yirWire(d); window.scrollTo(0, 0); yirPreload();
+}
+/* Auf den Rueckblick-Seiten werden alle Cover sofort geladen (zuerst die im Sichtbereich, dann der Rest von oben nach unten), damit beim Scrollen keine Platzhalter stehen */
+function yirPreload(){
+  const imgs = [...$('yir').querySelectorAll('img[data-src]')].filter(i => !i.getAttribute('src'));
+  const vis = i => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight + 150; };
+  imgs.sort((a, b) => vis(b) - vis(a));      /* stabil: Sichtbare zuerst, Rest in Seitenreihenfolge */
+  imgs.forEach(i => { i.dataset.pre = '1'; imgIO.unobserve(i); IMGQ.push(i); });
+  pumpImg();
+}
+async function yirRecalc(y){
+  busy(true);
+  try {
+    await Promise.all([loadTrkMaps(), SINGLES_P]);
+    const r = await call('GET', '/api/yir'); YIR.now = r.now; const Y = +YIR.now.slice(0, 4);
+    const rows = (yirGroups().get(y)) || [];
+    const d = await yirBuild(y, rows, YIR.now, y < Y ? 'past' : 'dec', y < Y);
+    await yirSave(y, d); YIR.cur = d;
+    $('yir').innerHTML = `<div class="yw">${yirPageHtml(d, {})}</div>`; yirWire(d); yirPreload(); note(YT.recalcok, 2500);
+  } catch(e){ note('Error: ' + e.message, 5000); }
+  finally { busy(false); }
+}
+/* JPG-Export: aus den gespeicherten Daten, immer im aktuell eingestellten Design, ohne Links */
+async function yirExport(d){
+  const btn = $('yexp'); btn.disabled = true; const t0 = btn.textContent; btn.textContent = YT.expbusy;
+  const host = document.createElement('div');
+  try {
+    const th = YIR_THEME[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
+    const {per} = yirSizes(d.cols.length), W = Math.max(1300, per * 420 + (per - 1) * 18 + 112);
+    const qr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${YQR.n} ${YQR.n}" style="background:${th.qrbg}"><path fill="${th.qr}" d="${YQR.d}"/></svg>`;
+    const top = `<div class="ytop" style="background:${th.top}"><span class="logo">${YIR_LOGO}</span><div class="yt" style="background-image:${th.title}">CrateLens for Plex</div><div class="yq"><div>Get it on GitHub</div>${qr}</div></div>`;
+    host.style.cssText = `position:absolute;left:-99999px;top:0;width:${W}px`;
+    host.innerHTML = `<div class="yw yx" style="${th.vars};background:${th.bg};width:${W}px">${top}${yirPageHtml(d, {exp: true})}</div>`;
+    document.body.appendChild(host);
+    const imgs = [...host.querySelectorAll('img[data-src]')], cache = new Map();
+    const inline = async im => { const u = im.dataset.src; if(!cache.has(u)) cache.set(u, fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => '')); const v = await cache.get(u); if(v) im.setAttribute('src', v); else im.style.visibility = 'hidden'; im.removeAttribute('data-src'); };
+    for(let i = 0; i < imgs.length; i += 6) await Promise.all(imgs.slice(i, i + 6).map(inline));
+    const node = host.firstChild, H = Math.ceil(node.getBoundingClientRect().height);
+    const css = YIR_CSS.replace(/\n/g, ' ');
+    const xml = new XMLSerializer().serializeToString(node);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${css}</style>${xml}</div></foreignObject></svg>`;
+    const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.fillStyle = '#111'; cx.fillRect(0, 0, W, H); cx.drawImage(img, 0, 0);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', .92));
+    if(!blob) throw new Error('canvas');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CrateLens_Musical_Journey_${d.year}.jpg`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch(e){ note(YT.experr + (e && e.message ? ': ' + e.message : ''), 6000); }
+  finally { host.remove(); btn.disabled = false; btn.textContent = t0; }
+}
+/* ---------- Design: dunkel (Standard) oder hell, Umschalter oben rechts ---------- */
+function applyTheme(t, save){
+  t = t === 'light' ? 'light' : 'dark'; document.documentElement.dataset.theme = t;
+  const b = $('themebtn'); if(b){ $('themeico').textContent = t === 'dark' ? '☀' : '☾'; b.title = t === 'dark' ? YT.tolight : YT.todark; }
+  if(save){ try { if(SESSION) call('POST', '/api/prefs', {theme: t}).catch(() => {}); else localStorage.setItem('theme', t); } catch(e){} }
+}
+YT.tolight = 'Switch to the light theme'; YT.todark = 'Switch to the dark theme';
+$('themebtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true);
+(async () => { let t = 'dark'; try { if(SESSION) t = (await call('GET', '/api/prefs')).theme || 'dark'; else t = localStorage.getItem('theme') || 'dark'; } catch(e){} applyTheme(t, false); })();
+
 [
-  'renderHome','renderLib','loadLib','loadPlaylists','openPlaylist','loadCollections','openCollection','showArtist','showAlbumBy'
+  'renderLib','loadLib','openPlaylist','openCollection','showArtist','showAlbumBy'
 ].forEach(n => { window[n] = withBusy(window[n]); });
+/* Playlists/Collections: beim erneuten Oeffnen des Reiters kein Ladeschleier (alter Stand sofort, Auffrischen im Hintergrund) */
+{ const lp = withBusy(loadPlaylists), lc2 = withBusy(loadCollections), rawP = loadPlaylists, rawC = loadCollections;
+  window.loadPlaylists = (k, swr) => (swr && PL.list.length ? rawP : lp)(k, swr);
+  window.loadCollections = (k, swr) => (swr && (COL.list.album.length + COL.list.artist.length) ? rawC : lc2)(k, swr); }
 if(SESSION){
   busy(true);
   $('tabs').hidden = false; $('plsave').hidden = false; $('lupd').hidden = false; $('relpush').hidden = false; $('cwlbl').hidden = false; loadCloseWarn(); relPushRefresh().then(st => { if(st && st.busy) relPushWatch(st); });
   Promise.all([call('GET','/api/settings').catch(() => ({})), call('GET','/api/history')])
-    .then(([s, r]) => { setExcl(s); init(r.rows); showTab('home'); call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) render(); }).catch(() => {}); })
+    .then(([s, r]) => { setExcl(s); init(r.rows); showTab('home'); SINGLES_P = call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) statsRefresh(); }).catch(() => {}); })
     .catch(e => { $('nodata').hidden = false; $('nodata').textContent = 'Error while loading: ' + e.message; })
     .finally(() => busy(false));
 } else {
@@ -2351,6 +2823,10 @@ STATE = {"base": None, "token": None, "section": None, "rows": [], "lib": [], "m
 def set_thumbs(albums, athumb):
     STATE["thumbs"]["album"] = {k: v.get("thumb") for k, v in (albums or {}).items() if isinstance(v, dict) and v.get("thumb")}
     STATE["thumbs"]["artist"] = {k: v for k, v in (athumb or {}).items() if v}
+    try:
+        _thumb_overrides_apply()
+    except Exception:
+        pass
 
 
 # ---------------- Plex-API ----------------
@@ -2381,11 +2857,12 @@ def check_secure(base):
 
 def api(base, token, path, method="GET", **params):
     check_secure(base)
+    tmo = params.pop("_timeout", 60)
     params["X-Plex-Token"] = token
     url = base.rstrip("/") + path + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, method=method, headers=_hdrs())
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=tmo) as r:
             body = r.read().decode("utf-8")
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"Plex responded with HTTP {e.code} ({method} {path})")
@@ -2650,13 +3127,23 @@ def merge_rows(old, new):
 
 
 # ---------------- Playlists ----------------
+def _key_ok(v):
+    """Sitzungsschluessel im konstanten Zeitaufwand vergleichen."""
+    try:
+        return secrets.compare_digest(str(v or "").encode("utf-8"), str(STATE["key"]).encode("utf-8"))
+    except Exception:
+        return False
+
+
 def conn():
     if not (STATE["base"] and STATE["token"]):
         raise RuntimeError("Not connected to Plex. Click “Reconnect” in the program window.")
+    check_secure(STATE["base"])      # auch Bilder, Stream und Poster-Upload (Token in der Adresse) nur verschluesselt, ausser im lokalen Netz
     return STATE["base"], STATE["token"]
 
 
 RAT = {"t": {}, "a": {}, "ts": 0.0, "busy": False, "err": "", "th": None, "loaded": False}
+HB = {"busy": False}          # laeuft gerade eine Verlaufsabfrage bei Plex (Anzeige der Hintergrundprozesse)
 
 
 def ratings_load():
@@ -3033,10 +3520,74 @@ def live_play(rk, dur, force=False):
                "genres": t.get("genres") or [], "user": user, "rk": rk, "dur": t.get("dur") or dur}
         LIVE.append(row)
         ix["PLY"][i] += 1; ix["LST"][i] = ts; ix["LSN"][i] = _digits(ts)
+        old_sig = ix["sig"]
         ix["sig"] = (id(STATE["lib"]), len(STATE["lib"]), id(STATE["rows"]), len(STATE["rows"]), len(LIVE))
         ix["rki_sig"] = ix["sig"]
+        # Die teuren Zwischenspeicher (Zeitstempel je Titel, Titelgruppen) nicht verwerfen, sondern um diese eine Wiedergabe ergaenzen: so bleibt die Startseite nach jedem neuen Titel schnell
+        # (ohne das wurden sie bei sehr grossen Bibliotheken nach jedem Titelstart mehrere Sekunden lang neu berechnet). Kopie beim Schreiben, damit parallel lesende Anfragen nichts davon merken.
+        try:
+            if ix.get("tsd") is not None and ix.get("tsd_sig") == old_sig:
+                d = ix["tsd"]
+                was = i in d
+                if was:
+                    d[i] = d[i] | {ts}      # vorhandener Schluessel: die Groesse des Dicts aendert sich nicht
+                else:
+                    d = dict(d); d[i] = {ts}; ix["tsd"] = d
+                ix["tsd_sig"] = ix["sig"]
+                if ix.get("clu") is not None and ix.get("clu_sig") == old_sig:
+                    if was:
+                        ix["clu_sig"] = ix["sig"]      # derselbe Titel war schon gespielt: die Gruppen bleiben gleich
+                    elif _clu_add(ix, i, d):
+                        ix["clu_sig"] = ix["sig"]      # erster Play dieses Titels: nur die Gruppen mit gleichem Titelschluessel werden neu gebildet; scheitert etwas, bleibt der Stand veraltet und alles wird wie bisher komplett neu berechnet
+        except Exception:
+            pass
         ix["fcache"] = None
         return {"row": row, "alb": t.get("alb"), "art": t.get("art")}
+
+
+def _clu_add(ix, i, d):
+    """Titel i wurde zum ersten Mal gespielt (d: neue Zeitstempel je Titel, enthaelt i). Die Titelgruppen (_clusters) zerfallen vollstaendig nach dem Titelschluessel (_tkey: Titel ohne feat.-Zusatz):
+    gleicher Artist+Titel, Dauer-/Jahresvergleich und die Zusatzregel A & B <-> A feat. B verbinden nur Titel mit gleichem Schluessel. Deshalb genuegt es, alle gespielten Titel mit dem Schluessel von i
+    neu zu gruppieren und nur die betroffenen Gruppen zu ersetzen; das Ergebnis ist dasselbe wie bei der Neuberechnung ueber alle Titel (bis auf die Reihenfolge der Gruppen in der Liste).
+    Laeuft unter der Sperre von live_play, deshalb nur bereits vorhandene Zwischenspeicher nutzen. Gibt False zurueck, wenn etwas nicht passt (dann wird wie bisher komplett neu berechnet)."""
+    pi = ix.get("pidx")
+    bt = pi.get("bytitle") if pi else None
+    if bt is None:
+        return False
+    lib, cls, cmap = ix["lib"], ix["clu"], ix["clmap"]
+    S = [j for j in bt.get(_tkey(lib[i]["title"]), ()) if j in d]
+    if i not in S:
+        return False
+    old = set()
+    for j in S:
+        if j != i:
+            k = cmap.get(j)
+            if k is None:
+                return False
+            old.add(k)
+    if {m for k in old for m in cls[k]} != set(S) - {i}:
+        return False      # die alten Gruppen liegen nicht vollstaendig im Schluessel: Sicherheitsabbruch
+    new = _clusters(ix, S)
+    if {m for c in new for m in c} != set(S):
+        return False
+    cls2, cm2 = list(cls), dict(cmap)      # Kopie beim Schreiben, damit parallel lesende Anfragen nichts davon merken
+    free = sorted(old)
+    for c in new:
+        if free:
+            k = free.pop(0); cls2[k] = c
+        else:
+            k = len(cls2); cls2.append(c)
+        for m in c:
+            cm2[m] = k
+    for k in sorted(free, reverse=True):      # uebrige freie Plaetze schliessen: letzte Gruppe nachruecken
+        last = len(cls2) - 1
+        if k != last:
+            mv = cls2[last]; cls2[k] = mv
+            for m in mv:
+                cm2[m] = k
+        cls2.pop()
+    ix["clu"], ix["clmap"] = cls2, cm2
+    return True
 
 
 def history_refresh(days=None):
@@ -3202,7 +3753,7 @@ def history_refresh(days=None):
 
 def bg_busy():
     """Laeuft im Programm gerade ein Hintergrundvorgang (Aktualisierung aus Plex, Plays-Uebertragung, Bild-/Bewertungsabgleich)?"""
-    return bool(LUPD.get("busy") or FJOB.get("busy") or RAT.get("busy") or _TH_BUSY.locked() or RP.get("busy"))
+    return bool(LUPD.get("busy") or FJOB.get("busy") or RP.get("busy"))      # nur Vorgaenge, die der Nutzer angestossen hat; stille automatische Abfragen (Bewertungen, Bildabgleich) gehoeren nicht dazu
 
 
 LUPD = {"busy": False, "msg": "", "err": None, "res": None}
@@ -3480,11 +4031,69 @@ def relman_load():
 # ---------------------------------------------------------------- Albumtyp nach Plex schreiben (Format / Subformat des Albums; die Musikdateien bleiben unberuehrt)
 REL_PLEX = {"Album": ("Album", None), "EP": ("EP", None), "Single": ("Single", None), "Live": ("Album", "Live"), "Compilation": ("Album", "Compilation"),
             "Remix": ("Album", "Remix"), "Soundtrack": ("Album", "Soundtrack"), "Demo": ("Album", "Demo"), "Mixtape": ("Album", "Mixtape/Street"), "DJ Mix": ("Album", "DJ Mix")}
-PUSH_INTERVAL = 10      # Sekunden zwischen zwei Albumtypen: Plex wird hoechstens mit einem Album je Intervall belastet (dauert bei vielen Eintraegen entsprechend lange)
+PUSH_INTERVAL = 20      # Voreinstellung: Sekunden zwischen zwei Albumtypen (im Fenster des Knopfs einstellbar, PUSH_MIN bis PUSH_MAX; Plex wird hoechstens mit einem Album je Pause belastet)
+PUSH_MIN, PUSH_MAX = 1, 600
 PUSH_SLEEP = time.sleep      # austauschbar (Tests)
-RP = {"busy": False, "done": 0, "total": 0, "ok": 0, "fail": 0, "err": "", "interval": PUSH_INTERVAL}
-RP_DIAG = []
+RP = {"busy": False, "done": 0, "total": 0, "ok": 0, "fail": 0, "err": "", "interval": PUSH_INTERVAL, "fails": []}
+RP_DIAG_FILE = "albumtyp_plex_diagnose.json"
+RP_DIAG_MAX = 300
+_DIAG_LOCK = threading.Lock()
+
+
+def _diag_add(entry):
+    """Eintrag in die Diagnosedatei (bleibt ueber Sitzungen erhalten; auch Abbrueche mit der Antwort von Plex)."""
+    entry = dict(entry); entry["zeit"] = datetime.now().isoformat(timespec="seconds")
+    with _DIAG_LOCK:
+        try:
+            old = json.loads((DATA / RP_DIAG_FILE).read_text(encoding="utf-8"))
+            old = old if isinstance(old, list) else []
+        except Exception:
+            old = []
+        old.append(entry)
+        try:
+            (DATA / RP_DIAG_FILE).write_text(json.dumps(old[-RP_DIAG_MAX:], ensure_ascii=False, indent=1), encoding="utf-8")
+        except Exception:
+            pass
+
+
+def _tagnorm(x):
+    """Plex-Werte vergleichen ohne Gross-/Kleinschreibung, Leerzeichen und Bindestriche („DJ Mix“ = „dj-mix“)."""
+    return re.sub(r"[^a-z0-9]+", "", _lc(x or ""))
 _PUSH_LOCK = threading.Lock()
+
+
+def _push_clamp(v):
+    try:
+        v = float(v)
+        if v != v:
+            return None
+    except (TypeError, ValueError):
+        return None
+    return int(max(PUSH_MIN, min(PUSH_MAX, round(v))))
+
+
+def push_interval():
+    """Eingestellte Pause zwischen zwei Alben (zuletzt benutzter Wert, sonst die Voreinstellung)."""
+    return _push_clamp(_prefs_read().get("relpush_interval")) or PUSH_INTERVAL
+
+
+def _pushlog_set(alb, val):
+    """Interne Sicherung: vor dem Senden wird das Album als \"gesendet\" vermerkt und erst nach der bestaetigten Uebernahme in Plex wieder ausgetragen. Nach einem Abbruch
+    (Absturz, Fenster geschlossen, Netzfehler) stehen nur Alben darin, deren Uebernahme nicht bestaetigt ist; sie werden beim naechsten Start zuerst erneut uebertragen. Wird nicht angezeigt."""
+    with _PUSH_LOCK:
+        d = _prefs_read()
+        lg = d.get("reltype_pushlog") if isinstance(d.get("reltype_pushlog"), dict) else {}
+        if val is None:
+            lg.pop(str(alb), None)
+        else:
+            lg[str(alb)] = val
+        d["reltype_pushlog"] = lg
+        _prefs_write(d)
+
+
+def _pushlog_read():
+    lg = _prefs_read().get("reltype_pushlog")
+    return lg if isinstance(lg, dict) else {}
 
 
 def _pushed_read():
@@ -3538,41 +4147,52 @@ def plex_push_type(alb, kind):
     m = rd()
     cf, cs = [x.get("tag") for x in (m.get("Format") or []) if x.get("tag")], [x.get("tag") for x in (m.get("Subformat") or []) if x.get("tag")]
     params = {"type": 9, "id": alb, "format.locked": 1, "subformat.locked": 1}
-    low = lambda l: [_lc(x) for x in l]
-    gone_f = [x for x in cf if _lc(x) != _lc(fmt)]
+    low = lambda l: [_tagnorm(x) for x in l]
+    gone_f = [x for x in cf if _tagnorm(x) != _tagnorm(fmt)]
     if gone_f:
         params["format[].tag.tag-"] = ",".join(gone_f)
-    if _lc(fmt) not in low(cf):
+    if _tagnorm(fmt) not in low(cf):
         params["format[0].tag.tag"] = fmt
-    gone_s = [x for x in cs if not sub or _lc(x) != _lc(sub)]
+    gone_s = [x for x in cs if not sub or _tagnorm(x) != _tagnorm(sub)]
     if gone_s:
         params["subformat[].tag.tag-"] = ",".join(gone_s)
-    if sub and _lc(sub) not in low(cs):
+    if sub and _tagnorm(sub) not in low(cs):
         params["subformat[0].tag.tag"] = sub
+    t0 = time.time()
     api(b, t, f"/library/sections/{sec}/all", method="PUT", **params)
-    m2 = rd()
-    nf, ns = [x.get("tag") for x in (m2.get("Format") or []) if x.get("tag")], [x.get("tag") for x in (m2.get("Subformat") or []) if x.get("tag")]
-    ok = set(low(nf)) == {_lc(fmt)} and set(low(ns)) == ({_lc(sub)} if sub else set())
+
+    def check():
+        m2 = rd()
+        nf, ns = [x.get("tag") for x in (m2.get("Format") or []) if x.get("tag")], [x.get("tag") for x in (m2.get("Subformat") or []) if x.get("tag")]
+        return nf, ns, set(low(nf)) == {_tagnorm(fmt)} and set(low(ns)) == ({_tagnorm(sub)} if sub else set())
+    nf, ns, ok = check()
+    if not ok:
+        PUSH_SLEEP(1.5)       # Plex uebernimmt die Aenderung mitunter einen Moment spaeter: noch einmal lesen
+        nf, ns, ok = check()
     msg = "" if ok else f"Plex then reports format “{', '.join(nf) or '–'}” and subformat “{', '.join(ns) or '–'}” (expected: {fmt}{' + ' + sub if sub else ''})"
-    RP_DIAG.append({"alb": alb, "typ": kind, "vorher": [cf, cs], "gesendet": {k: v for k, v in params.items()}, "danach": [nf, ns], "ok": ok})
-    try:
-        (DATA / "albumtyp_plex_diagnose.json").write_text(json.dumps(RP_DIAG[-60:], ensure_ascii=False, indent=1), encoding="utf-8")
-    except Exception:
-        pass
+    _diag_add({"alb": alb, "typ": kind, "vorher": [cf, cs], "gesendet": {k: v for k, v in params.items()}, "danach": [nf, ns], "ok": ok, "dauer_s": round(time.time() - t0, 1)})
     return ok, msg
 
 
 def rel_push_one(alb, kind):
     """Einzelner Albumtyp nach Plex; merkt sich bei Erfolg, dass der Stand uebertragen ist. Fehler werden als Meldung zurueckgegeben, nie geworfen."""
+    _pushlog_set(alb, {"typ": kind, "phase": "gesendet", "ts": int(time.time())})
+    t00 = time.time()
     try:
         if kind is None:
             rel_unlock(alb)
+            _pushlog_set(alb, None)
             return {"ok": True, "msg": ""}
         ok, msg = plex_push_type(alb, kind)
     except Exception as e:
+        _pushlog_set(alb, {"typ": kind, "phase": "offen", "ts": int(time.time())})
+        _diag_add({"alb": alb, "typ": kind, "ok": False, "fehler": f"{type(e).__name__}: {e}"[:300], "dauer_s": round(time.time() - t00, 1)})
         return {"ok": False, "msg": str(e)[:200]}
     if ok:
         _pushed_write({alb: kind})
+        _pushlog_set(alb, None)
+    else:
+        _pushlog_set(alb, {"typ": kind, "phase": "offen", "ts": int(time.time())})
     return {"ok": ok, "msg": msg}
 
 
@@ -3609,6 +4229,9 @@ def rel_pending():
         if v == UNLOCK_MARK and k not in man:
             try: out.append((int(k), None))
             except ValueError: pass
+    sent = {k for k, v in _pushlog_read().items() if isinstance(v, dict) and v.get("phase") == "gesendet"}
+    if sent:                    # unterbrochene Albumtypen (gesendet, aber nicht bestaetigt) zuerst, damit keiner liegen bleibt
+        out.sort(key=lambda x: 0 if str(x[0]) in sent else 1)
     return out
 
 
@@ -3616,19 +4239,26 @@ def rel_push_status():
     """Stand des Abgleichs plus Zahl der noch nicht uebertragenen manuellen Albumtypen."""
     d = dict(RP)
     d["pending"] = max(0, RP["total"] - RP["done"]) if RP["busy"] else len(rel_pending())
+    if not RP["busy"]:
+        d["interval"] = push_interval()
+    d["default"] = PUSH_INTERVAL
     return d
 
 
-def rel_push_start():
+def rel_push_start(interval=None):
     """Alle noch nicht uebertragenen manuellen Albumtypen im Hintergrund nach Plex schreiben, nur ueber den eigenen Knopf, und gebremst: ein Album je PUSH_INTERVAL Sekunden
-    (dauert eine Anfrage laenger, wird entsprechend laenger gewartet). Ist bereits alles uebertragen, passiert nichts. Lehnt Plex die ersten drei Aenderungen ab, bricht der Abgleich ab.
+    (dauert eine Anfrage laenger, wird entsprechend laenger gewartet). Die Pause stellt der Nutzer im Fenster des Knopfs ein (Voreinstellung 20 s) und wird fuer das naechste Mal gemerkt. Ist bereits alles uebertragen, passiert nichts. Lehnt Plex die ersten drei Aenderungen ab, bricht der Abgleich ab.
     Der Stand wird nach jedem Album gespeichert; ein abgebrochener Abgleich setzt beim naechsten Start dort fort."""
     if RP["busy"]:
         return rel_push_status()
+    iv = _push_clamp(interval) or push_interval()
     items = rel_pending()
-    RP.update(busy=bool(items), done=0, total=len(items), ok=0, fail=0, err="", interval=PUSH_INTERVAL)
+    RP.update(busy=bool(items), done=0, total=len(items), ok=0, fail=0, err="", interval=iv, fails=[])
     if not items:
         return rel_push_status()
+    if interval is not None:
+        with _PUSH_LOCK:
+            d = _prefs_read(); d["relpush_interval"] = iv; _prefs_write(d)
 
     def work():
         first_fail = []
@@ -3642,11 +4272,12 @@ def rel_push_start():
                 else:
                     RP["fail"] += 1
                     first_fail.append(r["msg"])
+                    RP["fails"] = (RP.get("fails", []) + [f"Album {alb}: {r['msg'] or 'unknown reason'}"])[:5]
                     if RP["ok"] == 0 and RP["fail"] >= 3:
                         RP["err"] = first_fail[0] or "Plex did not accept the change"
                         break
                 if n < len(items) - 1:
-                    PUSH_SLEEP(max(PUSH_INTERVAL, 3 * (time.time() - t0)))
+                    PUSH_SLEEP(max(iv, 3 * (time.time() - t0)))
         except Exception as e:
             RP["err"] = str(e)[:200]
         finally:
@@ -3819,6 +4450,8 @@ def ensure_index():
             return LIBX
         if ALIAS:
             aliases_apply()
+        if not SNAP["tried"] and _snap_restore(lib, rows, sig):
+            return LIBX
         plays, last = {}, {}
         for r in list(rows) + LIVE:
             rk = r.get("rk")
@@ -4376,26 +5009,55 @@ def _bytitle(ix):
 _WARM_LOCK = threading.Lock()
 
 
+_WARM_PART1 = (lambda x: _pidx(x), lambda x: _all_tsd(x), lambda x: _played_clusters(x), lambda x: _year_artists(x, datetime.now().year), lambda x: _art_plays(x), lambda x: _bytitle(x), lambda x: track_merge())
+WARM_P1 = {"on": False}      # True, solange der erste Teil des Vorwaermens (alles, was Startseite und Statistik brauchen) laeuft
+
+
+def wait_warm(maxs=120):
+    """Anfragen, die dieselben Zwischenspeicher brauchen, warten auf das laufende Vorwaermen, statt sie parallel ein zweites Mal zu berechnen (das haette beide verdoppelt).
+    Es wird nur gewartet, nie etwas uebersprungen: danach laeuft der normale Weg (Zwischenspeicher vorhanden oder frisch berechnet)."""
+    end = time.time() + maxs
+    while WARM_P1["on"] and time.time() < end:
+        time.sleep(0.03)
+
+
 def warm_caches():
     """Zwischenspeicher fuer Artist-/Albumseiten und Artistliste direkt nach dem Start im Hintergrund vorbereiten (statt erst beim ersten Aufruf). Bricht ab, wenn sich die Bibliothek
-    waehrend der Berechnung aendert; alles wird ohnehin bei Aenderungen ueber die Signatur des Index erneuert und beim naechsten Zugriff frisch gebaut."""
+    waehrend der Berechnung aendert; alles wird ohnehin bei Aenderungen ueber die Signatur des Index erneuert und beim naechsten Zugriff frisch gebaut.
+    Teil 1: was Startseite und Statistik brauchen (Anfragen warten darauf); Teil 2: der Rest (Artist-/Albumseiten, Artistliste)."""
     if not STATE["lib"] or not _WARM_LOCK.acquire(blocking=False):
         return
     old_si = sys.getswitchinterval()
+    WARM_P1["on"] = True
     try:
         sys.setswitchinterval(0.001)      # waehrend des Vorwaermens wechseln die Threads oefter, damit Anfragen des Fensters schneller drankommen
         ix = ensure_index()
         sig0 = ix["sig"]
-        for fn in (_pidx, _all_tsd, _played_clusters, _art_plays, _balb, _bytitle, lambda x: track_merge(), lambda x: _feat_cases(x), lambda x: _year_artists(x, datetime.now().year), _alb_groups, _art_groups):
+        part1 = _WARM_PART1
+        part2 = (_balb, lambda x: _feat_cases(x), _alb_groups, _art_groups)
+        for n, fn in enumerate(part1 + part2):
+            if n == len(part1):
+                WARM_P1["on"] = False
             if ix["sig"] != sig0:
                 break
             fn(ix)
-            time.sleep(0.05)      # kurze Pause zwischen den Schritten
+            time.sleep(0.05 if n >= len(part1) else 0)      # nach Teil 1 kurze Pause zwischen den Schritten
     except Exception:
         pass
     finally:
+        WARM_P1["on"] = False
         sys.setswitchinterval(old_si)
         _WARM_LOCK.release()
+
+
+def warm_at_start():
+    """Gleich beim Programmstart (waehrend das kleine Anmeldefenster noch offen ist) Index und Zwischenspeicher aus den gespeicherten Daten vorbereiten."""
+    try:
+        if STATE["lib"]:
+            ensure_index()
+            warm_caches()
+    except Exception:
+        pass
 
 
 def _alinks_prefs(alb, key0="alinks"):
@@ -5160,6 +5822,51 @@ def _year_artists(ix, yr):
     return s
 
 
+HOME_PRE_TTL = 1800      # Sekunden: Collection-Reihen und Playlist-Liste der Startseite gelten so lange, bis sie nach dem naechsten Trackende (oder beim Start) im Hintergrund neu geholt werden
+HOME_PRE = {"pl": None, "busy": False}
+
+
+def pl_sorted():
+    pls = pl_list()
+    try:
+        order = [str(x) for x in json.loads(PL_ORDER.read_text(encoding="utf-8")).get("order", [])]
+    except Exception:
+        order = []
+    pos = {x: i for i, x in enumerate(order)}
+    pls.sort(key=lambda q: pos.get(q["id"], len(pos)))      # eigene Reihenfolge zuerst, neue Playlists danach (Plex-Reihenfolge)
+    return pls
+
+
+def home_prefetch():
+    """Die Plex-Teile der Startseite (Wiedergabelisten, Collection-Reihen) im Hintergrund neu holen, damit die Startseite beim naechsten Besuch sofort bereitsteht.
+    Aufruf beim Start und nach jedem gezaehlten Titel; Fehler werden still ignoriert (dann fragt die Startseite wie bisher selbst bei Plex nach)."""
+    if HOME_PRE["busy"] or not STATE.get("token") or not STATE.get("section"):
+        return
+    HOME_PRE["busy"] = True
+    try:
+        b_, t_ = conn()
+        key = STATE["section"]
+        pls = pl_sorted()
+        found = api(b_, t_, f"/library/sections/{key}/collections").get("Metadata", [])
+        fresh = {("colls", key): found}
+        for name, needle in HOME_COLL:
+            c = next((x for x in found if needle in _lc(x.get("title"))), None)
+            if c is not None:
+                fresh[("kids", int(c["ratingKey"]))] = api(b_, t_, f"/library/collections/{int(c['ratingKey'])}/children",
+                                                           **{"X-Plex-Container-Start": 0, "X-Plex-Container-Size": 60}).get("Metadata", [])
+        now = time.time()
+        _TTL.update({k: (now, v) for k, v in fresh.items()})
+        HOME_PRE["pl"] = (now, pls)
+    except Exception:
+        pass
+    finally:
+        HOME_PRE["busy"] = False
+
+
+def home_prefetch_async():
+    threading.Thread(target=home_prefetch, daemon=True).start()
+
+
 def home_data(body):
     """Startseite: meistgespielte Titel (14 Tage) und Alben ohne Singles (28 Tage) sowie die Albenreihen der Smart Collections."""
     ix = ensure_index()
@@ -5172,15 +5879,17 @@ def home_data(body):
             rki = ix["rki"] = {x["rk"]: i for i, x in enumerate(ix["lib"])}
             ix["rki_sig"] = ix["sig"]
     rows = list(STATE["rows"])
-    pi = _pidx(ix)
-    kn, lib0 = pi["kn"], ix["lib"]
+    part = body.get("part")      # None = alles; sonst nur ein Teil der Startseite (coll, heavy, artists, tod), damit das Fenster die Reihen nacheinander aufbauen kann
+    W = lambda p_: part is None or part == p_
+    tracks, albums, artists, colls = [], [], [], {}
+    kn, lib0 = (_pidx(ix)["kn"] if W("artists") else None), ix["lib"]
 
     # Ein Durchlauf fuer beide Zeitfenster (14 und 28 Tage) statt zwei vollstaendiger Durchlaeufe ueber den Verlauf
     iso14 = (datetime.now() - timedelta(days=14)).isoformat()
     iso28 = (datetime.now() - timedelta(days=28)).isoformat()
     iso56 = (datetime.now() - timedelta(days=56)).isoformat()
     tsd, c14, c28, per, ca = {}, {}, {}, {}, {}
-    for r in _recent_rows(rows, iso56):
+    for r in (_recent_rows(rows, iso56) if (W("heavy") or W("artists")) else ()):
         ts = r.get("ts", "")
         if ts < iso56:
             continue
@@ -5196,87 +5905,91 @@ def home_data(body):
         if ts >= iso14:
             c14[i] = c14.get(i, 0) + 1
             tsd.setdefault(i, set()).add(ts)
-    tracks = _top_tracks(ix, tsd, 10, ref=_all_tsd(ix))
-    for i, n in c28.items():
-        b = ix["BID"][i]
-        if not ix["sing"][b]:
-            per[b] = per.get(b, 0) + n
-    albums = []
-    for b in sorted(per, key=lambda b: (-per[b], ix["bnorm"][b]))[:10]:
-        first = ix["by_b"][b][0]
-        t = ix["lib"][first]
-        albums.append({"bid": b, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year"),
-                       "plays": per[b], "n": len(ix["by_b"][b]), "ra": RAT["a"].get(t.get("alb"))})
-    artists, yr = [], datetime.now().year      # nur Artists mit mindestens einem Release im aktuellen Jahr
-    for nm_ in sorted(ca, key=lambda x: (-ca[x], x)):
-        if len(artists) >= 20:
-            break
-        a_ = kn.get(nm_)
-        if a_ is None:
-            continue
-        idx = ix["by_a"][a_]
-        if a_ not in _year_artists(ix, yr):
-            continue
-        artists.append({"name": ix["anames"][a_], "art": ix["lib"][idx[0]].get("art"), "plays": ca[nm_]})
-    # Tageszeit-Rubrik: meistgespielte Alben (ohne Singles) aus der gesamten Historie, die zur aktuellen Tageszeit gehoert wurden
-    hnow = datetime.now().hour
-    buckets = (("Morning", 5, 11), ("Midday", 11, 14), ("Afternoon", 14, 18), ("Evening", 18, 22), ("Night", 22, 5))
-    inb = lambda hr, x: (x[1] <= hr < x[2]) if x[1] < x[2] else (hr >= x[1] or hr < x[2])
-    cur = next(x for x in buckets if inb(hnow, x))
-    lab, h0, h1 = cur
-    tkey_c = (ix["sig"], lab, None if vis is None else (len(vis), hash(frozenset(vis))))
-    tod = ix["todc"][1] if ix.get("todc") and ix["todc"][0] == tkey_c else None
-    if tod is None:
-        tod = {}
-        for r in itertools.chain(rows, LIVE):
-            try:
-                hr = int(r["ts"][11:13])
-            except Exception:
+    if W("heavy"):
+        tracks = _top_tracks(ix, tsd, 10, ref=_all_tsd(ix))
+        for i, n in c28.items():
+            b = ix["BID"][i]
+            if not ix["sing"][b]:
+                per[b] = per.get(b, 0) + n
+        albums = []
+        for b in sorted(per, key=lambda b: (-per[b], ix["bnorm"][b]))[:10]:
+            first = ix["by_b"][b][0]
+            t = ix["lib"][first]
+            albums.append({"bid": b, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year"),
+                           "plays": per[b], "n": len(ix["by_b"][b]), "ra": RAT["a"].get(t.get("alb"))})
+    if W("artists"):
+        artists, yr = [], datetime.now().year      # nur Artists mit mindestens einem Release im aktuellen Jahr
+        for nm_ in sorted(ca, key=lambda x: (-ca[x], x)):
+            if len(artists) >= 20:
+                break
+            a_ = kn.get(nm_)
+            if a_ is None:
                 continue
-            if not inb(hr, cur):
+            idx = ix["by_a"][a_]
+            if a_ not in _year_artists(ix, yr):
                 continue
-            rk = r.get("rk")
-            i = rki.get(rk) if rk else None
-            if i is not None and (vis is None or i in vis) and not ix["sing"][ix["BID"][i]]:
-                tod[ix["BID"][i]] = tod.get(ix["BID"][i], 0) + 1
-        ix["todc"] = (tkey_c, tod)
-    tod_items = []
-    pool = sorted(tod, key=lambda b: (-tod[b], ix["bnorm"][b]))[:60]          # die 60 meistgespielten Alben dieser Tageszeit ...
-    pool = sorted(pool, key=lambda b: -(random.random() ** (1.0 / tod[b])))[:10]     # ... daraus 10 per gewichteter Zufallsauswahl (mehr Plays = hoehere Chance)
-    for b in pool:
-        t = ix["lib"][ix["by_b"][b][0]]
-        tod_items.append({"bid": b, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year"), "plays": tod[b]})
-    tod_info = {"label": lab, "from": h0, "to": h1, "items": tod_items}
-    colls = {}
-    try:
-        b_, t_ = conn()
-        key = STATE["section"]
-        balb = _balb(ix)
-        found = _ttl(("colls", key), 60, lambda: api(b_, t_, f"/library/sections/{key}/collections").get("Metadata", []))
-        for name, needle in HOME_COLL:
-            c = next((x for x in found if needle in _lc(x.get("title"))), None)
-            if c is None:
-                colls[name] = {"title": None, "items": []}
-                continue
-            kids = _ttl(("kids", int(c["ratingKey"])), 60, lambda c=c: api(b_, t_, f"/library/collections/{int(c['ratingKey'])}/children",
-                        **{"X-Plex-Container-Start": 0, "X-Plex-Container-Size": 60}).get("Metadata", []))
-            seen, items = set(), []
-            for k in kids:
+            artists.append({"name": ix["anames"][a_], "art": ix["lib"][idx[0]].get("art"), "plays": ca[nm_]})
+    tod_info = None
+    if W("tod"):
+        # Tageszeit-Rubrik: meistgespielte Alben (ohne Singles) aus der gesamten Historie, die zur aktuellen Tageszeit gehoert wurden
+        hnow = datetime.now().hour
+        buckets = (("Morning", 5, 11), ("Midday", 11, 14), ("Afternoon", 14, 18), ("Evening", 18, 22), ("Night", 22, 5))
+        inb = lambda hr, x: (x[1] <= hr < x[2]) if x[1] < x[2] else (hr >= x[1] or hr < x[2])
+        cur = next(x for x in buckets if inb(hnow, x))
+        lab, h0, h1 = cur
+        tkey_c = (ix["sig"], lab, None if vis is None else (len(vis), hash(frozenset(vis))))
+        tod = ix["todc"][1] if ix.get("todc") and ix["todc"][0] == tkey_c else None
+        if tod is None:
+            tod = {}
+            for r in itertools.chain(rows, LIVE):
                 try:
-                    rk = int(k.get("ratingKey"))
+                    hr = int(r["ts"][11:13])
                 except Exception:
                     continue
-                bi = balb.get(rk) if k.get("type", "album") == "album" else (ix["BID"][rki[rk]] if rk in rki else None)
-                if bi is None or bi in seen or (vis is not None and not any(j in vis for j in ix["by_b"][bi][:1])):
+                if not inb(hr, cur):
                     continue
-                seen.add(bi)
-                t = ix["lib"][ix["by_b"][bi][0]]
-                items.append({"bid": bi, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year")})
-                if len(items) >= 8:
-                    break
-            colls[name] = {"title": c.get("title"), "items": items}
-    except Exception as e:
-        colls["err"] = str(e)
+                rk = r.get("rk")
+                i = rki.get(rk) if rk else None
+                if i is not None and (vis is None or i in vis) and not ix["sing"][ix["BID"][i]]:
+                    tod[ix["BID"][i]] = tod.get(ix["BID"][i], 0) + 1
+            ix["todc"] = (tkey_c, tod)
+        tod_items = []
+        pool = sorted(tod, key=lambda b: (-tod[b], ix["bnorm"][b]))[:60]          # die 60 meistgespielten Alben dieser Tageszeit ...
+        pool = sorted(pool, key=lambda b: -(random.random() ** (1.0 / tod[b])))[:10]     # ... daraus 10 per gewichteter Zufallsauswahl (mehr Plays = hoehere Chance)
+        for b in pool:
+            t = ix["lib"][ix["by_b"][b][0]]
+            tod_items.append({"bid": b, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year"), "plays": tod[b]})
+        tod_info = {"label": lab, "from": h0, "to": h1, "items": tod_items}
+    if W("coll"):
+        try:
+            b_, t_ = conn()
+            key = STATE["section"]
+            balb = _balb(ix)
+            found = _ttl(("colls", key), HOME_PRE_TTL, lambda: api(b_, t_, f"/library/sections/{key}/collections").get("Metadata", []))
+            for name, needle in HOME_COLL:
+                c = next((x for x in found if needle in _lc(x.get("title"))), None)
+                if c is None:
+                    colls[name] = {"title": None, "items": []}
+                    continue
+                kids = _ttl(("kids", int(c["ratingKey"])), HOME_PRE_TTL, lambda c=c: api(b_, t_, f"/library/collections/{int(c['ratingKey'])}/children",
+                            **{"X-Plex-Container-Start": 0, "X-Plex-Container-Size": 60}).get("Metadata", []))
+                seen, items = set(), []
+                for k in kids:
+                    try:
+                        rk = int(k.get("ratingKey"))
+                    except Exception:
+                        continue
+                    bi = balb.get(rk) if k.get("type", "album") == "album" else (ix["BID"][rki[rk]] if rk in rki else None)
+                    if bi is None or bi in seen or (vis is not None and not any(j in vis for j in ix["by_b"][bi][:1])):
+                        continue
+                    seen.add(bi)
+                    t = ix["lib"][ix["by_b"][bi][0]]
+                    items.append({"bid": bi, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year")})
+                    if len(items) >= 8:
+                        break
+                colls[name] = {"title": c.get("title"), "items": items}
+        except Exception as e:
+            colls["err"] = str(e)
     return {"tracks": tracks, "albums": albums, "artists": artists, "coll": colls, "tod": tod_info}
 
 
@@ -5568,8 +6281,175 @@ def lib_rks(body):
 
 
 
+# ---------- Snapshot der berechneten Zwischenspeicher (kuerzerer Programmstart) ----------
+# Gespeichert wird der Stand von Index und Zwischenspeichern, aber nur mit einem Fingerabdruck der Eingaben (Bibliothek, Verlauf, Zuordnungen, manuelle Typen) und einer
+# Kennung des Programmcodes. Passt irgendetwas nicht (Datei fehlt/beschaedigt, andere Daten, anderer Code), wird er ignoriert und alles wie gewohnt vollstaendig neu berechnet.
+SNAP_FILE = DATA / "Zwischenspeicher.bin"
+SNAP_MAGIC = b"CRATELENS-SNAP1\n"
+SNAP_FORMAT = 1
+SNAP_BASE = ("n", "S", "PLY", "LST", "LSN", "AID", "BID", "anames", "aidx", "bmeta", "bidx", "sing", "bkind", "bsrc", "bauto", "bautosrc", "bext", "by_a", "by_b",
+             "anorm", "bnorm", "RT", "RA", "genres")
+SNAP_CACHES = ("tsd", "rki", "pidx", "apl", "clu", "clmap")
+SNAP = {"tried": False, "state": None, "last": 0.0, "req": time.time(), "ok": False}
+_SNAP_LOCK = threading.Lock()
+_SNAP_QUIET = {"/api/bg", "/api/history/refresh", "/api/ratings/status", "/api/feat/job", "/api/recent", "/api/reltype/push", "/api/library/update", "/api/timeline"}
+_CODE_ID = []
+
+
+def _canon(o, h):
+    """Programmcode in einer Form in den Hash geben, die bei jedem Start gleich ist (marshal ist das nicht: Verweis-Markierungen und Mengen-Reihenfolge schwanken)."""
+    if isinstance(o, types.CodeType):
+        h.update(b"C"); h.update(o.co_code); h.update(repr(o.co_names).encode("utf-8")); h.update(repr(o.co_varnames).encode("utf-8"))
+        for c in o.co_consts:
+            _canon(c, h)
+    elif isinstance(o, (tuple, list)):
+        h.update(b"T%d" % len(o))
+        for c in o:
+            _canon(c, h)
+    elif isinstance(o, (set, frozenset)):
+        h.update(b"S"); h.update(repr(sorted(repr(x) for x in o)).encode("utf-8"))
+    else:
+        h.update(type(o).__name__.encode("utf-8")); h.update(repr(o).encode("utf-8"))
+
+
+def _snap_code_id():
+    if not _CODE_ID:
+        h = hashlib.sha256(sys.version.encode("utf-8"))
+        for nm, ob in sorted(globals().items()):
+            if isinstance(ob, types.FunctionType):
+                h.update(nm.encode("utf-8")); _canon(ob.__code__, h)
+        _CODE_ID.append(h.hexdigest())
+    return _CODE_ID[0]
+
+
+def _snap_fp(lib, rows_all):
+    """Fingerabdruck aller Eingaben des Index: Bibliothek (alle verwendeten Felder), Verlauf (Titel-ID und Zeitpunkt), Zuordnungen alter Titel, manuelle Albumtypen, Programmstand."""
+    h = hashlib.blake2b(digest_size=20)
+    h.update(f"{SNAP_FORMAT}|{globals().get('APP_VERSION', '')}|{_snap_code_id()}|{len(lib)}|{len(rows_all)}".encode("utf-8"))
+    h.update(repr([(t["rk"], t["title"], t["artist"], t.get("tartist"), t["album"], t.get("dur"), t.get("year"), t.get("sub"), t.get("alb"), t.get("art"),
+                    t.get("disc"), t.get("ix"), t.get("added"), tuple(t.get("genres") or ())) for t in lib]).encode("utf-8"))
+    h.update("\n".join(f"{r.get('rk')}|{r.get('ts')}" for r in rows_all).encode("utf-8"))
+    h.update(json.dumps(sorted(ALIAS.items()), default=str).encode("utf-8"))
+    h.update(json.dumps(relman_load(), sort_keys=True, default=str).encode("utf-8"))
+    return h.hexdigest()
+
+
+def _snap_restore(lib, rows, sig):
+    """Beim ersten Aufbau des Index nach dem Programmstart: gespeicherten Stand uebernehmen, wenn er zu den Eingaben passt. Gibt True zurueck, wenn uebernommen."""
+    if SNAP["tried"]:
+        return False
+    SNAP["tried"] = True
+    try:
+        if not SNAP_FILE.exists():
+            return False
+        raw = SNAP_FILE.read_bytes()
+        if not raw.startswith(SNAP_MAGIC):
+            return False
+        o = len(SNAP_MAGIC)
+        hl = int.from_bytes(raw[o:o + 4], "big"); o += 4
+        head = json.loads(raw[o:o + hl].decode("utf-8")); o += hl
+        payload = memoryview(raw)[o:]
+        if head.get("format") != SNAP_FORMAT or head.get("len") != len(payload) or hashlib.sha256(payload).hexdigest() != head.get("sha"):
+            return False
+        rows_all = list(rows) + LIVE
+        if head.get("fp") != _snap_fp(lib, rows_all):
+            return False
+        data = marshal.loads(payload)
+        want = set(SNAP_BASE) | set(SNAP_CACHES) | {"mrg"}
+        n = len(lib)
+        if not isinstance(data, dict) or set(data) != want or data["n"] != n or any(len(data[k]) != n for k in ("S", "PLY", "LST", "LSN", "AID", "BID", "RT", "RA")):
+            return False
+        if len(data["anames"]) != len(data["by_a"]) or len(data["bmeta"]) != len(data["by_b"]) or sum(len(x) for x in data["by_a"]) != n:
+            return False
+        mrg = data.pop("mrg")
+        LIBX.update(sig=sig, lib=lib, fcache=None, hcache=None, adj=None, adj_sig=None, tk=None, tk_sig=None, balb=None, balb_sig=None, feat_cases=None, yra=None, albgrp=None,
+                    artgrp=None, feat_ref=None, feat_sig=None, gen=LIBX.get("gen", 0) + 1, todc=None, **data)
+        LIBX.update(tsd_sig=sig, rki_sig=sig, apl_sig=sig, clu_sig=sig, mrg=(sig, mrg))
+        SNAP["state"] = (sig, len(LIVE), len(rows))
+        SNAP["ok"] = True
+        return True
+    except Exception:
+        return False
+
+
+def snap_save(why=""):
+    """Aktuellen Stand der Zwischenspeicher atomar in den Datenordner schreiben (erst temporaer, geprueft, dann ersetzt). False, wenn jetzt nicht moeglich oder der Stand nicht stabil war."""
+    if not _SNAP_LOCK.acquire(blocking=False):
+        return False
+    try:
+        ix, lib, rows = LIBX, STATE["lib"], STATE["rows"]
+        if not lib:
+            return False
+        sig = (id(lib), len(lib), id(rows), len(rows), len(LIVE))
+        keys = SNAP_BASE + SNAP_CACHES
+        if ix.get("sig") != sig:
+            return False
+        for fn in _WARM_PART1:          # nach Wiedergaben im Programm sind einzelne Zwischenspeicher nicht mehr aktuell: erst auf den heutigen Stand bringen (rechnet nur Veraltetes neu)
+            fn(ix)
+            if ix.get("sig") != sig:
+                return False
+        if ix.get("sig") != sig or any(ix.get(k) is None for k in keys) or any(ix.get(k) != sig for k in ("tsd_sig", "rki_sig", "apl_sig", "clu_sig")) \
+                or not ix.get("mrg") or ix["mrg"][0] != sig:
+            return False
+        n_live, gen = len(LIVE), ix.get("gen")
+        fp = _snap_fp(lib, list(rows) + LIVE)
+        with LIBX["lock"]:
+            if ix.get("sig") != sig or len(LIVE) != n_live or ix.get("gen") != gen or ix.get("clu_sig") != sig or ix.get("tsd_sig") != sig:
+                return False        # waehrend der Berechnung des Fingerabdrucks hat sich etwas geaendert: spaeter erneut
+            data = {k: ix[k] for k in keys}
+            data["mrg"] = ix["mrg"][1]
+            payload = marshal.dumps(data)
+        head = json.dumps({"format": SNAP_FORMAT, "fp": fp, "len": len(payload), "sha": hashlib.sha256(payload).hexdigest(), "created": datetime.now().isoformat(timespec="seconds"),
+                           "version": globals().get("APP_VERSION", "")}).encode("utf-8")
+        tmp = SNAP_FILE.with_name(SNAP_FILE.name + ".tmp")
+        with open(tmp, "wb") as f:
+            f.write(SNAP_MAGIC + len(head).to_bytes(4, "big") + head); f.write(payload); f.flush(); os.fsync(f.fileno())
+        if tmp.stat().st_size != len(SNAP_MAGIC) + 4 + len(head) + len(payload):
+            tmp.unlink(); return False
+        os.replace(tmp, SNAP_FILE)
+        SNAP["state"], SNAP["last"] = (sig, n_live, len(rows)), time.time()
+        return True
+    except Exception:
+        try:
+            SNAP_FILE.with_name(SNAP_FILE.name + ".tmp").unlink()
+        except Exception:
+            pass
+        return False
+    finally:
+        _SNAP_LOCK.release()
+
+
+def snap_dirty():
+    return SNAP["state"] != (LIBX.get("sig"), len(LIVE), len(STATE["rows"]))
+
+
+def snap_loop():
+    """Im Hintergrund: ist der Stand neuer als der gespeicherte und das Fenster ruhig (20 s keine Eingaben), den Snapshot erneuern (hoechstens alle 5 Minuten)."""
+    while True:
+        time.sleep(30)
+        try:
+            if WARM_P1["on"] or _WARM_LOCK.locked() or time.time() - SNAP["req"] < 20 or not STATE["lib"]:
+                continue
+            if snap_dirty() and (SNAP["state"] is None or time.time() - SNAP["last"] >= 300):
+                snap_save("idle")
+        except Exception:
+            pass
+
+
+def snap_on_exit():
+    try:
+        if STATE["lib"] and snap_dirty():
+            snap_save("exit")
+    except Exception:
+        pass
+
+
 def handle(method, path, query, body):
     p = [x for x in path.split("/") if x]
+    if method != "GET" and p[:2] in (["api", "playlists"], ["api", "playlist-order"]):
+        HOME_PRE["pl"] = None      # Playlists geaendert: vorbereitete Liste der Startseite verwerfen
+    if WARM_P1["on"] and p[:2] in (["api", "home"], ["api", "track"], ["api", "library"]) and p not in (["api", "library", "update"],):
+        wait_warm()
     if method == "GET" and p == ["api", "history"]:
         def _warm():
             if STATE["lib"]:
@@ -5577,10 +6457,19 @@ def handle(method, path, query, body):
             ratings_refresh()
             warm_caches()
         threading.Thread(target=_warm, daemon=True).start()
+        home_prefetch_async()
         with LIBX["lock"]:
             if ALIAS:
                 aliases_apply()
         return {"rows": STATE["rows"] + LIVE, "connected": bool(STATE["token"])}
+    if method == "GET" and p == ["api", "yir"]:
+        return {"now": yir_now(), "years": yir_index()}
+    if method == "POST" and p == ["api", "yir", "get"]:
+        d = yir_get(body.get("year"))
+        return {"data": d}
+    if method == "POST" and p == ["api", "yir", "save"]:
+        yir_save(body.get("year"), body.get("data"))      # bei ungueltigen Daten ValueError -> Fehlermeldung an den Browser
+        return {"ok": True}
     if method == "GET" and p == ["api", "prefs"]:
         try:
             d = json.loads(PREFS.read_text(encoding="utf-8"))
@@ -5602,6 +6491,8 @@ def handle(method, path, query, body):
             d["clickq"] = bool(body.get("clickq"))
         if "closewarn" in body:
             d["closewarn"] = bool(body.get("closewarn"))
+        if "theme" in body:         # Design: dunkel (Standard) oder hell
+            d["theme"] = "light" if body.get("theme") == "light" else "dark"
         if "artview" in body:       # Artistseite: Release-Kategorien als Liste oder als Kachelreihen
             d["artview"] = "row" if body.get("artview") == "row" else "list"
         ss = body.get("smartstat")
@@ -5676,7 +6567,7 @@ def handle(method, path, query, body):
         return res
     if method == "POST" and p == ["api", "reltype", "push"]:
         conn()
-        return rel_push_start()
+        return rel_push_start(body.get("interval"))
     if method == "GET" and p == ["api", "reltype", "push"]:
         return rel_push_status()
     if method == "POST" and p == ["api", "album", "refresh"]:
@@ -5709,13 +6600,11 @@ def handle(method, path, query, body):
     if method == "POST" and p == ["api", "library", "rks"]:
         return lib_rks(body)
     if method == "GET" and p == ["api", "playlists"]:
-        pls = pl_list()
-        try:
-            order = [str(x) for x in json.loads(PL_ORDER.read_text(encoding="utf-8")).get("order", [])]
-        except Exception:
-            order = []
-        pos = {x: i for i, x in enumerate(order)}
-        pls.sort(key=lambda q: pos.get(q["id"], len(pos)))      # eigene Reihenfolge zuerst, neue Playlists danach (Plex-Reihenfolge)
+        e = HOME_PRE["pl"]
+        if query.get("home", [""])[0] and e and time.time() - e[0] < HOME_PRE_TTL:      # Startseite: im Hintergrund vorbereitete Liste
+            return {"playlists": e[1]}
+        pls = pl_sorted()
+        HOME_PRE["pl"] = (time.time(), pls)
         return {"playlists": pls}
     if method == "POST" and p == ["api", "playlist-order"]:
         PL_ORDER.write_text(json.dumps({"order": [str(x) for x in (body.get("order") or [])]}), encoding="utf-8")
@@ -5768,6 +6657,14 @@ def handle(method, path, query, body):
         return artist_images(int(p[3]))
     if method == "POST" and p == ["api", "artist", "image"]:
         return artist_set_image(body["id"], body.get("key"), body.get("url"), body.get("data"), body.get("alb"))
+    if method == "GET" and len(p) == 4 and p[:3] == ["api", "album", "images"]:
+        return album_images(int(p[3]))
+    if method == "POST" and p == ["api", "album", "image"]:
+        return item_set_image("album", body["id"], body.get("key"), body.get("url"), body.get("data"))
+    if method == "POST" and p == ["api", "image", "refresh"]:
+        return image_refresh(body.get("kind"), body["id"])
+    if method == "GET" and p == ["api", "bg"]:
+        return {"ratings": bool(RAT.get("busy")), "warm": _WARM_LOCK.locked(), "thumbs": _TH_BUSY.locked(), "hist": bool(HB.get("busy"))}
     if method == "GET" and p == ["api", "recent"]:
         return recent_get()
     if method == "POST" and p == ["api", "recent"]:
@@ -5795,7 +6692,11 @@ def handle(method, path, query, body):
     if method == "POST" and p == ["api", "history", "refresh"]:
         if FJOB["busy"]:       # waehrend einer Uebertragung kein Abgleich (die Zeilen werden gerade veraendert)
             return {"new": []}
-        return {"new": history_refresh(body.get("days"))}
+        HB["busy"] = True
+        try:
+            return {"new": history_refresh(body.get("days"))}
+        finally:
+            HB["busy"] = False
     if method == "POST" and p == ["api", "timeline"]:
         # Live-Status an Plex melden (Sitzung "Jetzt läuft"), damit Plexamp-/Webhook-/Sitzungs-Dienste den Titel erkennen
         st = body.get("state") if body.get("state") in ("playing", "paused", "stopped") else "playing"
@@ -5838,6 +6739,7 @@ def handle(method, path, query, body):
                 hh = api(b, t, "/status/sessions/history/all", metadataItemID=rk, sort="viewedAt:desc",
                          **{"X-Plex-Container-Start": 0, "X-Plex-Container-Size": 5}).get("Metadata", [])
                 if any(abs(int(h["viewedAt"]) - time.time()) <= 60 for h in hh if h.get("viewedAt")):
+                    home_prefetch_async()
                     return {"ok": True, "play": live_play(rk, dur)}      # Plex hat die Wiedergabe trotz Fehlermeldung gezaehlt
             except Exception:
                 pass
@@ -5846,6 +6748,7 @@ def handle(method, path, query, body):
                     state="stopped", time=max(dur, 1), duration=max(dur, 1))
             except Exception as e2:
                 raise RuntimeError(f"{e1}; Ersatzweg: {e2}")
+        home_prefetch_async()      # Startseite fuer den naechsten Besuch im Hintergrund vorbereiten
         return {"ok": True, "play": live_play(rk, dur)}
     if method == "POST" and p == ["api", "playlists", "create"]:
         return pl_create(body.get("title"), body.get("rks") or [])
@@ -5884,6 +6787,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype + "; charset=utf-8")
         self.send_header("Content-Length", str(len(b)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        if ctype == "text/html":      # nur eigene Quellen; Bilder auch von Deezer/TheAudioDB (Artist-Vorschlaege), keine fremden Skripte, keine Einbettung
+            self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                             "img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+                             "form-action 'none'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(b)
 
@@ -5897,24 +6807,26 @@ class Handler(BaseHTTPRequestHandler):
         self.route("POST")
 
     def route(self, method):
+        if self.path.split("?")[0] not in _SNAP_QUIET:
+            SNAP["req"] = time.time()
         if not self._host_ok():
             return self._send(403, {"error": "Zugriff verweigert"})
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
         if method == "GET" and u.path == "/":
-            if q.get("k", [""])[0] != STATE["key"]:
+            if not _key_ok(q.get("k", [""])[0]):
                 return self._send(403, "Please open CrateLens for Plex from the program window.".encode("utf-8"), "text/plain")
             html = TEMPLATE.replace("/*__SESSION__*/null", json.dumps(STATE["key"]))
             return self._send(200, html.encode("utf-8"), "text/html")
         if method == "GET" and u.path.startswith("/stream/"):
-            if q.get("k", [""])[0] != STATE["key"]:
+            if not _key_ok(q.get("k", [""])[0]):
                 return self._send(403, {"error": "Not authorised"})
             try:
                 return self.stream(int(u.path.rsplit("/", 1)[1]), q.get("mode", ["direct"])[0])
             except Exception as e:
                 return self._send(500, {"error": str(e)})
         if method == "GET" and u.path.startswith("/img/q/"):
-            if q.get("k", [""])[0] != STATE["key"]:
+            if not _key_ok(q.get("k", [""])[0]):
                 return self._send(403, {"error": "Not authorised"})
             try:        # Bild ueber Namen bzw. Titel-ID (Statistikseite kennt nur Namen)
                 kind = u.path.rsplit("/", 1)[1]
@@ -5939,7 +6851,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._send(404, {"error": str(e)})
         if method == "GET" and u.path.startswith("/img/"):
-            if q.get("k", [""])[0] != STATE["key"]:
+            if not _key_ok(q.get("k", [""])[0]):
                 return self._send(403, {"error": "Not authorised"})
             try:
                 _, kind, id_ = u.path.strip("/").split("/")
@@ -5949,7 +6861,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._send(404, {"error": str(e)})
         if method == "GET" and u.path == "/imgp":
-            if q.get("k", [""])[0] != STATE["key"]:
+            if not _key_ok(q.get("k", [""])[0]):
                 return self._send(403, {"error": "Not authorised"})
             try:
                 pth = q.get("p", [""])[0]
@@ -5963,7 +6875,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             except Exception as e:
                 return self._send(404, {"error": str(e)})
-        if self.headers.get("X-Key") != STATE["key"] and not (u.path == "/api/timeline" and q.get("k", [""])[0] == STATE["key"]):
+        if not _key_ok(self.headers.get("X-Key")) and not (u.path == "/api/timeline" and _key_ok(q.get("k", [""])[0])):
             return self._send(403, {"error": "Not authorised"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
@@ -6069,7 +6981,8 @@ def artist_images(aid):
     return res
 
 
-def artist_set_image(aid, key=None, url=None, data_b64=None, alb=None):
+def item_set_image(kind, aid, key=None, url=None, data_b64=None, alb=None):
+    """Bild eines Artists oder Albums in Plex setzen (Plex-Vorschlag, Adresse, Datei oder Cover eines Albums als Artist-Bild)."""
     b, t = conn()
     aid = int(aid)
     if key:
@@ -6098,12 +7011,12 @@ def artist_set_image(aid, key=None, url=None, data_b64=None, alb=None):
         except Exception:
             pass
     try:
-        for f in IMG_DIR.glob(f"artist_{aid}_*.bin"):
+        for f in IMG_DIR.glob(f"{kind}_{aid}_*.bin"):
             f.unlink()
     except Exception:
         pass
-    IMG_FAIL.pop(("artist", aid), None)
-    old_th = STATE["thumbs"].get("artist", {}).get(str(aid))
+    IMG_FAIL.pop((kind, aid), None)
+    old_th = STATE["thumbs"].get(kind, {}).get(str(aid))
     new_th = None
     for _ in range(8):       # echten neuen Bildpfad von Plex abwarten (Plex braucht einen Moment); sonst koennte das alte Bild unter neuem Namen zwischengespeichert werden
         try:
@@ -6113,8 +7026,89 @@ def artist_set_image(aid, key=None, url=None, data_b64=None, alb=None):
         except Exception:
             pass
         time.sleep(0.6)
-    STATE["thumbs"].setdefault("artist", {})[str(aid)] = new_th or f"/library/metadata/{aid}/thumb/{int(time.time())}"
+    new_th = new_th or f"/library/metadata/{aid}/thumb/{int(time.time())}"
+    _THUMB_BASE.setdefault((kind, aid), old_th or None)
+    STATE["thumbs"].setdefault(kind, {})[str(aid)] = new_th
+    _img_meta_set(kind, aid, new_th)
+    _THUMB_CHK[(kind, aid)] = time.time(); _NEWEST.clear()
     return {"ok": True, "v": int(time.time())}
+
+
+def artist_set_image(aid, key=None, url=None, data_b64=None, alb=None):
+    return item_set_image("artist", aid, key, url, data_b64, alb)
+
+
+# Suchbegriff fuer Albumcover: "Album Artist"; Zusaetze wie "(Single)", "- EP" oder "EP" am Ende des Titels werden ignoriert
+_ALB_SUFFIX = re.compile(r"\s*(?:[\(\[]\s*(?:single|ep|e\.p\.)\s*[\)\]]|[-\u2013\u2014:]\s*(?:single|ep)|\s(?:single|ep))\s*$", re.I)
+
+
+def album_query_title(title):
+    t0 = (title or "").strip()
+    t = t0
+    for _ in range(4):
+        n = _ALB_SUFFIX.sub("", t).strip()
+        if n == t:
+            break
+        t = n
+    return t or t0
+
+
+def _deezer_album(q):
+    d = json.loads(urllib.request.urlopen(urllib.request.Request(
+        "https://api.deezer.com/search/album?" + urllib.parse.urlencode({"q": q, "limit": 8}), headers=_UA), timeout=8).read())
+    out = []
+    for x in d.get("data", []):
+        url = x.get("cover_xl") or x.get("cover_big")
+        if url and "/cover//" not in url:
+            out.append({"name": f"{(x.get('artist') or {}).get('name', '')} – {x.get('title', '')}".strip(" –"), "url": url, "thumb": x.get("cover_medium") or url})
+    return out[:6]
+
+
+def _audiodb_album(artist, album):
+    d = json.loads(urllib.request.urlopen(urllib.request.Request(
+        f"https://www.theaudiodb.com/api/v1/json/{AUDIODB_KEY}/searchalbum.php?" + urllib.parse.urlencode({"s": artist, "a": album}), headers=_UA), timeout=8).read())
+    out, seen = [], set()
+    for a in (d.get("album") or [])[:3]:
+        for k in ("strAlbumThumbHQ", "strAlbumThumb", "strAlbum3DFlat", "strAlbumCDart"):
+            url = a.get(k)
+            if url and url not in seen and url.startswith("https://"):
+                seen.add(url)
+                out.append({"name": f"{a.get('strArtist') or artist} – {a.get('strAlbum') or album}", "url": url, "thumb": url})
+    return out[:8]
+
+
+
+
+def album_images(alb):
+    """Cover-Vorschlaege fuer ein Album: Plex, Deezer, TheAudioDB (in der privaten Fassung zusaetzlich ein weiterer Dienst)."""
+    b, t = conn()
+    name = artist = ""
+    for x in ensure_index()["lib"]:
+        if x.get("alb") == alb:
+            name, artist = x.get("album") or "", x.get("aartist") or x.get("artist") or ""
+            break
+    clean = album_query_title(name)
+    q = f"{clean} {artist}".strip()
+    plex, err = [], None
+    try:
+        mc = api(b, t, f"/library/metadata/{alb}/posters")
+        for x in mc.get("Metadata") or mc.get("Directory") or []:
+            key = str(x.get("ratingKey") or x.get("key") or "")
+            th = x.get("thumb") or (x.get("key") if str(x.get("key") or "").startswith("/") else None)
+            plex.append({"key": key, "thumb": th, "selected": str(x.get("selected", "0")).lower() in ("1", "true")})
+    except Exception as e:
+        err = str(e)
+    res = {"name": name, "query": q, "plex": plex, "plex_err": err, "deezer": [], "deezer_err": None, "audiodb": [], "audiodb_err": None, "newest": None}
+    if q:
+        try:
+            res["deezer"] = _deezer_album(q)
+        except Exception as e:
+            res["deezer_err"] = str(e)
+        try:
+            res["audiodb"] = _audiodb_album(artist, clean)
+        except Exception as e:
+            res["audiodb_err"] = str(e)
+    return res
 
 
 _TH_BUSY = threading.Lock()
@@ -6131,6 +7125,11 @@ def refresh_thumbs():
         ta, tb = STATE["thumbs"].get("artist", {}), STATE["thumbs"].get("album", {})
         ca = sum(1 for k, v in na.items() if (v or None) != (ta.get(k) or None)) if na else 0
         cb = sum(1 for k, v in nb.items() if (v or None) != (tb.get(k) or None)) if nb else 0
+        for kind, new, old in (("artist", na, ta), ("album", nb, tb)):      # geaenderte Pfade merken, damit sie nach einem Neustart nicht verloren gehen
+            for k, v in new.items():
+                if (v or None) != (old.get(k) or None):
+                    _THUMB_BASE.setdefault((kind, int(k)), old.get(k) or None)
+                    _img_meta_set(kind, k, v or None)
         if na:
             STATE["thumbs"]["artist"] = {k: v for k, v in na.items() if v}
         if nb:
@@ -6167,23 +7166,149 @@ def newest_album_of(aid):
     return _NEWEST["m"].get(int(aid))
 
 
+IMG_FRESH_DAYS = 30      # ab diesem Alter wird ein angezeigtes Bild einmal einzeln in Plex geprueft (eine kleine Anfrage), ob sich der Bildpfad geaendert hat
+IMG_MAX_DAYS = 365       # Hoechstdauer eines Bildes im Bilder-Ordner; danach wird es neu aus Plex geholt
+_IMG_META = {"d": None, "lock": threading.Lock(), "dirty": False, "timer": None}
+_THUMB_BASE = {}         # (Art, ID) -> Bildpfad laut Bibliotheksdaten, bevor eine Einzelpruefung ihn ersetzt hat
+_THUMB_CHK = {}          # (Art, ID) -> Zeitpunkt der letzten Einzelpruefung in dieser Sitzung
+
+
+def _img_meta():
+    """Geaenderte Bildpfade (nur Eintraege, die sich seit den Bibliotheksdaten geaendert haben): Datei Bilder/pfade.json."""
+    with _IMG_META["lock"]:
+        if _IMG_META["d"] is None:
+            try:
+                d = json.loads((IMG_DIR / "pfade.json").read_text(encoding="utf-8"))
+                _IMG_META["d"] = d if isinstance(d, dict) else {}
+            except Exception:
+                _IMG_META["d"] = {}
+        return _IMG_META["d"]
+
+
+def _img_meta_flush():
+    with _IMG_META["lock"]:
+        _IMG_META["timer"] = None
+        if not _IMG_META["dirty"]:
+            return
+        _IMG_META["dirty"] = False
+        d = dict(_IMG_META["d"] or {})
+    try:
+        IMG_DIR.mkdir(exist_ok=True)
+        (IMG_DIR / "pfade.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _img_meta_set(kind, id_, path):
+    d = _img_meta()
+    with _IMG_META["lock"]:
+        d[f"{kind}:{int(id_)}"] = [path, _THUMB_BASE.get((kind, int(id_)))]
+        _IMG_META["dirty"] = True
+        if _IMG_META["timer"] is None:
+            tm = threading.Timer(3.0, _img_meta_flush); tm.daemon = True; _IMG_META["timer"] = tm; tm.start()
+
+
+def _thumb_overrides_apply():
+    """Nach dem Laden der Bibliotheksdaten: einzeln geprueft geaenderte Bildpfade uebernehmen, solange die Bibliothek fuer diesen Eintrag nichts Neueres kennt."""
+    d = _img_meta()
+    drop = []
+    for key, v in list(d.items()):
+        try:
+            kind, sid = key.split(":", 1)
+            new, base = v[0], v[1]
+        except Exception:
+            drop.append(key); continue
+        cur = STATE["thumbs"].get(kind, {}).get(sid) or None
+        if cur != (base or None):
+            drop.append(key); continue          # die Bibliothek hat inzwischen einen anderen Pfad: ihr Stand gilt
+        _THUMB_BASE[(kind, int(sid))] = base
+        if new:
+            STATE["thumbs"].setdefault(kind, {})[sid] = new
+        else:
+            STATE["thumbs"].get(kind, {}).pop(sid, None)
+    if drop:
+        with _IMG_META["lock"]:
+            for k in drop:
+                d.pop(k, None)
+            _IMG_META["dirty"] = True
+        _img_meta_flush()
+
+
+def thumb_check(kind, id_, timeout=4):
+    """Liest den aktuellen Bildpfad dieses einen Eintrags aus Plex. True, wenn er sich geaendert hat (der Bildpfad wird dann ersetzt und gemerkt)."""
+    id_ = int(id_)
+    b, t = conn()
+    th = ((api(b, t, f"/library/metadata/{id_}", _timeout=timeout).get("Metadata") or [{}])[0].get("thumb")) or None
+    cur = STATE["thumbs"].get(kind, {}).get(str(id_)) or None
+    if th == cur:
+        return False
+    _THUMB_BASE.setdefault((kind, id_), cur)
+    if th:
+        STATE["thumbs"].setdefault(kind, {})[str(id_)] = th
+    else:
+        STATE["thumbs"].get(kind, {}).pop(str(id_), None)
+    _img_meta_set(kind, id_, th)
+    _NEWEST.clear()
+    return True
+
+
+def _img_file(kind, id_, w, path):
+    import zlib      # Pfad (mit Plex-Zeitstempel) im Dateinamen: geaendertes Bild -> neue Datei, nie ein altes Bild aus dem Zwischenspeicher
+    return IMG_DIR / f"{kind}_{int(id_)}_{w}_{zlib.crc32(path.encode()):08x}.bin"
+
+
+def _img_pack(data, ct):
+    return (b"\x03" if "png" in ct else b"\x02") + int(time.time()).to_bytes(4, "big") + data      # Typ, Zeitpunkt des Abrufs, Bild
+
+
+def _img_unpack(cf):
+    """(Bild, Typ, Abrufzeit, letzte Pruefung); Dateien aus aelteren Fassungen (Typbyte 0/1) gelten ab ihrer Aenderungszeit als abgerufen."""
+    raw = cf.read_bytes()
+    if len(raw) <= 16:
+        raise ValueError("leer")
+    mt = cf.stat().st_mtime
+    if raw[0] in (2, 3):
+        return raw[5:], ("image/png" if raw[0] == 3 else "image/jpeg"), int.from_bytes(raw[1:5], "big"), mt
+    return raw[1:], {0: "image/jpeg", 1: "image/png"}.get(raw[0], "image/jpeg"), mt, mt
+
+
 def fetch_image(kind, id_, w):
-    if kind == "artist" and not STATE["thumbs"].get("artist", {}).get(str(int(id_))):
+    """Bild eines Artists/Albums/einer Playlist: sofort aus dem Bilder-Ordner, sonst sofort aus Plex (und dann abgelegt). Ein Bild, das aelter als IMG_FRESH_DAYS ist, wird beim Anzeigen
+    einmal einzeln in Plex geprueft (geaenderter Pfad -> neu laden); nach IMG_MAX_DAYS wird es in jedem Fall neu geholt."""
+    id_ = int(id_)
+    if kind == "artist" and not STATE["thumbs"].get("artist", {}).get(str(id_)):
         fb = newest_album_of(id_)
         if fb:
             return fetch_image("album", fb, w)
     b, t = conn()
     path, w, last = thumb_path(kind, id_), max(24, min(int(w), 600)), None
     w = 64 if w <= 64 else 128 if w <= 128 else 256 if w <= 256 else 600     # wenige feste Groessen -> besser zwischenspeicherbar
-    import zlib      # Playlist-Bilder: Pfad (mit Zeitstempel) im Dateinamen, damit ein geaendertes/neues Bild nicht vom alten Zwischenspeicher verdeckt wird
-    cf = IMG_DIR / f"{kind}_{int(id_)}_{w}_{zlib.crc32(path.encode()):08x}.bin"      # Pfad (enthaelt Plex-Zeitstempel) im Dateinamen: geaendertes Bild -> neue Datei, nie ein altes Bild aus dem Zwischenspeicher
+    cf = _img_file(kind, id_, w, path)
+    now = time.time()
     try:
-        if cf.exists() and cf.stat().st_size > 16:
-            raw = cf.read_bytes()
-            return raw[1:], {0: "image/jpeg", 1: "image/png"}.get(raw[0], "image/jpeg")
+        if cf.exists():
+            data, ct, fetched, checked = _img_unpack(cf)
+            if now - fetched <= IMG_MAX_DAYS * 86400:
+                if kind in ("artist", "album") and now - checked > IMG_FRESH_DAYS * 86400 and now - _THUMB_CHK.get((kind, id_), 0) > 3600:
+                    _THUMB_CHK[(kind, id_)] = now
+                    try:
+                        changed = thumb_check(kind, id_)
+                    except Exception:
+                        changed = None            # Plex nicht erreichbar: vorhandenes Bild zeigen, spaeter erneut pruefen
+                    if changed:
+                        path = thumb_path(kind, id_); cf = _img_file(kind, id_, w, path)
+                        data = None
+                    elif changed is False:
+                        import zlib
+                        crc = f"{zlib.crc32(path.encode()):08x}"
+                        for f in IMG_DIR.glob(f"{kind}_{id_}_*_{crc}.bin"):      # alle Groessen dieses Bildes als geprueft markieren
+                            try: os.utime(f, None)
+                            except Exception: pass
+                if data is not None:
+                    return data, ct
     except Exception:
         pass
-    if time.time() - IMG_FAIL.get((kind, int(id_)), 0) < 300:
+    if time.time() - IMG_FAIL.get((kind, id_), 0) < 300:
         raise RuntimeError("Image not available")
     tries = [b.rstrip("/") + "/photo/:/transcode?" + urllib.parse.urlencode(
                  {"width": w, "height": w, "minSize": 1, "upscale": 1, "url": path, "X-Plex-Token": t}),
@@ -6195,8 +7320,8 @@ def fetch_image(kind, id_, w):
                     data, ct = r.read(), r.headers.get("Content-Type", "image/jpeg")
                 try:
                     IMG_DIR.mkdir(exist_ok=True)
-                    cf.write_bytes((b"\x01" if "png" in ct else b"\x00") + data)
-                    for old in IMG_DIR.glob(f"{kind}_{int(id_)}_{w}*.bin"):      # veraltete Fassungen desselben Bildes entfernen
+                    cf.write_bytes(_img_pack(data, ct))
+                    for old in IMG_DIR.glob(f"{kind}_{id_}_{w}*.bin"):      # veraltete Fassungen desselben Bildes entfernen
                         if old != cf:
                             try: old.unlink()
                             except Exception: pass
@@ -6205,8 +7330,21 @@ def fetch_image(kind, id_, w):
                 return data, ct
             except Exception as e:
                 last = e
-    IMG_FAIL[(kind, int(id_))] = time.time()
+    IMG_FAIL[(kind, id_)] = time.time()
     raise RuntimeError(f"Image not available: {last}")
+
+
+def image_refresh(kind, id_):
+    """Einzelner Eintrag: aktuellen Bildpfad aus Plex lesen und das Bild im Bilder-Ordner neu holen (Rechtsklick auf Artist-Bild/Cover)."""
+    if kind not in ("artist", "album"):
+        raise ValueError("Art")
+    id_ = int(id_)
+    changed = thumb_check(kind, id_, timeout=8)
+    for f in list(IMG_DIR.glob(f"{kind}_{id_}_*.bin")):
+        try: f.unlink()
+        except Exception: pass
+    IMG_FAIL.pop((kind, id_), None); _THUMB_CHK[(kind, id_)] = time.time()
+    return {"ok": True, "changed": changed, "v": int(time.time())}
 
 
 def _image(self, kind, id_, w):
@@ -6355,6 +7493,8 @@ class App:
         STATE["lib"] = build_lib(c["tracks"], c["albums"], c["artists"]) if isinstance(c, dict) and c.get("v") in (2, 3) else (c if isinstance(c, list) else [])
         if isinstance(c, dict):
             set_thumbs(c.get("albums"), c.get("athumb"))
+        threading.Thread(target=warm_at_start, daemon=True).start()
+        threading.Thread(target=snap_loop, daemon=True).start()
         self.info()
         self.poll()
         if self.tok.get().strip():
@@ -6472,3 +7612,4 @@ if __name__ == "__main__":
     except Exception:
         pass
     root = tk.Tk(); App(root); root.mainloop()
+    snap_on_exit()
