@@ -518,7 +518,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.3</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.4</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -2214,7 +2214,7 @@ aud.ontimeupdate = () => {
 };
 aud.onplaying = () => { const t = PLAY.q[PLAY.i]; if(!t) return; TL.t = t; tlSend('playing', t, false, !PLAY.tl1); PLAY.tl1 = true; clearInterval(TL.timer); TL.timer = setInterval(() => { if(!aud.paused) tlSend('playing', TL.t); }, 10000); };
 aud.onpause = () => { if(aud.ended || !TL.t) return; clearInterval(TL.timer); TL.timer = null; tlSend('paused', TL.t); };
-aud.onended = () => { scrobble(); tlStop(); if(SLEEP.mode === 'queue' && PLAY.i >= PLAY.q.length - 1){ sleepFire(); return; } nextTrack(1); };
+aud.onended = () => { scrobble(); tlStop(); if(SLEEP.fin || (SLEEP.mode === 'queue' && PLAY.i >= PLAY.q.length - 1)){ sleepFire(); return; } nextTrack(1); };
 window.addEventListener('beforeunload', () => { if(TL.t) tlSend('stopped', TL.t, true); });
 aud.onerror = () => { if(PLAY.mode === 'direct') loadCurrent('transcode'); else note('This track cannot be played.', 6000); };
 $('p-prev').onclick = () => nextTrack(-1); $('p-next').onclick = () => nextTrack(1);
@@ -2310,9 +2310,34 @@ function openCollabTracks(artist, c){
 }
 
 /* ---------- Einschlaf-Timer (Uhr ganz rechts in der Playerleiste) ---------- */
-const SLEEP = {tm: null, mode: null, off: false, pend: false};
-function sleepReflect(){ $('p-sleep').classList.toggle('on', !!SLEEP.mode || SLEEP.pend); }
-function sleepClear(){ clearTimeout(SLEEP.tm); SLEEP.tm = null; SLEEP.mode = null; sleepReflect(); }
+const SLEEP = {tm: null, mode: null, off: false, pend: false, end: true, fin: false, at: 0};      // end: laufenden Titel noch zu Ende spielen (vorausgewaehlt); fin: Zeit ist um, wartet auf das Titelende; at: Ablaufzeit des Timers
+const SLEEP_ICON = $('p-sleep').textContent.trim();      // das urspruengliche Uhr-Symbol des Knopfs
+function sleepLeft(){      // Restzeit kurz: 42 min / 1 h 05 min / < 1 min
+  const left = Math.max(0, SLEEP.at - Date.now()), m = Math.ceil(left / 60000);
+  return left < 60000 ? '< 1 min' : (m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m + ' min');
+}
+function sleepReflect(){
+  const b = $('p-sleep'); b.classList.toggle('on', !!SLEEP.mode || SLEEP.pend);
+  b.textContent = SLEEP.mode === 'time' && !SLEEP.fin ? SLEEP_ICON + ' ' + sleepLeft() : SLEEP.fin ? SLEEP_ICON + ' …' : SLEEP.mode === 'queue' ? SLEEP_ICON + ' ⇥' : SLEEP_ICON;      // aktiver Timer: Restzeit direkt im Knopf (… = wartet auf das Titelende, ⇥ = Ende der Warteschlange)
+  if(!SLEEP.mode && !SLEEP.pend) b.title = 'Sleep timer';
+}
+setInterval(() => { if(SLEEP.mode === 'time' && !SLEEP.fin) sleepReflect(); }, 15000);
+function sleepClear(){ clearTimeout(SLEEP.tm); SLEEP.tm = null; SLEEP.mode = null; SLEEP.fin = false; SLEEP.at = 0; sleepReflect(); }
+/* Beim Ueberfahren der Uhr: wie lange der Timer noch laeuft */
+function sleepTitle(){
+  if(SLEEP.pend && !SLEEP.mode) return 'The computer is about to shut down';
+  if(!SLEEP.mode) return 'Sleep timer';
+  if(SLEEP.fin) return 'Sleep timer: waiting for the current track to end';
+  if(SLEEP.mode === 'queue') return 'Sleep timer: after the end of the queue';
+  const d = new Date(SLEEP.at), txt = sleepLeft().replace('< 1 min', 'less than 1 min'), hhmm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return `Sleep timer: ${txt} left (until ${hhmm})`;
+}
+$('p-sleep').addEventListener('mouseenter', () => { $('p-sleep').title = sleepTitle(); });
+$('p-sleep').addEventListener('mousemove', () => { const t = sleepTitle(); if($('p-sleep').title !== t && SLEEP.mode === 'time') $('p-sleep').title = t; });
+function sleepDue(){      // Zeit abgelaufen: mit Haken „laufenden Titel beenden“ erst am Titelende anhalten
+  if(SLEEP.end && !aud.paused && !aud.ended){ SLEEP.fin = true; SLEEP.tm = null; sleepReflect(); return; }
+  sleepFire();
+}
 async function sleepFire(){
   const off = SLEEP.off; sleepClear();
   aud.pause();
@@ -2324,9 +2349,9 @@ async function sleepFire(){
 }
 function sleepSet(mode, min){
   sleepClear(); SLEEP.mode = mode;
-  if(mode === 'time') SLEEP.tm = setTimeout(sleepFire, min * 60000);
+  if(mode === 'time'){ SLEEP.at = Date.now() + min * 60000; SLEEP.tm = setTimeout(sleepDue, min * 60000); }
   sleepReflect();
-  note(mode === 'time' ? `Sleep timer: ${min} Minutes${SLEEP.off ? ', then the computer is shut down' : ''}` : `Sleep timer: after the end of the queue${SLEEP.off ? ', then the computer is shut down' : ''}`, 5000);
+  note(mode === 'time' ? `Sleep timer: ${min} Minutes${SLEEP.end ? ', the current track will be finished first' : ''}${SLEEP.off ? ', then the computer is shut down' : ''}` : `Sleep timer: after the end of the queue${SLEEP.off ? ', then the computer is shut down' : ''}`, 5000);
 }
 function sleepPanel(){
   const b = $('sleeppanel');
@@ -2335,13 +2360,15 @@ function sleepPanel(){
   b.innerHTML = `<div style="display:flex;align-items:baseline"><b style="flex:1">Sleep timer</b><button id="sl-x" style="border:0;background:none;cursor:pointer;color:var(--mute)">✕</button></div>
     <div class="sg">${mins.map(m => `<button data-sm="${m}">${m} min</button>`).join('')}</div>
     <button id="sl-q" style="width:100%">After the queue</button>
+    <label title="If a track is playing when the time is up, it is played to the end (does not apply to “After the queue”)"><input type="checkbox" id="sl-end"${SLEEP.end ? ' checked' : ''}> Finish current track</label>
     <label><input type="checkbox" id="sl-off"${SLEEP.off ? ' checked' : ''}> Shut down the computer afterwards</label>
     ${SLEEP.mode ? '<button id="sl-no" style="width:100%;margin-top:8px">Switch timer off</button>' : ''}
     ${SLEEP.pend ? '<button id="sl-ab" style="width:100%;margin-top:8px">Cancel shutdown</button>' : ''}`;
   b.hidden = false;
   b.querySelector('#sl-x').onclick = () => { b.hidden = true; };
   b.querySelector('#sl-off').onchange = ev => { SLEEP.off = ev.target.checked; };
-  b.querySelectorAll('button[data-sm]').forEach(x => x.onclick = () => { SLEEP.off = b.querySelector('#sl-off').checked; sleepSet('time', +x.dataset.sm); b.hidden = true; });
+  b.querySelector('#sl-end').onchange = ev => { SLEEP.end = ev.target.checked; };
+  b.querySelectorAll('button[data-sm]').forEach(x => x.onclick = () => { SLEEP.off = b.querySelector('#sl-off').checked; SLEEP.end = b.querySelector('#sl-end').checked; sleepSet('time', +x.dataset.sm); b.hidden = true; });
   b.querySelector('#sl-q').onclick = () => { SLEEP.off = b.querySelector('#sl-off').checked; sleepSet('queue'); b.hidden = true; };
   const no = b.querySelector('#sl-no'); if(no) no.onclick = () => { sleepClear(); note('Sleep timer switched off', 3000); b.hidden = true; };
   const ab = b.querySelector('#sl-ab'); if(ab) ab.onclick = async () => { try { const r = await call('POST', '/api/poweroff', {cancel: true}); if(r.ok){ SLEEP.pend = false; sleepReflect(); note('Shutdown cancelled', 4000); } else note('Cannot cancel: ' + (r.err || 'unknown error'), 8000); } catch(e){ note('Cannot cancel: ' + e.message, 8000); } b.hidden = true; };

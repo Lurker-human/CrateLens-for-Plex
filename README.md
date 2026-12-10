@@ -9,6 +9,10 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 
 *Click the picture to watch the demo video on YouTube.*
 
+## New in 1.5.4
+- **Sleep timer: remaining time at a glance.** While the sleep timer runs, the clock button in the player bar shows the remaining time (for example “42 min” or “1 h 05 min”). Hovering over it shows the remaining time and the time at which the timer ends.
+- **Sleep timer: finish the current track.** A new option “Finish current track” (selected by default) sits above “Shut down the computer afterwards”. If a track is playing when the time is up, it is played to the end and the music stops afterwards (and the computer is shut down, if you chose that). Without the tick, playback stops immediately. The option does not apply to “After the queue”, which always waits for the end of the queue.
+
 ## New in 1.5.3
 - **Similar tracks.** A right-click on a track title (in the library, album and artist pages, playlists, the statistics, the history, the home page and in the player bar) opens a list of the 15 most similar tracks, based on the sound analysis of Plex (Plex's “nearest” function for a single track, the same data Plexamp uses for its track radio). A click on an entry plays or queues that track according to your “Next / At end / Now” switch. The list is only calculated when you right-click, one request to Plex per track; the answer of Plex is kept in memory for the session (never written to disk), so a second right-click on the same track is instant. Hidden items follow your statistics filter, and the same track in another version is listed once. If Plex has not analyzed the track yet, the window says so.
 - **Singles show similar tracks.** On the album page of a single, the field “Similar releases” is replaced by “Similar tracks” (based on the single's track no. 1). Albums, EPs and all other types keep “Similar releases”.
