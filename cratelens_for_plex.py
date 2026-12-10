@@ -247,6 +247,15 @@ TEMPLATE = r'''<!DOCTYPE html>
   label{display:block;font-size:12px;color:var(--mute);margin:12px 0 4px}
   input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
   input[type=date],input[type=number],input[type=text],select,input[type=search]{width:100%}
+  /* Dunkles Design: die beiden grossen Suchfelder (Startseite, Bibliothek) heben sich mit einem Verlauf von tiefem Schwarz zu mattem Pink staerker ab */
+  :root:not([data-theme=light]) #hsearch,:root:not([data-theme=light]) #lq{background:linear-gradient(100deg,#070607 0%,#1f1018 40%,#5c2742 78%,#8a3d62 100%);border:1px solid #9a4a70;color:#f6ecf1;box-shadow:0 0 0 1px rgba(192,99,138,.22),0 3px 14px rgba(192,99,138,.20)}
+  :root:not([data-theme=light]) #lib .plbar select,:root:not([data-theme=light]) #lib .plbar input[type=number],:root:not([data-theme=light]) #lrev{background:linear-gradient(100deg,#070607 0%,#26121b 50%,#6a2d4b 100%);border:1px solid #8a3d62;color:#f6ecf1;box-shadow:0 0 0 1px rgba(192,99,138,.18)}
+  :root:not([data-theme=light]) #lib .plbar select option{background:#1d1a1c;color:#f6ecf1}
+  :root:not([data-theme=light]) #lib .plbar input[type=number]::placeholder{color:#d9b7c7;opacity:.8}
+  :root:not([data-theme=light]) #lib .plbar select:focus,:root:not([data-theme=light]) #lib .plbar input[type=number]:focus,:root:not([data-theme=light]) #lrev:focus-visible{outline:none;border-color:#e07aa6;box-shadow:0 0 0 2px rgba(224,122,166,.30)}
+  :root:not([data-theme=light]) #lrev.on{background:linear-gradient(100deg,#2a1420,#8a3d62);border-color:#e07aa6}
+  :root:not([data-theme=light]) #hsearch::placeholder,:root:not([data-theme=light]) #lq::placeholder{color:#d9b7c7;opacity:.85}
+  :root:not([data-theme=light]) #hsearch:focus,:root:not([data-theme=light]) #lq:focus{outline:none;border-color:#e07aa6;box-shadow:0 0 0 2px rgba(224,122,166,.35),0 3px 16px rgba(192,99,138,.30)}
   button{cursor:pointer}
   button:hover{border-color:var(--acc)}
   button.danger{color:var(--danger)}
