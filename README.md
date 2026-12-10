@@ -56,7 +56,7 @@ Your listening year as a picture you can share: one review page per calendar yea
 3. Start it with a double-click or `python cratelens_for_plex.py`. No extra packages are needed.
 
 ### Option 3: build the exe yourself
-Put the files from `build_windows/` (the `.bat` and the `.ico`) next to `cratelens_for_plex.py` and run the `.bat`. After 1-2 minutes the program folder and a ZIP of it are in the `dist` folder, and the SHA-256 checksum of the ZIP is shown. The folder build (instead of a single exe) and the version information are there on purpose: they reduce false alarms from virus scanners.
+Put the files from `build_windows/` (the `.bat` and the `.ico`) next to `cratelens_for_plex.py` and run the `.bat`. After 1-2 minutes the program folder and a ZIP of it are in the `dist` folder, and the SHA-256 checksum of the ZIP is shown.
 
 **Virus scanner warnings:** because the exe is not code-signed and is built with PyInstaller, a few scanners that rely on machine learning (for example Microsoft Defender, SentinelOne or CrowdStrike) can flag it as suspicious, although the large signature-based scanners find nothing. This is a known false positive of such builds. The complete source code is in this repository, and you can build the exe yourself with option 3 and compare it with the checksum in the release notes.
 
@@ -76,7 +76,7 @@ Only your Plex server is contacted. Optionally, the artist-image picker queries 
 - First start reads the complete play history and library once; afterwards only new plays and new tracks are loaded (incremental). "Reload everything" also detects deleted tracks.
 - Can be started as a .py file (double-click) or built into a Windows .exe with the included .bat file.
 - **Updating:** the program now comes as a ZIP with a folder (`CrateLens_for_Plex.exe` plus a `_internal` folder). Extract the ZIP into the folder where your old `.exe` was. Your settings, sign-in and loaded data stay in the `Music_Manager_Data` folder, which the new program finds automatically.
-- **Virus scanner warnings:** the exe is not code-signed and is built with PyInstaller, so a few machine-learning scanners (for example Microsoft Defender, SentinelOne or CrowdStrike) can flag it as suspicious, although the large signature-based scanners find nothing. This is a known false positive of such builds. Since 1.5.3 the program is built as a folder with version information and without UPX to reduce this. The source code is open, you can build the program yourself with the included `.bat`, and the SHA-256 checksum of the ZIP is given in the release notes of each release.
+- **Virus scanner warnings:** the exe is not code-signed and is built with PyInstaller, so a few machine-learning scanners (for example Microsoft Defender, SentinelOne or CrowdStrike) can flag it as suspicious, although the large signature-based scanners find nothing. This is a known false positive of such builds. The source code is open, you can build the program yourself with the included `.bat`, and the SHA-256 checksum of the ZIP is given in the release notes of each release.
 - **Renamed:** this tool was previously called "Music Manager and Dashboard for Plex". It is the same program under a new name. Replace the old exe with `CrateLens_for_Plex.exe`; the data folder keeps its name `Music_Manager_Data`, so all settings and your sign-in carry over.
 
 ## Which tags CrateLens uses

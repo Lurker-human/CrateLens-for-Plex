@@ -1,5 +1,5 @@
 @echo off
-echo Building CrateLens_for_Plex 1.5.3 as a folder (fewer false alarms from virus scanners) - this takes 1-2 minutes ...
+echo Building CrateLens_for_Plex 1.5.3 as a folder - this takes 1-2 minutes ...
 cd /d "%~dp0"
 set ICO=
 if exist "CrateLens_for_Plex.ico" set ICO=--icon "CrateLens_for_Plex.ico"
