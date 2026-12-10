@@ -2971,17 +2971,17 @@ const YIR_CSS = `
 .ysq .ytop .logo{border-radius:22px}.ysq .ytop .logo svg{width:92px;height:92px}
 .ysq .ytop .yt{font-size:50px}
 .ysq .ytop .yq{font-size:20px;gap:14px;color:var(--ink)}.ysq .ytop .yq svg{width:144px;height:144px;padding:10px}
-.ysq .ysub{font-size:25px;color:var(--mute);margin:0 4px 16px}
+.ysq .ysub{font-size:25px;color:var(--mute);margin:0 4px 54px}
 .ysq .ysub b{color:var(--acc);font-weight:600}
 .ysq .srow{display:flex;align-items:center;gap:0;margin-bottom:12px}
 .ysq .srow .sl{flex:0 0 200px;font-size:30px;font-weight:700;color:var(--acc);padding-left:4px}
 .ysq .srow .si{flex:1;min-width:0;text-align:center;padding:0 8px}
-.ysq .srow img.cov{width:176px;height:176px;display:block;margin:0 auto 8px;border-radius:10px;object-fit:cover}
+.ysq .srow img.cov{width:164px;height:164px;display:block;margin:0 auto 8px;border-radius:10px;object-fit:cover}
 .ysq .srow img.cov.round{border-radius:50%}
 .ysq .srow .sn{font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 .ysq .shm{display:grid;grid-template-columns:84px repeat(8,1fr);gap:8px;margin-top:6px}
 .ysq .shm .d{align-self:center;font-size:22px;color:var(--mute)}
-.ysq .shm .c{height:72px;border-radius:8px;background:var(--acc)}
+.ysq .shm .c{height:64px;border-radius:8px;background:var(--acc)}
 .ysq .shm .x{text-align:center;font-size:22px;color:var(--mute);padding-top:4px}
 .ysq .skp{display:flex;gap:44px;margin:26px 4px 0}
 .ysq .skp b{display:block;font-size:46px;color:var(--acc);line-height:1.1}.ysq .skp span{font-size:22px;color:var(--mute)}
