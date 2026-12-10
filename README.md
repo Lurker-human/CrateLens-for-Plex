@@ -5,7 +5,7 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 > Not affiliated with, endorsed by or sponsored by Plex Inc. "Plex" and "Plexamp" are trademarks of Plex Inc. Provided as is (MIT License). Back up your Plex database before bulk operations such as "Transfer plays".
 
 ## Demo
-[![Demo video on YouTube](https://img.youtube.com/vi/5EAv-s2YryM/hqdefault.jpg)](https://www.youtube.com/watch?v=5EAv-s2YryM)
+[![Demo video on YouTube](https://img.youtube.com/vi/G_snIiXvZKQ/hqdefault.jpg)](https://www.youtube.com/watch?v=G_snIiXvZKQ)
 
 *Click the picture to watch the demo video on YouTube.*
 
@@ -79,8 +79,6 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 - The time-of-day row (“Your Morning / Midday / Afternoon / Evening / Night rotation”) shows your most played albums at the current time of day, from your whole history.
 
 ## Your musical journey (since 1.5)
-![Your musical journey](docs/musical-journey.jpg)
-
 - One tile per calendar year with at least 200 plays on the home page (first row from December 1 to January 7, otherwise last row); each review page is stored permanently in the data folder and never changes with later plays, except through its “Recalculate” button (which only uses plays of that year).
 - Columns: overall, new releases of the year and one per release decade; top 5 artists, releases (without singles) and tracks per column, plus a weekday × hour heat map. “More” opens the statistics page with the matching filters. Export as JPG with QR code, in the current theme.
 

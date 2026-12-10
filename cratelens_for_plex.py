@@ -458,7 +458,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.1</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -3307,10 +3307,13 @@ def uri(rks):
     return f"server://{STATE['mid']}/com.plexapp.plugins.library/library/metadata/{ids}"
 
 
+WRITE_TMO = 300      # Sekunden: Hinzufuegen/Anlegen bei Playlists und Collections (Plex baut die Liste dabei neu auf und kann bei Last lange brauchen); alle anderen Aufrufe bleiben bei 60 s
+
+
 def pl_add(pid, rks):
     b, t = conn()
     for i in range(0, len(rks), 50):
-        api(b, t, f"/playlists/{int(pid)}/items", method="PUT", uri=uri(rks[i:i + 50]))
+        api(b, t, f"/playlists/{int(pid)}/items", method="PUT", uri=uri(rks[i:i + 50]), _timeout=WRITE_TMO)
 
 
 def pl_create(title, rks):
@@ -3319,7 +3322,7 @@ def pl_create(title, rks):
     if not title or not rks:
         raise RuntimeError("A name and at least one track are required.")
     bk = ensure_backup()
-    mc = api(b, t, "/playlists", method="POST", type="audio", title=title, smart=0, uri=uri(rks[:50]))
+    mc = api(b, t, "/playlists", method="POST", type="audio", title=title, smart=0, uri=uri(rks[:50]), _timeout=WRITE_TMO)
     pid = str(mc["Metadata"][0]["ratingKey"])
     if len(rks) > 50:
         pl_add(pid, rks[50:])
@@ -3415,7 +3418,7 @@ def coll_add(cid, rks):
     if not c:
         raise RuntimeError("Collection not found or not editable (smart collections cannot be edited here).")
     for i in range(0, len(rks), 50):
-        api(b, t, f"/library/collections/{int(cid)}/items", method="PUT", uri=uri(rks[i:i + 50]))
+        api(b, t, f"/library/collections/{int(cid)}/items", method="PUT", uri=uri(rks[i:i + 50]), _timeout=WRITE_TMO)
     _TTL.clear()
     return {"ok": True}
 
@@ -3426,7 +3429,7 @@ def coll_create(kind, title, rks):
     if not title or not rks:
         raise RuntimeError("A name and at least one entry are required.")
     mc = api(b, t, "/library/collections", method="POST", type=9 if kind == "album" else 8, title=title, smart=0,
-             sectionId=STATE["section"], uri=uri(rks[:50]))
+             sectionId=STATE["section"], uri=uri(rks[:50]), _timeout=WRITE_TMO)
     cid = str(mc["Metadata"][0]["ratingKey"])
     if len(rks) > 50:
         coll_add(cid, rks[50:])
