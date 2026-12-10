@@ -376,10 +376,42 @@ TEMPLATE = r'''<!DOCTYPE html>
   #aid .grid button.cand img{width:106px;height:106px;object-fit:cover;border-radius:6px;display:block}
   #aid .grid button.cand.sel{border-color:var(--accent,#c9648d)}
   #aid h4{margin:8px 0 2px;font-size:13px}
-  #histdlg,#aliasdlg,#appdlg,#rpdlg,#procdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
-  #aliasdlg .box,#histdlg .box,#appdlg .box,#rpdlg .box,#procdlg .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(520px,92vw);max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
-  #aliasdlg .hrow,#histdlg .hrow,#appdlg .hrow{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
-  #aliasdlg .hrow span,#histdlg .hrow span,#appdlg .hrow span{flex:1}
+  #cdlg .box{width:min(640px,94vw)}
+  #xdlg label.xo{display:flex;gap:10px;align-items:flex-start;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+  #xdlg label.xo:has(input:checked){border-color:#ff6fae}
+  #mixdlg .gl{max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin:6px 0}
+  #mixdlg .gl label{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}
+  .mixt{position:relative;display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:1/1;border-radius:10px;padding:10px;cursor:pointer;color:#fff;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.28);transition:transform .15s,box-shadow .15s;user-select:none}
+  .mixt:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .mixt .mi{position:absolute;top:8px;left:11px;font-size:clamp(22px,3.2vw,40px);line-height:1;text-shadow:0 2px 6px rgba(0,0,0,.3)}
+  .mixt .mn{font-weight:800;font-size:clamp(11px,1.35vw,17px);line-height:1.12;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .mixt .mp{position:absolute;right:9px;top:9px;font-size:clamp(11px,1.4vw,16px);opacity:.9}
+  .mixt.m-Morgen{background:radial-gradient(circle at 80% 0%,#fff3b0 0,transparent 45%),linear-gradient(150deg,#ffb347,#ff6f61)}
+  .mixt.m-Mittag{background:radial-gradient(circle at 50% -5%,#fff9c4 0,#ffe066 18%,transparent 48%),linear-gradient(160deg,#3a8dde,#7fd1ff)}
+  .mixt.m-Nachmittag{background:radial-gradient(circle at 15% 100%,#ffd36e 0,transparent 55%),linear-gradient(150deg,#e8891d,#b8321c)}
+  .mixt.m-Abend{background:radial-gradient(circle at 50% 110%,#ff9a8b 0,transparent 55%),linear-gradient(160deg,#5b2a86,#d4326d)}
+  .mixt.m-Nacht{background:radial-gradient(circle at 82% 14%,#c9d6ff 0,#c9d6ff 3%,transparent 4%),radial-gradient(circle at 30% 30%,#fff 0,transparent 1.5%),radial-gradient(circle at 60% 55%,#fff 0,transparent 1.2%),linear-gradient(160deg,#0b1026,#27407a)}
+  .mixt.m-sp{background:radial-gradient(circle at 85% 8%,#fff6c9 0,transparent 40%),linear-gradient(155deg,#6fcf97,#2d9d78)}
+  .mixt.m-su{background:radial-gradient(circle at 78% 6%,#fffbd0 0,#ffe24a 14%,transparent 42%),linear-gradient(160deg,#ff9f43,#ee5a24)}
+  .mixt.m-au{background:radial-gradient(circle at 15% 100%,#ffd36e 0,transparent 50%),linear-gradient(150deg,#b5651d,#6e2c0f)}
+  .mixt.m-wi{background:radial-gradient(circle at 20% 20%,#fff 0,transparent 1.6%),radial-gradient(circle at 70% 35%,#fff 0,transparent 1.4%),radial-gradient(circle at 45% 70%,#fff 0,transparent 1.8%),linear-gradient(160deg,#dbe9f6,#5b7fa6)}
+  .mixt.m-wi .mn,.mixt.m-wi .mp{color:#12263d;text-shadow:0 1px 3px rgba(255,255,255,.5)}
+  #homebody .hsec h3 .shuf{font-size:13px;font-style:normal;margin-left:8px;padding:1px 7px;vertical-align:middle;opacity:.7;cursor:pointer}
+  #homebody .hsec h3 .shuf:hover{opacity:1}
+  #mixdlg .nums{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 2px}
+  #mixdlg .nums label{display:flex;flex-direction:column;gap:3px;font-size:13px}
+  #mixdlg .nums input{width:110px}
+  #p-sleep{margin-left:auto}
+  #p-sleep.on{color:#ff6fae;border-color:#ff6fae}
+  #sleeppanel{position:fixed;right:14px;bottom:58px;width:250px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:10px;z-index:11;font-size:13px}
+  #sleeppanel .sg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+  #sleeppanel button{cursor:pointer}
+  #sleeppanel button.sel{border-color:#ff6fae;color:#ff6fae}
+  #sleeppanel label{display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer}
+  #histdlg,#aliasdlg,#appdlg,#rpdlg,#procdlg,#cdlg,#mixdlg,#xdlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+  #aliasdlg .box,#histdlg .box,#appdlg .box,#rpdlg .box,#procdlg .box,#cdlg .box,#mixdlg .box,#xdlg .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(520px,92vw);max-height:80vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+  #aliasdlg .hrow,#histdlg .hrow,#appdlg .hrow,#cdlg .hrow,#mixdlg .hrow{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+  #aliasdlg .hrow span,#histdlg .hrow span,#appdlg .hrow span,#cdlg .hrow span{flex:1}
   #appdlg .hrow.hid .t{opacity:.5;text-decoration:line-through}
   #appdlg b.t{font-weight:400}
   #appdlg .hrow input[type=checkbox]{width:auto}
@@ -421,6 +453,11 @@ TEMPLATE = r'''<!DOCTYPE html>
   #ltable{transition:filter .12s,opacity .12s}
   #ltable.ldg{filter:blur(2px);opacity:.75}
   .simc .cov{width:100%!important;height:auto!important;aspect-ratio:1/1}
+  .simc{position:relative}
+  .simc .tplay{position:absolute;top:6px;right:6px;width:30px;height:30px;padding:0;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:13px;line-height:30px;cursor:pointer;opacity:0;transition:opacity .15s}
+  .simc:hover .tplay,.simc .tplay:focus{opacity:1}
+  .simc .tplay:hover{background:var(--acc,#c9648d)}
+  .pli button.play,.hpl button.play{flex:none}
   .simt{margin-top:6px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sims{font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   a.lnk{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--mute)}
@@ -458,7 +495,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.1</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.2</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -603,9 +640,10 @@ TEMPLATE = r'''<!DOCTYPE html>
 <div id="player" hidden>
   <div id="p-cov"></div>
   <div class="pinfo"><b id="p-title"></b><br><span id="p-artist" class="hint"></span> <span id="p-stars"></span></div>
-  <button id="p-prev" title="Back">⏮</button><audio id="aud" controls></audio><button id="p-next" title="Next">⏭</button><button id="p-mode" title=""></button><button id="p-queue" title="Show and edit the queue">☰ <span id="p-qn">0</span></button><button id="p-close" title="Close player">✕</button>
+  <button id="p-prev" title="Back">⏮</button><audio id="aud" controls></audio><button id="p-next" title="Next">⏭</button><button id="p-mode" title=""></button><button id="p-queue" title="Show and edit the queue">☰ <span id="p-qn">0</span></button><button id="p-close" title="Close player">✕</button><button id="p-sleep" title="Sleep timer">🕐</button>
 </div>
 <div id="qpanel" hidden></div>
+<div id="sleeppanel" hidden></div>
 <div id="note"></div>
 
 <div class="hint" style="padding:6px 24px 16px;font-size:11px">Unofficial community tool &ndash; not affiliated with, endorsed by or sponsored by Plex Inc. &ldquo;Plex&rdquo; and &ldquo;Plexamp&rdquo; are trademarks of Plex Inc.</div>
@@ -798,7 +836,8 @@ function list(id, items, limit, kind){
     `<li><div class="fill" style="width:${(val(e)/max*100).toFixed(1)}%"></div><span class="rk">${i+1}</span>` +
     (kind === 'artist' ? covq('artist', {n: e.name}, 32, true) : kind === 'album' ? covq('album', {n: e.name, s: e.sub}, 32) : kind === 'track' ? covq('track', {rk: e.rk}, 32) : '') +
     `<span class="nm" title="${esc(e.name)}${e.sub?' – '+esc(e.sub):''}">${SESSION&&(kind==='artist'||kind==='album')?`<a href="#" class="lnk" data-go="${i}">${esc(e.name)}</a>`:SESSION&&kind==='track'&&e.rk?TRLNK('data-pl', i, e.name):esc(e.name)}${e.sub?`<small>${SESSION&&(kind==='album'||kind==='track')?aLnk(e.sub):esc(e.sub)}</small>`:''}</span>` +
-    `<span class="ct">${show(e)}</span>${kind==='track'&&SESSION&&e.rk?HBT('data-th', i):''}${kind?`<button class="hide" data-i="${i}" title="${kind==='artist'?'Hide from the artist ranking only':'Hide'}">✕</button>`:''}</li>`).join('');
+    `<span class="ct">${show(e)}</span>${kind==='track'&&SESSION&&e.rk?HBT('data-th', i):''}${SESSION&&kind==='album'?`<button class="play" data-lpa="${i}" title="Play album">▶</button>`:''}${kind?`<button class="hide" data-i="${i}" title="${kind==='artist'?'Hide from the artist ranking only':'Hide'}">✕</button>`:''}</li>`).join('');
+  if(kind === 'album') el.querySelectorAll('button[data-lpa]').forEach(b => b.onclick = () => { const e = SHOWN[id][+b.dataset.lpa]; playAlbumBy({view: 'alb', album: e.name, artist: e.sub}); });
   el.querySelectorAll('a[data-go]').forEach(a => a.onclick = ev => { ev.preventDefault(); const e = SHOWN[id][+a.dataset.go];
     goLib(() => kind === 'artist' ? showArtistByName(e.name) : showAlbumBy(e.name, e.sub), a.closest('li').querySelector('img.cov')); });
   el.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => trackHistory(SHOWN[id][+b.dataset.th]));
@@ -902,9 +941,10 @@ async function loadPlaylists(keep, swr){
 function renderPlList(){
   const q = $('plfilter').value.toLowerCase();
   $('pllist').innerHTML = PL.list.filter(p=>p.title.toLowerCase().includes(q)).map(p =>
-    `<div class="pli ${PL.cur&&PL.cur.id===p.id?'on':''}" data-id="${p.id}"><span style="display:flex;gap:8px;align-items:center">${cov('playlist',p.id,36)}${p.smart?'🔒 ':''}${esc(p.title)}</span><small>${p.count} tracks · ${fmtTime(p.duration)}</small></div>`).join('')
+    `<div class="pli ${PL.cur&&PL.cur.id===p.id?'on':''}" data-id="${p.id}"><span style="display:flex;gap:8px;align-items:center">${cov('playlist',p.id,36)}${p.smart?'🔒 ':''}${esc(p.title)}${SESSION ? `<button class="play" data-ppl="${p.id}" title="Play playlist">▶</button>` : ''}</span><small>${p.count} tracks · ${fmtTime(p.duration)}</small></div>`).join('')
     || '<div class="empty">No playlists</div>';
   $('pllist').querySelectorAll('.pli').forEach(el => el.onclick = () => { PL.creating = false; openPlaylist(el.dataset.id); });
+  $('pllist').querySelectorAll('button[data-ppl]').forEach(b => b.onclick = ev => { ev.stopPropagation(); playPlaylistById(b.dataset.ppl); });
   /* Reihenfolge per Drag & Drop (nur lokal im Manager gespeichert, nicht in Plex; bei aktivem Filter aus) */
   const list = $('pllist'), clr = () => list.querySelectorAll('.dtop,.dbot,.dragging').forEach(x => x.classList.remove('dtop', 'dbot', 'dragging'));
   list.querySelectorAll('.pli').forEach(el => {
@@ -1090,8 +1130,9 @@ function renderColDetail(){
     ${COL.items.map((it, i) => `<tr data-i="${i}">${ro ? '' : `<td><input type="checkbox" class="cc" data-i="${i}"></td>`}<td>${cov(isA ? 'album' : 'artist', it.id, 40, !isA)}</td>`
       + (isA ? `<td><a href="#" class="lnk" data-album="${esc(it.title)}" data-albid="${it.id}"${it.artist ? ` data-aa="${esc(it.artist)}"` : ''} title="Open album page">${esc(it.title)}</a></td><td>${aLnk(it.artist)}</td><td>${it.year || ''}</td><td>${it.n != null ? it.n : ''}</td>`
                 : `<td>${aLnk(it.title)}</td><td>${it.n != null ? it.n : ''}</td>`)
-      + `<td class="act">${ro ? '' : `<button class="danger" data-rm="${i}" title="Remove from collection">✕</button>`}</td></tr>`).join('')
+      + `<td class="act">${isA ? `<button class="play" data-cpl="${i}" title="Play album">▶</button> ` : ''}${ro ? '' : `<button class="danger" data-rm="${i}" title="Remove from collection">✕</button>`}</td></tr>`).join('')
       || `<tr><td colspan="7" class="empty">Empty</td></tr>`}</tbody></table>` + colHelp(false);
+  d.querySelectorAll('button[data-cpl]').forEach(b => b.onclick = () => { const it = COL.items[+b.dataset.cpl]; playAlbumBy({view: 'alb', album: it.title, artist: it.artist}); });
   const rows = () => [...d.querySelectorAll('tbody tr[data-i]')].filter(tr => tr.style.display !== 'none');
   const upd = () => { const n = COL.sel.size, b = $('c-del'); if(b){ b.disabled = !n; b.textContent = n ? `Remove ${n} ${n === 1 ? 'entry' : 'entries'}` : 'Remove selected'; }
     const a = $('c-all'); if(a){ const r = rows(); a.checked = !!r.length && r.every(tr => COL.sel.has(COL.items[+tr.dataset.i].id)); } };
@@ -1656,7 +1697,7 @@ async function loadArtView(){
 }
 const saveArtView = () => { try { if(SESSION) call('POST', '/api/prefs', {artview: ARTVIEW}).catch(() => {}); else localStorage.setItem('artview', ARTVIEW); } catch(e){} };
 const PENSVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-const ptile = x => `<div class="simc">${cov('artist', x.art, 120, true)}<div class="simt">${aLnk(x.name)}</div>${x.n ? `<div class="sims">${x.n} Tracks</div>` : ''}</div>`;
+const ptile = x => `<div class="simc">${cov('artist', x.art, 120, true)}<div class="simt">${aLnk(x.name)}</div>${x.n ? `<div class="sims">${x.tracks && x.tracks.length ? `<a href="#" class="lnk" data-cl="${esc(x.name)}" title="Show shared tracks">${x.n} Tracks</a>` : `${x.n} Tracks`}</div>` : ''}</div>`;
 async function loadSimilarArtists(e, tok){
   if(!SESSION || e.art == null) return;
   let items = []; try { items = (await call('POST', '/api/library/similar-artists', {art: e.art, hide: hidePayload()})).items || []; } catch(err){}
@@ -1810,6 +1851,7 @@ async function showArtist(e){
   box.querySelectorAll('button[data-p]').forEach(b => b.onclick = () => playQueue(toItems(groups[b.dataset.g][+b.dataset.p].tracks), 0));
   box.querySelectorAll('button[data-m]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => { const a = groups[b.dataset.g][+b.dataset.m]; openCollMenu(b, 'album', a.alb, a.name); }; });
   box.querySelectorAll('a.lnk[data-g]').forEach(a => a.onclick = ev => { ev.preventDefault(); showAlbum(groups[a.dataset.g][+a.dataset.i].tracks); });
+  box.querySelectorAll('a[data-cl]').forEach(a => a.onclick = ev => { ev.preventDefault(); const c = collab.find(x => x.name === a.dataset.cl); if(c) openCollabTracks(e.name, c); });
   loadSimilarArtists(e, tok);
 }
 
@@ -1993,24 +2035,31 @@ async function ensureRat(items){
     paintPlayerStars(); if(!$('qpanel').hidden) renderQueue(); } catch(e){}
 }
 function paintPlayerStars(){ const t = PLAY.q[PLAY.i]; $('p-stars').innerHTML = t && t.rk ? stars('t', t.rk, t.r === undefined ? null : t.r) : ''; }
-let CLICKQ = true;     // Klick auf einen Titel waehrend der Wiedergabe: true = als Naechstes einreihen, false = sofort abspielen
-const clickQReflect = () => { const b = $('p-mode'); b.textContent = CLICKQ ? '⤵ Queue' : '▶ Now'; b.title = CLICKQ ? 'Clicking a track queues it as next if something is already playing (click to switch to “play immediately”)' : 'Clicking a track plays it immediately, even if something is already playing (click to switch to “queue”)'; };
-$('p-mode').onclick = () => { CLICKQ = !CLICKQ; clickQReflect(); try { if(SESSION) call('POST', '/api/prefs', {clickq: CLICKQ}).catch(() => {}); else localStorage.setItem('clickq', CLICKQ ? '1' : '0'); } catch(e){} };
-async function loadClickPref(){ try { if(SESSION){ const pr = await call('GET', '/api/prefs'); if(pr.clickq != null) CLICKQ = !!pr.clickq; } else { const v = localStorage.getItem('clickq'); if(v != null) CLICKQ = v === '1'; } } catch(e){} clickQReflect(); }
+let CLICKQ = 'next';     // Klick auf einen Titel waehrend der Wiedergabe: 'next' = als Naechstes einreihen, 'end' = ans Ende der Warteschlange, 'play' = sofort abspielen
+const CLICKM = ['next', 'end', 'play'];
+const clickQReflect = () => { const b = $('p-mode'); b.textContent = CLICKQ === 'next' ? '⤵ Next' : CLICKQ === 'end' ? '⤓ At end' : '▶ Now'; b.title = CLICKQ === 'next' ? 'Clicking a track queues it as next if something is already playing (click to switch to “end of queue”)' : CLICKQ === 'end' ? 'Clicking a track adds it to the end of the queue if something is already playing (click to switch to “play immediately”)' : 'Clicking a track plays it immediately, even if something is already playing (click to switch to “queue as next”)'; };
+$('p-mode').onclick = () => { CLICKQ = CLICKM[(CLICKM.indexOf(CLICKQ) + 1) % CLICKM.length]; clickQReflect(); try { if(SESSION) call('POST', '/api/prefs', {clickm: CLICKQ}).catch(() => {}); else localStorage.setItem('clickm', CLICKQ); } catch(e){} };
+async function loadClickPref(){ try { if(SESSION){ const pr = await call('GET', '/api/prefs'); if(CLICKM.includes(pr.clickm)) CLICKQ = pr.clickm; else if(pr.clickq != null) CLICKQ = pr.clickq ? 'next' : 'play'; } else { const v = localStorage.getItem('clickm'); if(CLICKM.includes(v)) CLICKQ = v; else { const o = localStorage.getItem('clickq'); if(o != null) CLICKQ = o === '1' ? 'next' : 'play'; } } } catch(e){} clickQReflect(); }
 loadClickPref();
-/* Klick auf einen Titel: laeuft schon etwas und ist „einreihen“ gewaehlt, kommt nur dieser Titel als Naechstes; sonst startet die Wiedergabe ab diesem Titel */
-function clickTrack(items, idx, single){
+/* Klick auf einen Titel: betrifft immer nur diesen einen Titel (Alben und Playlists werden ueber ihre Abspielen-Knoepfe gespielt). Laeuft schon etwas, kommt der Titel je nach Umschalter
+   als Naechstes oder ans Ende der Warteschlange; sonst oder bei „sofort“ startet die Wiedergabe mit diesem Titel allein */
+function clickTrack(items, idx){
   const it = items[idx]; if(!it || !it.rk) return;
-  if(CLICKQ && isPlaying()) return enqueue(it);
-  playQueue(single ? [it] : items, single ? 0 : idx);
+  if(CLICKQ !== 'play' && isPlaying()) return CLICKQ === 'end' ? enqueueEnd(it) : enqueue(it);
+  playQueue([it], 0);
 }
+const TPLAY = bid => SESSION && bid != null ? `<button class="tplay" data-tbid="${bid}" title="Play album">▶</button>` : '';
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button[data-tbid]'); if(!b) return; ev.preventDefault(); ev.stopPropagation(); playAlbumBy({view: 'alb', key: +b.dataset.tbid}); }, true);
+async function playAlbumBy(o){ try { const t = await libTracks(o); if(!t.length) return note('No tracks found', 4000); playQueue(toItems(t), 0); } catch(e){ note('Error: ' + e.message, 6000); } }
+async function playPlaylistById(id){ try { const it = (await call('GET', '/api/playlists/' + id)).items; if(!it.length) return note('The playlist is empty', 4000); playQueue(it.map(x => ({rk: x.rk, title: x.title, artist: x.artist, dur: x.duration, alb: x.alb, r: x.r})), 0); } catch(e){ note('Error: ' + e.message, 6000); } }
+function enqueueEnd(item){ PLAY.q.push(item); updQ(); note(`Added to end of queue: ${item.title}`, 2500); }
 function enqueue(item){ PLAY.q.splice(PLAY.i + 1, 0, item); updQ(); note(`Up next: ${item.title}`, 2500); }
 function updQ(){ $('p-qn').textContent = Math.max(0, PLAY.q.length - PLAY.i - 1); paintPlayerStars(); ensureRat(PLAY.q.slice(Math.max(0, PLAY.i))); if(!$('qpanel').hidden) renderQueue(); }
 function renderQueue(){
   const box = $('qpanel'), cur = PLAY.q[PLAY.i], up = PLAY.q.slice(PLAY.i + 1);
   box.innerHTML = `<div class="qh"><span>Queue (${up.length})</span><span><button id="q-clear" ${up.length ? '' : 'disabled'} style="border:0;background:none;cursor:pointer;color:var(--mute)">Leeren</button> <button id="q-x" style="border:0;background:none;cursor:pointer;color:var(--mute)">✕</button></span></div>` +
     (cur ? `<div class="qr cur"><span>▶</span><span class="qt" title="${esc(cur.title)} – ${esc(cur.artist)}"><b class="qn">${esc(cur.title)}</b><small class="hint qa">${esc(cur.artist)}</small></span>${stars('t', cur.rk, cur.r === undefined ? null : cur.r)}</div>` : '') +
-    (up.length ? up.map((x, j) => `<div class="qr" draggable="true" data-j="${j}"><button data-go="${j}" title="Jetzt abspielen">▶</button><span class="qt" title="${esc(x.title)} – ${esc(x.artist)}"><span class="qn">${esc(x.title)}</span><small class="hint qa">${esc(x.artist)}</small></span>${stars('t', x.rk, x.r === undefined ? null : x.r)}<button data-up="${j}" title="Nach oben">↑</button><button data-dn="${j}" title="Nach unten">↓</button><button data-rm="${j}" title="Entfernen">✕</button></div>`).join('') : '<div class="empty" style="padding:10px">No more tracks</div>');
+    (up.length ? up.map((x, j) => `<div class="qr" draggable="true" data-j="${j}"><button data-go="${j}" title="Play now">▶</button><span class="qt" title="${esc(x.title)} – ${esc(x.artist)}"><span class="qn">${esc(x.title)}</span><small class="hint qa">${esc(x.artist)}</small></span>${stars('t', x.rk, x.r === undefined ? null : x.r)}<button data-up="${j}" title="Nach oben">↑</button><button data-dn="${j}" title="Nach unten">↓</button><button data-rm="${j}" title="Entfernen">✕</button></div>`).join('') : '<div class="empty" style="padding:10px">No more tracks</div>');
   const base = PLAY.i + 1, mv = (a, b) => { if(b < 0 || b >= up.length) return; const [x] = PLAY.q.splice(base + a, 1); PLAY.q.splice(base + b, 0, x); updQ(); };
   $('q-x').onclick = () => { box.hidden = true; };
   $('q-clear').onclick = () => { PLAY.q.length = PLAY.i + 1; updQ(); };
@@ -2068,11 +2117,137 @@ aud.ontimeupdate = () => {
 };
 aud.onplaying = () => { const t = PLAY.q[PLAY.i]; if(!t) return; TL.t = t; tlSend('playing', t, false, !PLAY.tl1); PLAY.tl1 = true; clearInterval(TL.timer); TL.timer = setInterval(() => { if(!aud.paused) tlSend('playing', TL.t); }, 10000); };
 aud.onpause = () => { if(aud.ended || !TL.t) return; clearInterval(TL.timer); TL.timer = null; tlSend('paused', TL.t); };
-aud.onended = () => { scrobble(); tlStop(); nextTrack(1); };
+aud.onended = () => { scrobble(); tlStop(); if(SLEEP.mode === 'queue' && PLAY.i >= PLAY.q.length - 1){ sleepFire(); return; } nextTrack(1); };
 window.addEventListener('beforeunload', () => { if(TL.t) tlSend('stopped', TL.t, true); });
 aud.onerror = () => { if(PLAY.mode === 'direct') loadCurrent('transcode'); else note('This track cannot be played.', 6000); };
 $('p-prev').onclick = () => nextTrack(-1); $('p-next').onclick = () => nextTrack(1);
 $('p-close').onclick = () => { tlStop(); PLAY.q = []; PLAY.i = -1; $('qpanel').hidden = true; updQ(); aud.pause(); aud.removeAttribute('src'); aud.load(); $('player').hidden = true; document.body.classList.remove('hasplayer'); };
+
+/* ---------- Zufallsmix der Tageszeit (erste Kachel der Tageszeit-Reihe) ---------- */
+const MIXN = {Morgen: 'Coffee & Crates', Mittag: 'Noon Cuts', Nachmittag: 'Golden Hour Grooves', Abend: 'Dusk Tapes', Nacht: 'After Dark', Frühling: 'Petrichor', Sommer: 'Heatwave', Herbst: 'Golden Leaf', Winter: 'Whiteout'};
+const MIXI = {Morgen: '☕', Mittag: '☀️', Nachmittag: '🌤️', Abend: '🌆', Nacht: '🌙', Frühling: '🌸', Sommer: '☀️', Herbst: '🍂', Winter: '❄️'};
+const MIXC = {Frühling: 'sp', Sommer: 'su', Herbst: 'au', Winter: 'wi'};
+const MIXK = {Morning: 'Morgen', Midday: 'Mittag', Afternoon: 'Nachmittag', Evening: 'Abend', Night: 'Nacht', Spring: 'Frühling', Summer: 'Sommer', Autumn: 'Herbst'};      // die englische Fassung liefert englische Namen der Tages- und Jahreszeiten
+function mixTile(label, kind){
+  label = MIXK[label] || label;
+  const se = kind === 'season', cls = se ? MIXC[label] : label;
+  return `<div class="simc"><div class="mixt m-${esc(cls)}" id="${se ? 'seasonmix' : 'todmix'}" tabindex="0" title="${se ? 'Plays random tracks from the most played of this season. Right-click: settings.' : 'Plays random tracks from the most played of this time of day. Right-click: settings.'}"><span class="mi">${MIXI[label] || '🎵'}</span><span class="mp">▶</span><span class="mn">${esc(MIXN[label] || label)}</span></div><div class="simt">Random mix</div><div class="sims">Right-click: settings</div></div>`;
+}
+function bindMix(el){
+  for(const kind of ['tod', 'season']){
+    const t = el.querySelector(kind === 'season' ? '#seasonmix' : '#todmix'); if(!t) continue;
+    t.onclick = () => playMix(t, kind);
+    t.onkeydown = ev => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); playMix(t, kind); } };
+    t.oncontextmenu = ev => { ev.preventDefault(); openMixOpts(kind); };
+  }
+}
+async function playMix(t, kind){
+  if(t.dataset.busy) return; t.dataset.busy = '1';
+  try {
+    const r = await call('POST', '/api/mix/' + kind, {hide: hidePayload()});
+    if(!r.tracks.length) return note(kind === 'season' ? 'No matching tracks for this season. A right-click on the tile lets you adjust genres, rating and pool size.' : 'No matching tracks for this time of day. A right-click on the tile lets you adjust genres, rating and pool size.', 7000);
+    playQueue(toItems(r.tracks), 0);
+    note(`${MIXN[MIXK[r.label] || r.label] || 'Random mix'}: ${r.tracks.length} tracks, the first one is playing, the rest are in the queue`, 5000);
+  } catch(e){ note('Random mix failed: ' + e.message, 6000); }
+  finally { delete t.dataset.busy; }
+}
+async function openMixOpts(kind){
+  if($('mixdlg')) return;
+  let o; try { o = await call('GET', '/api/mix/opts?kind=' + kind); } catch(e){ return note('Random mix: ' + e.message, 6000); }
+  const sel = new Set(o.sel), se = kind === 'season';
+  const dlg = document.createElement('div'); dlg.id = 'mixdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
+  const stOpt = [['0', 'No filter']].concat(Array.from({length: 10}, (_, k) => [String(k + 1), `at least ${((k + 1) / 2).toLocaleString('en-GB')} ${k + 1 === 2 ? 'star' : 'stars'}`]));
+  dlg.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Random mix: settings</h3><button id="mx-x">✕</button></div>
+    <div class="hint" style="margin:8px 0">${se ? 'The mix picks random tracks from the most played tracks of the current season that match these settings. With no selection, all genres count. Genres come from the genre information in your library (Plex usually keeps them on the album or artist).' : 'The mix picks random tracks from the most played tracks of the current time of day that match these settings. With no selection, all genres count. Genres come from the genre information in your library (Plex usually keeps them on the album or artist).'}</div>
+    <input type="search" id="mx-q" placeholder="Filter genres …" style="width:100%;box-sizing:border-box">
+    <div class="gl" id="mx-gl"></div>
+    <div class="hint" id="mx-n"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:10px 0 4px">Rating: <select id="mx-r">${stOpt.map(([v, t]) => `<option value="${v}"${+v === o.minr ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <div class="hint">Tracks without a rating are left out while the rating filter is on.</div>
+    <div class="nums"><label><span>Pool size (after the genre and rating filter)</span><input type="number" id="mx-p" step="10"></label>
+    <label><span>Number of tracks to play</span><input type="number" id="mx-c2" step="1"></label></div>
+    <div class="hint">Pool: ${o.lim.pool[0]}–${o.lim.pool[1]}, tracks: ${o.lim.n[0]}–${o.lim.n[1]} (at most as many as the pool).</div>
+    <div style="display:flex;gap:8px;justify-content:space-between;margin-top:14px"><button id="mx-none">Clear selection</button><span><button id="mx-c">Cancel</button> <button id="mx-ok" class="primary">Save</button></span></div></div>`;
+  document.body.appendChild(dlg);
+  for(const [id, lim, v] of [['#mx-p', o.lim.pool, o.pool], ['#mx-c2', o.lim.n, o.n]]){ const e = dlg.querySelector(id); e.min = lim[0]; e.max = lim[1]; e.value = v; }
+  const gl = dlg.querySelector('#mx-gl'), q = dlg.querySelector('#mx-q'), cnt = dlg.querySelector('#mx-n');
+  const paintG = () => {
+    const w = q.value.trim().toLowerCase(), list = o.genres.filter(g => !w || g.toLowerCase().includes(w));
+    gl.innerHTML = list.length ? list.map(g => `<label><input type="checkbox" data-g="${esc(g)}"${sel.has(g) ? ' checked' : ''}> ${esc(g)}</label>`).join('') : '<div class="empty">No genres found</div>';
+    gl.querySelectorAll('input[data-g]').forEach(c => c.onchange = () => { if(c.checked) sel.add(c.dataset.g); else sel.delete(c.dataset.g); upd(); });
+  };
+  const upd = () => { cnt.textContent = sel.size ? `${sel.size} ${sel.size === 1 ? 'genre' : 'genres'} selected` : 'No genre selected: all genres'; };
+  q.oninput = paintG; paintG(); upd();
+  dlg.querySelector('#mx-none').onclick = () => { sel.clear(); paintG(); upd(); };
+  dlg.querySelector('#mx-x').onclick = dlg.querySelector('#mx-c').onclick = () => dlg.remove();
+  const clamp = (el, lim, d) => { let v = parseInt(el.value, 10); if(!(v >= 0)) v = d; return Math.max(lim[0], Math.min(lim[1], v)); };
+  dlg.querySelector('#mx-ok').onclick = async () => {
+    const pool = clamp(dlg.querySelector('#mx-p'), o.lim.pool, o.pool), n = Math.min(pool, clamp(dlg.querySelector('#mx-c2'), o.lim.n, o.n));
+    try { await call('POST', '/api/mix/opts', {kind, genres: [...sel], minr: +dlg.querySelector('#mx-r').value, pool, n}); dlg.remove(); note('Random mix saved', 3000); }
+    catch(e){ note('Saving failed: ' + e.message, 6000); }
+  };
+  q.focus();
+}
+
+/* ---------- gemeinsame Titel einer Kollaboration (Klick auf die Anzahl auf der Artistseite) ---------- */
+function openCollabTracks(artist, c){
+  if($('cdlg')) $('cdlg').remove();
+  const all = c.tracks || [], STEP = 20; let shown = Math.min(STEP, all.length);
+  const dlg = document.createElement('div'); dlg.id = 'cdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
+  const paint = () => {
+    dlg.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Shared tracks: ${esc(artist)} and ${esc(c.name)} (${all.length})</h3><button id="cd-x">✕</button></div>
+      <div class="hint" style="margin:6px 0">Sorted by plays. A click on the title plays it or queues it.</div>
+      ${all.slice(0, shown).map((t, i) => `<div class="hrow"><span>${TRLNK('data-ct', i, t.title)}<br><small class="hint">${esc(t.artist)} · ${esc(t.album || '')}</small></span><span style="flex:0 0 70px;text-align:right">${t.plays} Plays</span>${HBT('data-ch', i)}<button data-cm="${i}" data-menu="1" title="Add to playlist …">+</button></div>`).join('')}
+      ${shown < all.length ? `<a href="#" class="smore" id="cd-more" style="display:block;margin-top:10px">Show more (${all.length - shown} weitere)</a>` : ''}</div>`;
+    dlg.querySelector('#cd-x').onclick = () => dlg.remove();
+    dlg.querySelectorAll('a[data-ct]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(all), +a.dataset.ct); });
+    dlg.querySelectorAll('button[data-ch]').forEach(b => b.onclick = () => { const t = all[+b.dataset.ch]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
+    dlg.querySelectorAll('button[data-cm]').forEach(b => b.onclick = () => openMenu(b, [all[+b.dataset.cm]]));
+    const m = dlg.querySelector('#cd-more'); if(m) m.onclick = ev => { ev.preventDefault(); shown = all.length; paint(); };
+  };
+  paint(); document.body.appendChild(dlg);
+}
+
+/* ---------- Einschlaf-Timer (Uhr ganz rechts in der Playerleiste) ---------- */
+const SLEEP = {tm: null, mode: null, off: false, pend: false};
+function sleepReflect(){ $('p-sleep').classList.toggle('on', !!SLEEP.mode || SLEEP.pend); }
+function sleepClear(){ clearTimeout(SLEEP.tm); SLEEP.tm = null; SLEEP.mode = null; sleepReflect(); }
+async function sleepFire(){
+  const off = SLEEP.off; sleepClear();
+  aud.pause();
+  note('Sleep timer: playback paused', 5000);
+  if(off){
+    try { const r = await call('POST', '/api/poweroff', {}); if(r.ok){ SLEEP.pend = true; sleepReflect(); note('The computer shuts down in about one minute. To cancel: clock in the player bar.', 12000); } else note('Shutdown failed: ' + (r.err || 'unknown error'), 9000); }
+    catch(e){ note('Shutdown failed: ' + e.message, 9000); }
+  }
+}
+function sleepSet(mode, min){
+  sleepClear(); SLEEP.mode = mode;
+  if(mode === 'time') SLEEP.tm = setTimeout(sleepFire, min * 60000);
+  sleepReflect();
+  note(mode === 'time' ? `Sleep timer: ${min} Minutes${SLEEP.off ? ', then the computer is shut down' : ''}` : `Sleep timer: after the end of the queue${SLEEP.off ? ', then the computer is shut down' : ''}`, 5000);
+}
+function sleepPanel(){
+  const b = $('sleeppanel');
+  if(!b.hidden){ b.hidden = true; return; }
+  const mins = [30, 60, 90, 120, 150, 180];
+  b.innerHTML = `<div style="display:flex;align-items:baseline"><b style="flex:1">Sleep timer</b><button id="sl-x" style="border:0;background:none;cursor:pointer;color:var(--mute)">✕</button></div>
+    <div class="sg">${mins.map(m => `<button data-sm="${m}">${m} min</button>`).join('')}</div>
+    <button id="sl-q" style="width:100%">After the queue</button>
+    <label><input type="checkbox" id="sl-off"${SLEEP.off ? ' checked' : ''}> Shut down the computer afterwards</label>
+    ${SLEEP.mode ? '<button id="sl-no" style="width:100%;margin-top:8px">Switch timer off</button>' : ''}
+    ${SLEEP.pend ? '<button id="sl-ab" style="width:100%;margin-top:8px">Cancel shutdown</button>' : ''}`;
+  b.hidden = false;
+  b.querySelector('#sl-x').onclick = () => { b.hidden = true; };
+  b.querySelector('#sl-off').onchange = ev => { SLEEP.off = ev.target.checked; };
+  b.querySelectorAll('button[data-sm]').forEach(x => x.onclick = () => { SLEEP.off = b.querySelector('#sl-off').checked; sleepSet('time', +x.dataset.sm); b.hidden = true; });
+  b.querySelector('#sl-q').onclick = () => { SLEEP.off = b.querySelector('#sl-off').checked; sleepSet('queue'); b.hidden = true; };
+  const no = b.querySelector('#sl-no'); if(no) no.onclick = () => { sleepClear(); note('Sleep timer switched off', 3000); b.hidden = true; };
+  const ab = b.querySelector('#sl-ab'); if(ab) ab.onclick = async () => { try { const r = await call('POST', '/api/poweroff', {cancel: true}); if(r.ok){ SLEEP.pend = false; sleepReflect(); note('Shutdown cancelled', 4000); } else note('Cannot cancel: ' + (r.err || 'unknown error'), 8000); } catch(e){ note('Cannot cancel: ' + e.message, 8000); } b.hidden = true; };
+}
+$('p-sleep').onclick = ev => { ev.stopPropagation(); sleepPanel(); };
+document.addEventListener('click', ev => { const b = $('sleeppanel'); if(!b.hidden && !b.contains(ev.target)) b.hidden = true; });
+
 
 /* ---------- Tabs & Start ---------- */
 /* Gerade gezaehlte Wiedergabe sofort in Statistik und Bibliothek anzeigen (ohne Neuladen des Verlaufs) */
@@ -2450,16 +2625,16 @@ async function renderHome(){
   const warmHome = !!box.querySelector('#hs-pl') && !box.querySelector('#hs-pl .hload');      /* Startseite war schon einmal aufgebaut: alter Stand bleibt sichtbar, Reihen werden still aktualisiert */
   let bd = !warmHome; if(bd) busy(true); const unbusy = () => { if(bd){ bd = false; busy(false); } };
   try {
-  const SEC = ['pl', 'neu', 'heavy', 'artists', 'fav', 'jub', 'tod'], secEl = k => box.querySelector('#hs-' + k);
+  const SEC = ['pl', 'neu', 'heavy', 'artists', 'fav', 'jub', 'tod', 'season'], secEl = k => box.querySelector('#hs-' + k);
   if(!secEl('pl')) box.innerHTML = SEC.map(k => `<section class="hsec" id="hs-${k}"><div class="hint hload" style="padding:8px">Loading …</div></section>`).join('') + '<div class="hint" id="hs-err" style="margin-top:10px" hidden></div>';
   const HCN = {neu: 'new release', fav: 'favorite album', jub: 'anniversar'};
 
   const rowH = (k, label, hc) => { const c = (hc.coll || {})[k] || {items: []};
     return `<h3>${esc(c.title || label)}</h3>` + (c.items.length
-      ? `<div class="hgrid">${c.items.map(a => `<div class="simc">${cov('album', a.alb, 220)}<div class="simt">${bLnk(a.album, a.bid)}</div><div class="sims">${aLnk(a.artist)}${a.year ? ' · ' + a.year : ''}</div></div>`).join('')}</div>`
+      ? `<div class="hgrid">${c.items.map(a => `<div class="simc">${cov('album', a.alb, 220)}${TPLAY(a.bid)}<div class="simt">${bLnk(a.album, a.bid)}</div><div class="sims">${aLnk(a.artist)}${a.year ? ' · ' + a.year : ''}</div></div>`).join('')}</div>`
       : `<div class="empty">${c.title ? 'The collection is empty.' : `No collection “${esc(label)}” found in Plex.<br>The home page looks for an album collection whose name contains “${HCN[k]}”. You can create one in the library’s album view via the plus, or – for changing entries – as a smart collection with random sort order in the Plex Web App (guide in the “Collections” tab).`}</div>`) ; };
   const plH = pl => { const top5 = pl.slice(0, 5); return '<h3>Your playlists</h3>' + (top5.length
-    ? `<div class="hplgrid">${top5.map(p => `<div class="hpl" data-pl="${p.id}">${cov('playlist', p.id, 48)}<span style="min-width:0"><b>${esc(p.title)}</b><small>${p.count} Tracks</small></span></div>`).join('')}</div>`
+    ? `<div class="hplgrid">${top5.map(p => `<div class="hpl" data-pl="${p.id}">${cov('playlist', p.id, 48)}<span style="min-width:0;flex:1"><b>${esc(p.title)}</b><small>${p.count} Tracks</small></span><button class="play" data-hppl="${p.id}" title="Play playlist">▶</button></div>`).join('')}</div>`
     : '<div class="empty">No playlists</div>'); };
   const heavyH = (T, A) => { let h = '<h3>Heavy Rotation</h3><div class="topbox" style="margin:0;background:none;border:0;padding:0"><div><h3 style="margin:2px 0 4px"><a href="#" class="lnk" data-stat="28" data-list="l-album" title="Go to statistics (period: last 4 weeks)">Most played releases</a></h3>' + (A.length
     ? `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th></th><th>Release</th><th>Year</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${A.map((a, i) =>
@@ -2472,13 +2647,22 @@ async function renderHome(){
   const artH = AR => '<h3>Top Artists</h3>' + (AR.length
     ? `<div class="hgrid hg10">${AR.map(x => `<div class="simc">${cov('artist', x.art, 220, true)}<div class="simt">${aLnk(x.name)}</div><div class="sims">${x.plays} Plays</div></div>`).join('')}</div>`
     : '<div class="empty">No artists with a release this year and plays in the last 8 weeks</div>');
-  const todH = td => `<h3>Your ${esc(td.label)} rotation</h3>` + (td.items.length
-    ? `<div class="hgrid hg10">${td.items.map(a => `<div class="simc">${cov('album', a.alb, 220)}<div class="simt">${bLnk(a.album, a.bid)}</div><div class="sims">${aLnk(a.artist)} · ${a.plays} Plays</div></div>`).join('')}</div>`
-    : '<div class="empty">There are no plays at this time of day yet.</div>');
+  const rotGrid = (td, kind) => `<div class="hgrid hg10">${mixTile(td.label, kind)}${td.items.map(a => `<div class="simc">${cov('album', a.alb, 220)}${TPLAY(a.bid)}<div class="simt">${bLnk(a.album, a.bid)}</div><div class="sims">${aLnk(a.artist)} · ${a.plays} Plays</div></div>`).join('')}</div>`;
+  const shufB = kind => `<button class="shuf" data-shuf="${kind}" title="Neue Auswahl mischen">🔀</button>`;
+  const todH = td => `<h3>${esc(td.label)} mood from your collection${shufB('tod')}</h3>${rotGrid(td, 'tod')}`
+    + (td.items.length ? '' : '<div class="empty">There are no plays at this time of day yet.</div>');
+  const seasonH = se => `<h3>Your weather report: ${esc(se.label)}${shufB('season')}</h3>${rotGrid(se, 'season')}`
+    + (se.items.length ? '' : '<div class="empty">There are no plays in this season yet.</div>');
   const paint = (k, html, post) => { if(my !== HOME_SEQ) return; const el = secEl(k); if(!el) return; el.innerHTML = html; el.hidden = false;
     el.classList.toggle('isempty', !!el.querySelector('.empty') && !el.querySelector('table, .hgrid, .hplgrid')); if(post) post(el); };
   const hq = part => call('POST', '/api/home', {hide: hidePayload(), part}).catch(e => ({err: e.message}));
   const fail = (k, e) => paint(k, `<div class="empty">${esc(e)}</div>`);
+  const bindShuf = el => el.querySelectorAll('button[data-shuf]').forEach(b => b.onclick = async () => {      /* neue Albenauswahl dieser Reihe (sonst bleibt sie eine Stunde stabil) */
+    const kind = b.dataset.shuf;
+    const rr = await call('POST', '/api/home', {hide: hidePayload(), part: kind, shuffle: true}).catch(e => ({err: e.message}));
+    if(my !== HOME_SEQ) return;
+    if(rr.err) return note('Shuffling failed: ' + rr.err, 5000);
+    if(kind === 'tod' && rr.tod) paint('tod', todH(rr.tod), e2 => { bindMix(e2); bindShuf(e2); }); else if(rr.season) paint('season', seasonH(rr.season), e2 => { bindMix(e2); bindShuf(e2); }); });
   const bindStat = el => el.querySelectorAll('a[data-stat]').forEach(a => a.onclick = ev => { ev.preventDefault(); showTab('ana'); setRangeDays(+a.dataset.stat); const l = $(a.dataset.list); if(l && l.parentElement) l.parentElement.scrollIntoView({block: 'start'}); });
   const pP = call('GET', '/api/playlists?home=1').then(r => r.playlists).catch(() => []), cP = hq('coll');
   /* Statistik-Reihen nacheinander (sie teilen sich teure Zwischenspeicher), parallel zu den Plex-Reihen */
@@ -2494,11 +2678,13 @@ async function renderHome(){
     const ar = await hq('artists'); if(my !== HOME_SEQ) return;
     if(ar.err) fail('artists', ar.err); else paint('artists', artH(ar.artists || []));
     const t = await hq('tod'); if(my !== HOME_SEQ) return;
-    if(t.err) fail('tod', t.err); else if(t.tod) paint('tod', todH(t.tod)); else { const el = secEl('tod'); if(el) el.hidden = true; }
+    if(t.err) fail('tod', t.err); else if(t.tod) paint('tod', todH(t.tod), el => { bindMix(el); bindShuf(el); }); else { const el = secEl('tod'); if(el) el.hidden = true; }
+    const se = await hq('season'); if(my !== HOME_SEQ) return;
+    if(se.err) fail('season', se.err); else if(se.season) paint('season', seasonH(se.season), el => { bindMix(el); bindShuf(el); }); else { const el = secEl('season'); if(el) el.hidden = true; }
   })();
   const [pls, hc] = await Promise.all([pP, cP]); if(my !== HOME_SEQ) return;
   PL.list = pls.length ? pls : PL.list;
-  paint('pl', plH(pls), el => el.querySelectorAll('.hpl').forEach(e2 => e2.onclick = async () => { showTab('pl'); await loadPlaylists(); PL.creating = false; openPlaylist(e2.dataset.pl); }));
+  paint('pl', plH(pls), el => { el.querySelectorAll('button[data-hppl]').forEach(b => b.onclick = ev => { ev.stopPropagation(); playPlaylistById(b.dataset.hppl); }); el.querySelectorAll('.hpl').forEach(e2 => e2.onclick = async () => { showTab('pl'); await loadPlaylists(); PL.creating = false; openPlaylist(e2.dataset.pl); }); });
   if(hc.err){ ['neu', 'fav', 'jub'].forEach(k => fail(k, hc.err)); }
   else { ['neu', 'fav', 'jub'].forEach(k => paint(k, rowH(k, {neu: 'New releases', fav: 'Favorite albums', jub: 'Anniversaries'}[k], hc)));
     const er = $('hs-err'); if(er){ er.hidden = !(hc.coll || {}).err; er.textContent = (hc.coll || {}).err ? 'Collections could not be loaded: ' + hc.coll.err : ''; } }
@@ -2705,7 +2891,7 @@ function yirWire(d){
   const root = $('yir');
   $('yback').onclick = () => navBack();
   $('yrecalc').onclick = () => yirRecalc(d.year);
-  $('yexp').onclick = () => yirExport(d);
+  $('yexp').onclick = () => yirExportAsk(d);
   root.querySelectorAll('a[data-ya]').forEach(a => a.onclick = ev => { ev.preventDefault(); const n = a.dataset.ya; goLib(() => showArtistByName(n), a.closest('li').querySelector('img.cov')); });
   root.querySelectorAll('a[data-yb]').forEach(a => a.onclick = ev => { ev.preventDefault(); const n = a.dataset.yb, s = a.dataset.yaa; goLib(() => showAlbumBy(n, s), a.closest('li').querySelector('img.cov')); });
   root.querySelectorAll('a[data-yt]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack([{rk: +a.dataset.yt, title: a.dataset.yn, artist: a.dataset.ys, dur: 0}], 0, true); });
@@ -2755,29 +2941,45 @@ async function yirRecalc(y){
   finally { busy(false); }
 }
 /* JPG-Export: aus den gespeicherten Daten, immer im aktuell eingestellten Design, ohne Links */
-async function yirExport(d){
+const YIR_POSTER_K = 4;       // Poster: vierfache Pixelzahl je Seite (bei 1300 px Breite 5200 px = A0 mit rund 150 dpi)
+function yirExportAsk(d){
+  if($('xdlg')) return;
+  const {per} = yirSizes(d.cols.length), W = Math.max(1300, per * 420 + (per - 1) * 18 + 112);
+  const dlg = document.createElement('div'); dlg.id = 'xdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
+  dlg.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Export JPG: choose size</h3><button id="xd-x">✕</button></div>
+    <label class="xo"><input type="radio" name="xs" value="1" checked><span><b>Current size</b><br><span class="hint">${W} pixels wide, suited for screen and sharing</span></span></label>
+    <label class="xo"><input type="radio" name="xs" value="${YIR_POSTER_K}"><span><b>Poster (A0)</b><br><span class="hint">${W * YIR_POSTER_K} pixels wide, four times the resolution: can be printed up to A0 (about 150 dpi). The file is much larger and the export takes a little longer.</span></span></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button id="xd-c">Cancel</button><button id="xd-go" class="primary">Export</button></div></div>`;
+  document.body.appendChild(dlg);
+  dlg.querySelector('#xd-x').onclick = dlg.querySelector('#xd-c').onclick = () => dlg.remove();
+  dlg.querySelector('#xd-go').onclick = () => { const k = +dlg.querySelector('input[name=xs]:checked').value; dlg.remove(); yirExport(d, k); };
+}
+async function yirExport(d, scale){
   const btn = $('yexp'); btn.disabled = true; const t0 = btn.textContent; btn.textContent = YT.expbusy;
   const host = document.createElement('div');
   try {
     const th = YIR_THEME[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
     const {per} = yirSizes(d.cols.length), W = Math.max(1300, per * 420 + (per - 1) * 18 + 112);
+    const poster = scale > 1;
     const qr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${YQR.n} ${YQR.n}" style="background:${th.qrbg}"><path fill="${th.qr}" d="${YQR.d}"/></svg>`;
     const top = `<div class="ytop" style="background:${th.top}"><span class="logo">${YIR_LOGO}</span><div class="yt" style="background-image:${th.title}">CrateLens for Plex</div><div class="yq"><div>Get it on GitHub</div>${qr}</div></div>`;
     host.style.cssText = `position:absolute;left:-99999px;top:0;width:${W}px`;
     host.innerHTML = `<div class="yw yx" style="${th.vars};background:${th.bg};width:${W}px">${top}${yirPageHtml(d, {exp: true})}</div>`;
     document.body.appendChild(host);
     const imgs = [...host.querySelectorAll('img[data-src]')], cache = new Map();
-    const inline = async im => { const u = im.dataset.src; if(!cache.has(u)) cache.set(u, fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => '')); const v = await cache.get(u); if(v) im.setAttribute('src', v); else im.style.visibility = 'hidden'; im.removeAttribute('data-src'); };
+    const inline = async im => { let u = im.dataset.src; if(poster) u = u.replace(/&w=(\d+)/, (m, w) => '&w=' + Math.min(600, w * 2)); if(!cache.has(u)) cache.set(u, fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => '')); const v = await cache.get(u); if(v) im.setAttribute('src', v); else im.style.visibility = 'hidden'; im.removeAttribute('data-src'); };
     for(let i = 0; i < imgs.length; i += 6) await Promise.all(imgs.slice(i, i + 6).map(inline));
     const node = host.firstChild, H = Math.ceil(node.getBoundingClientRect().height);
     const css = YIR_CSS.replace(/\n/g, ' ');
     const xml = new XMLSerializer().serializeToString(node);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${css}</style>${xml}</div></foreignObject></svg>`;
+    let k = scale > 1 ? scale : 1; k = Math.min(k, 16000 / Math.max(W, H), Math.sqrt(2.2e8 / (W * H)));      // Browsergrenzen fuer Leinwaende beachten
+    const PW = Math.floor(W * k), PH = Math.floor(H * k);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml"><style>${css}</style>${xml}</div></foreignObject></svg>`;
     const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.fillStyle = '#111'; cx.fillRect(0, 0, W, H); cx.drawImage(img, 0, 0);
+    const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; const cx = cv.getContext('2d'); cx.fillStyle = '#111'; cx.fillRect(0, 0, PW, PH); cx.drawImage(img, 0, 0, PW, PH);
     const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', .92));
     if(!blob) throw new Error('canvas');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CrateLens_Musical_Journey_${d.year}.jpg`; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CrateLens_Musical_Journey_${d.year}${poster ? '_Poster' : ''}.jpg`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch(e){ note(YT.experr + (e && e.message ? ': ' + e.message : ''), 6000); }
   finally { host.remove(); btn.disabled = false; btn.textContent = t0; }
@@ -4433,7 +4635,7 @@ def index_update_release(alb=None, album=None, artist=None, meta=False):
         k, sr, ak, asr = _rel_eval(sub, len(members), ix["bext"][b], al, ar, man, _rel_manfk(man))
         ix["bkind"][b], ix["bsrc"][b], ix["bauto"][b], ix["bautosrc"][b] = k, sr, ak, asr
         ix["sing"][b] = (k == "Single")
-        ix["todc"] = None            # Tageszeit-Rubrik der Startseite haengt an den Singles
+        ix["rotc"] = None            # Tageszeit-/Jahreszeit-Rubriken der Startseite haengen an den Singles
         if meta:
             gen = set()
             for t in ix["lib"]:
@@ -5245,7 +5447,7 @@ def _collab(ix, nm, P, allts):
     mindestens 2 gemeinsame Titel; Rangfolge nach Titelzahl, dann gemeinsamen Plays; hoechstens 10."""
     pi = _pidx(ix)
     pk, kn = pi["pk"], pi["kn"]
-    cnt, ply = {}, {}
+    cnt, ply, shared = {}, {}, {}
     lib = ix["lib"]
     cls = _clusters(ix, P)
     par = list(range(len(cls)))      # Titelgruppen, die nach _same_track dasselbe Stueck sind (z. B. Single und Album mit leicht anderer Dauer), zaehlen als ein Titel
@@ -5284,14 +5486,21 @@ def _collab(ix, nm, P, allts):
         if not people:
             continue
         n = len(set().union(*(allts.get(i, ()) for i in cl)))
+        rep = min(cl, key=lambda i: (lib[i].get("added") or 0, i))      # die zuerst zur Bibliothek hinzugefuegte Fassung steht fuer den Titel
         for p in people:
             cnt[p] = cnt.get(p, 0) + 1
             ply[p] = ply.get(p, 0) + n
+            shared.setdefault(p, []).append((rep, n))
     rows = sorted(((p, c) for p, c in cnt.items() if c >= 2), key=lambda x: (-x[1], -ply[x[0]], x[0]))
     out = []
     for p, c in rows[:10]:
         a = kn[p]
-        out.append({"name": ix["anames"][a], "art": ix["lib"][ix["by_a"][a][0]].get("art"), "n": c, "plays": ply[p]})
+        trs = []
+        for rep, n in sorted(shared.get(p, ()), key=lambda x: (-x[1], lib[x[0]]["title"].lower(), x[0])):      # gemeinsame Titel, meistgespielte zuerst (Klick auf die Anzahl)
+            t = lib[rep]
+            trs.append({"rk": t["rk"], "title": t["title"], "artist": t.get("tartist") or t["artist"], "dur": t.get("dur") or 0, "alb": t.get("alb"),
+                        "album": t["album"], "bid": ix["BID"][rep], "plays": n, "r": RAT["t"].get(t["rk"])})
+        out.append({"name": ix["anames"][a], "art": ix["lib"][ix["by_a"][a][0]].get("art"), "n": c, "plays": ply[p], "tracks": trs})
     return out
 
 
@@ -5870,6 +6079,230 @@ def home_prefetch_async():
     threading.Thread(target=home_prefetch, daemon=True).start()
 
 
+TOD_BUCKETS = (("Morning", 5, 11), ("Midday", 11, 14), ("Afternoon", 14, 18), ("Evening", 18, 22), ("Night", 22, 5))
+SEASONS = (("Spring", 320), ("Summer", 621), ("Autumn", 922), ("Winter", 1221))      # kalendarische (astronomische) Jahreszeiten: Beginn als Monat*100+Tag (20.3., 21.6., 22.9., 21.12.)
+TOD_MIX_POOL, TOD_MIX_N = 500, 50       # Zufallsmix: 50 Titel aus den 500 meistgespielten Titeln der aktuellen Tageszeit bzw. Jahreszeit (beides in den Einstellungen aenderbar)
+MIX_POOL_LIM, MIX_N_LIM = (20, 1000), (1, 200)
+ROT_POOL, ROT_SHOW = 100, 9             # Albenreihe: 9 zufaellige Alben aus den 100 meistgespielten der aktuellen Tageszeit bzw. Jahreszeit
+MIX_KINDS = {"tod": "todmix", "season": "seasonmix"}       # Art -> Schluessel in den Ansichts-Einstellungen
+ROT_STATE = {}                           # Art -> {"key": Stunden-Schluessel, "n": Mischzaehler}: die Albenauswahl bleibt eine Stunde stabil, der Mischen-Knopf zaehlt hoch
+
+
+def _tod_in(hr, x):
+    return (x[1] <= hr < x[2]) if x[1] < x[2] else (hr >= x[1] or hr < x[2])
+
+
+def _tod_bucket(hr):
+    return next(x for x in TOD_BUCKETS if _tod_in(hr, x))
+
+
+def _season_of(md):
+    """Jahreszeit zu Monat*100+Tag (z. B. 1224 = 24.12.)."""
+    for lab, st in reversed(SEASONS[:3]):
+        if md >= st:
+            return lab if md < SEASONS[3][1] else SEASONS[3][0]
+    return SEASONS[3][0]
+
+
+def _season_md(ts):
+    try:
+        return int(ts[5:7]) * 100 + int(ts[8:10])
+    except Exception:
+        return None
+
+
+def _mix_kind(k):
+    return k if k in MIX_KINDS else "tod"
+
+
+def _mix_int(v, lim, dflt):
+    """Ganzzahl-Einstellung: fehlend/ungueltig -> Standard, sonst in die Grenzen geklemmt."""
+    try:
+        v = int(v)
+    except Exception:
+        return dflt
+    return max(lim[0], min(lim[1], v))
+
+
+def tod_mix_opts(kind="tod"):
+    """Einstellungen des Zufallmixes (gespeichert in den Ansichts-Einstellungen) und alle Titel-Genres der Bibliothek."""
+    kind = _mix_kind(kind)
+    ix = ensure_index()
+    d = _prefs_read()
+    m = d.get(MIX_KINDS[kind]) if isinstance(d.get(MIX_KINDS[kind]), dict) else {}
+    pool = _mix_int(m.get("pool"), MIX_POOL_LIM, TOD_MIX_POOL)
+    return {"genres": list(ix.get("genres") or []), "sel": [str(g) for g in (m.get("genres") or [])][:500], "minr": _mix_minr(m.get("minr")),
+            "pool": pool, "n": min(pool, _mix_int(m.get("n"), MIX_N_LIM, TOD_MIX_N)), "lim": {"pool": list(MIX_POOL_LIM), "n": list(MIX_N_LIM)}}
+
+
+def _mix_minr(v):
+    """Mindestbewertung in Plex-Skala 0-10 (2 = 1 Stern); 0 = kein Filter."""
+    try:
+        v = int(v or 0)
+    except Exception:
+        return 0
+    return v if 0 <= v <= 10 else 0
+
+
+def tod_mix_set(body):
+    kind = _mix_kind(body.get("kind"))
+    d = _prefs_read()
+    pool = _mix_int(body.get("pool"), MIX_POOL_LIM, TOD_MIX_POOL)
+    d[MIX_KINDS[kind]] = {"genres": [str(g) for g in (body.get("genres") or [])][:500], "minr": _mix_minr(body.get("minr")),
+                          "pool": pool, "n": min(pool, _mix_int(body.get("n"), MIX_N_LIM, TOD_MIX_N))}
+    _prefs_write(d)
+    return {"ok": True}
+
+
+def _season_now(body):
+    """Aktuelle Jahreszeit; body["day"] = "MM-DD" erlaubt eine feste Vorgabe (Tests)."""
+    day = body.get("day")
+    try:
+        md = int(day[:2]) * 100 + int(day[3:5]) if isinstance(day, str) else None
+    except Exception:
+        md = None
+    if md is None:
+        n = datetime.now()
+        md = n.month * 100 + n.day
+    return _season_of(md)
+
+
+def tod_mix(body):
+    """Zufallsmix: n zufaellige Titel aus den `pool` meistgespielten Titeln der aktuellen Tageszeit (kind "tod") bzw. Jahreszeit (kind "season", aus dem ganzen
+    Verlauf), die zu den gewaehlten Genres und der Mindestbewertung passen. Wird bei jedem Klick frisch aus der Statistik berechnet."""
+    kind = _mix_kind(body.get("kind"))
+    ix = ensure_index()
+    ratings_refresh()
+    m = tod_mix_opts(kind)
+    sel, minr, POOL, NN = set(m["sel"]), m["minr"], m["pool"], m["n"]
+    hid = _hidden(ix, body.get("hide"))
+    vis = None if isinstance(hid, range) else set(hid)
+    if kind == "season":
+        cur = _season_now(body)
+        inb = lambda r: _season_of(_season_md(r["ts"]) or 0) == cur
+        lab = cur
+    else:
+        now = body.get("hour")
+        cur = _tod_bucket(int(now) if isinstance(now, int) and 0 <= now < 24 else datetime.now().hour)
+        lab = cur[0]
+
+        def inb(r):
+            try:
+                return _tod_in(int(r["ts"][11:13]), cur)
+            except Exception:
+                return False
+    with LIBX["lock"]:
+        rki = ix.get("rki")
+        if rki is None or ix.get("rki_sig") != ix["sig"]:
+            rki = ix["rki"] = {x["rk"]: i for i, x in enumerate(ix["lib"])}
+            ix["rki_sig"] = ix["sig"]
+    ck = (ix["sig"], kind, lab)
+    cached = ix.get("todt")
+    if cached and cached[0] == ck:
+        cnt = cached[1]
+    else:
+        cnt = {}
+        for r in itertools.chain(list(STATE["rows"]), LIVE):
+            if inb(r):
+                rk = r.get("rk")
+                if rk is not None:
+                    cnt[rk] = cnt.get(rk, 0) + 1
+        ix["todt"] = (ck, cnt)
+    lib = ix["lib"]
+    cand = []
+    for rk, n in cnt.items():
+        i = rki.get(rk)
+        if i is None or (vis is not None and i not in vis):
+            continue
+        t = lib[i]
+        if sel and not (set(t.get("genres") or []) & sel):
+            continue
+        if minr and (RAT["t"].get(rk) or 0) < minr:
+            continue
+        cand.append((-n, t["title"].lower(), rk, i))
+    cand.sort()
+    pool = cand[:POOL]
+    random.shuffle(pool)
+    out, seen = [], set()
+    for _, _, rk, i in pool:
+        t = lib[i]
+        key = (_tkey(t["title"]), _lc(t.get("tartist") or t["artist"]))      # dieselbe Fassung (z. B. auf Single und Album) nur einmal
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"rk": rk, "title": t["title"], "artist": t.get("tartist") or t["artist"], "dur": t.get("dur") or 0, "alb": t.get("alb"), "r": RAT["t"].get(rk)})
+        if len(out) >= NN:
+            break
+    return {"label": lab, "tracks": out, "pool": len(pool)}
+
+
+def _rot_albums(ix, rki, vis, rows, kind, body):
+    """Albenreihe einer Rotation (kind "tod" oder "season"): 9 zufaellige Alben (ohne Singles) aus den 100 meistgespielten der aktuellen Tageszeit bzw. Jahreszeit
+    (ganze Historie). Die Auswahl bleibt pro Stunde stabil; body["shuffle"] mischt neu."""
+    now = datetime.now()
+    if kind == "season":
+        lab = _season_now(body)
+        inb = lambda r: _season_of(_season_md(r["ts"]) or 0) == lab
+        info = {"label": lab}
+    else:
+        cur = _tod_bucket(now.hour)
+        lab = cur[0]
+        info = {"label": lab, "from": cur[1], "to": cur[2]}
+
+        def inb(r):
+            try:
+                return _tod_in(int(r["ts"][11:13]), cur)
+            except Exception:
+                return False
+    tkey_c = (ix["sig"], kind, lab, None if vis is None else (len(vis), hash(frozenset(vis))))
+    rc = ix.get("rotc") or {}
+    cnt = rc[kind][1] if kind in rc and rc[kind][0] == tkey_c else None
+    if cnt is None:
+        cnt = {}
+        for r in itertools.chain(rows, LIVE):
+            if not inb(r):
+                continue
+            rk = r.get("rk")
+            i = rki.get(rk) if rk else None
+            if i is not None and (vis is None or i in vis) and not ix["sing"][ix["BID"][i]]:
+                cnt[ix["BID"][i]] = cnt.get(ix["BID"][i], 0) + 1
+        rc[kind] = (tkey_c, cnt)
+        ix["rotc"] = rc
+    hk = (now.strftime("%Y-%m-%d %H"), lab)
+    st = ROT_STATE.get(kind)
+    if st is None or st["key"] != hk:
+        st = ROT_STATE[kind] = {"key": hk, "n": 0}
+    if body.get("shuffle"):
+        st["n"] += 1
+    top = sorted(cnt, key=lambda b: (-cnt[b], ix["bnorm"][b]))[:ROT_POOL]
+    pick = random.Random(f"{kind}|{hk}|{st['n']}").sample(top, min(ROT_SHOW, len(top)))
+    items = []
+    for b in pick:
+        t = ix["lib"][ix["by_b"][b][0]]
+        items.append({"bid": b, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year"), "plays": cnt[b]})
+    info["items"] = items
+    return info
+
+
+def power_off(body):
+    """Rechner herunterfahren (Sleep-Timer); wartet 60 Sekunden, damit man es abbrechen kann (cancel=True). Nur auf ausdrueckliche Anfrage des Browsers."""
+    try:
+        if sys.platform == "win32":
+            cmd = ["shutdown", "/a"] if body.get("cancel") else ["shutdown", "/s", "/t", "60"]
+        elif sys.platform == "darwin":
+            cmd = None if body.get("cancel") else ["osascript", "-e", 'tell application "System Events" to shut down']      # sofort, ohne Wartezeit und ohne Abbruchmoeglichkeit
+        else:
+            cmd = ["shutdown", "-c"] if body.get("cancel") else ["shutdown", "-h", "+1"]
+        if cmd is None:
+            return {"ok": False, "err": "Cancelling is not supported on this system."}
+        r = subprocess.run(cmd, capture_output=True, timeout=20)
+        if r.returncode != 0 and not body.get("cancel") and sys.platform not in ("win32", "darwin"):
+            r = subprocess.run(["systemctl", "poweroff"], capture_output=True, timeout=20)
+        return {"ok": r.returncode == 0, "err": "" if r.returncode == 0 else (r.stderr or r.stdout or b"").decode("utf-8", "replace").strip()[:200]}
+    except Exception as e:
+        return {"ok": False, "err": str(e)[:200]}
+
+
 def home_data(body):
     """Startseite: meistgespielte Titel (14 Tage) und Alben ohne Singles (28 Tage) sowie die Albenreihen der Smart Collections."""
     ix = ensure_index()
@@ -5932,37 +6365,8 @@ def home_data(body):
             if a_ not in _year_artists(ix, yr):
                 continue
             artists.append({"name": ix["anames"][a_], "art": ix["lib"][idx[0]].get("art"), "plays": ca[nm_]})
-    tod_info = None
-    if W("tod"):
-        # Tageszeit-Rubrik: meistgespielte Alben (ohne Singles) aus der gesamten Historie, die zur aktuellen Tageszeit gehoert wurden
-        hnow = datetime.now().hour
-        buckets = (("Morning", 5, 11), ("Midday", 11, 14), ("Afternoon", 14, 18), ("Evening", 18, 22), ("Night", 22, 5))
-        inb = lambda hr, x: (x[1] <= hr < x[2]) if x[1] < x[2] else (hr >= x[1] or hr < x[2])
-        cur = next(x for x in buckets if inb(hnow, x))
-        lab, h0, h1 = cur
-        tkey_c = (ix["sig"], lab, None if vis is None else (len(vis), hash(frozenset(vis))))
-        tod = ix["todc"][1] if ix.get("todc") and ix["todc"][0] == tkey_c else None
-        if tod is None:
-            tod = {}
-            for r in itertools.chain(rows, LIVE):
-                try:
-                    hr = int(r["ts"][11:13])
-                except Exception:
-                    continue
-                if not inb(hr, cur):
-                    continue
-                rk = r.get("rk")
-                i = rki.get(rk) if rk else None
-                if i is not None and (vis is None or i in vis) and not ix["sing"][ix["BID"][i]]:
-                    tod[ix["BID"][i]] = tod.get(ix["BID"][i], 0) + 1
-            ix["todc"] = (tkey_c, tod)
-        tod_items = []
-        pool = sorted(tod, key=lambda b: (-tod[b], ix["bnorm"][b]))[:60]          # die 60 meistgespielten Alben dieser Tageszeit ...
-        pool = sorted(pool, key=lambda b: -(random.random() ** (1.0 / tod[b])))[:10]     # ... daraus 10 per gewichteter Zufallsauswahl (mehr Plays = hoehere Chance)
-        for b in pool:
-            t = ix["lib"][ix["by_b"][b][0]]
-            tod_items.append({"bid": b, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year"), "plays": tod[b]})
-        tod_info = {"label": lab, "from": h0, "to": h1, "items": tod_items}
+    tod_info = _rot_albums(ix, rki, vis, rows, "tod", body) if W("tod") else None
+    season_info = _rot_albums(ix, rki, vis, rows, "season", body) if W("season") else None
     if W("coll"):
         try:
             b_, t_ = conn()
@@ -5993,7 +6397,7 @@ def home_data(body):
                 colls[name] = {"title": c.get("title"), "items": items}
         except Exception as e:
             colls["err"] = str(e)
-    return {"tracks": tracks, "albums": albums, "artists": artists, "coll": colls, "tod": tod_info}
+    return {"tracks": tracks, "albums": albums, "artists": artists, "coll": colls, "tod": tod_info, "season": season_info}
 
 
 # ---------------------------------------------------------------- Titel-Zuordnung (Plays eines alten Titels auf den neuen uebertragen)
@@ -6366,7 +6770,7 @@ def _snap_restore(lib, rows, sig):
             return False
         mrg = data.pop("mrg")
         LIBX.update(sig=sig, lib=lib, fcache=None, hcache=None, adj=None, adj_sig=None, tk=None, tk_sig=None, balb=None, balb_sig=None, feat_cases=None, yra=None, albgrp=None,
-                    artgrp=None, feat_ref=None, feat_sig=None, gen=LIBX.get("gen", 0) + 1, todc=None, **data)
+                    artgrp=None, feat_ref=None, feat_sig=None, gen=LIBX.get("gen", 0) + 1, rotc=None, **data)
         LIBX.update(tsd_sig=sig, rki_sig=sig, apl_sig=sig, clu_sig=sig, mrg=(sig, mrg))
         SNAP["state"] = (sig, len(LIVE), len(rows))
         SNAP["ok"] = True
@@ -6451,7 +6855,7 @@ def handle(method, path, query, body):
     p = [x for x in path.split("/") if x]
     if method != "GET" and p[:2] in (["api", "playlists"], ["api", "playlist-order"]):
         HOME_PRE["pl"] = None      # Playlists geaendert: vorbereitete Liste der Startseite verwerfen
-    if WARM_P1["on"] and p[:2] in (["api", "home"], ["api", "track"], ["api", "library"]) and p not in (["api", "library", "update"],):
+    if WARM_P1["on"] and p[:2] in (["api", "home"], ["api", "track"], ["api", "library"], ["api", "mix"]) and p not in (["api", "library", "update"],):
         wait_warm()
     if method == "GET" and p == ["api", "history"]:
         def _warm():
@@ -6492,6 +6896,8 @@ def handle(method, path, query, body):
             d["homehide"] = bool(body.get("homehide"))
         if "clickq" in body:
             d["clickq"] = bool(body.get("clickq"))
+        if body.get("clickm") in ("next", "end", "play"):      # Klick auf einen Titel: als Naechstes / ans Ende / sofort
+            d["clickm"] = body["clickm"]
         if "closewarn" in body:
             d["closewarn"] = bool(body.get("closewarn"))
         if "theme" in body:         # Design: dunkel (Standard) oder hell
@@ -6684,6 +7090,14 @@ def handle(method, path, query, body):
         return coll_add(body["id"], [int(x) for x in body.get("rks") or []])
     if method == "POST" and p == ["api", "collections", "create"]:
         return coll_create("artist" if body.get("kind") == "artist" else "album", body.get("title"), [int(x) for x in body.get("rks") or []])
+    if method == "GET" and p == ["api", "mix", "opts"]:
+        return tod_mix_opts((query.get("kind") or ["tod"])[0] if isinstance(query, dict) else "tod")
+    if method == "POST" and p == ["api", "mix", "opts"]:
+        return tod_mix_set(body)
+    if method == "POST" and p in (["api", "mix", "tod"], ["api", "mix", "season"]):
+        return tod_mix(dict(body, kind="season" if p[2] == "season" else "tod"))
+    if method == "POST" and p == ["api", "poweroff"]:
+        return power_off(body)
     if method == "POST" and p == ["api", "home"]:
         return home_data(body)
     if method == "POST" and p == ["api", "library", "update"]:

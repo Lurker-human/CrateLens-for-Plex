@@ -9,6 +9,17 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 
 *Click the picture to watch the demo video on YouTube.*
 
+## New in 1.5.2
+- **New: season rotation.** A second rotation row sits right below the time-of-day row on the home page: nine random albums from your 100 most played albums of the current season (spring, summer, autumn, winter by the calendar: March 20, June 21, September 22 and December 21), counted over your whole history. The heading is “Your weather report: Autumn” (and so on).
+- **Random mix tiles.** The first tile in the time-of-day row and in the season row is a fixed mix tile (Coffee & Crates, Noon Cuts, Golden Hour Grooves, Dusk Tapes, After Dark – Petrichor, Heatwave, Golden Leaf, Whiteout), with its own design for each time of day and season. A click draws 50 random tracks from the 500 most played tracks of the current time of day or season (from your statistics, calculated when you click): the first one plays right away, the other 49 are queued. A right-click opens the settings: choose genres from your library, a minimum star rating, the size of the pool (20 to 1000, applied after the genre and rating filter) and the number of tracks to play (1 to 200). The settings are kept separately for the time-of-day and the season tile.
+- **Fresh albums every hour.** The album rows of both rotations now show nine random albums out of the 100 most played ones (before: the nine most played). The selection stays the same for an hour; a small shuffle button next to the heading draws a new one right away.
+- **Sleep timer** in the player bar (clock symbol, far right): stop the music after 30 to 180 minutes in steps of 30, or after the end of the queue. Optionally the computer is shut down afterwards (switch in the panel, off by default; on Windows and Linux with a 60-second warning that you can cancel, on macOS without countdown).
+- **Collaborations show the shared tracks.** On an artist page, a click on the number of tracks in “Frequent collaborations” opens a window with the shared tracks, sorted by plays, the first 20 with “Show more”.
+- **JPG export with size choice.** After the click you choose between the current size and a poster size (“Poster (A0)”, four times the pixels, about 150 dpi at A0 size).
+- **A click on a track plays or queues only that track.** The switch in the player bar now has three positions: “Next” (as up next), “At end” (new: at the end of the queue) and “Now” (play immediately, replacing the queue with that track). Whole albums and playlists are played with their play buttons.
+- **Play buttons everywhere.** New: a play button for every album in collections, in the album ranking of the statistics, in the playlist list and on the playlist tiles of the home page, and on every album tile of the home page (shown when you hover).
+- **Your musical journey** moves below the season row outside its December/January window.
+
 ## New in 1.5: Your musical journey
 Your listening year as a picture you can share: one review page per calendar year (from 200 plays), exported as a JPG with one click.
 
@@ -72,11 +83,12 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 
 ## Home
 - Heavy Rotation: most played tracks and albums of the last weeks, with a click-through to the statistics.
-- Top artists with a release this year, rows for your Plex smart collections (new releases, favorite albums, anniversaries), your playlists, and a time-of-day row ("what you usually listen to now").
+- Top artists with a release this year, rows for your Plex smart collections (new releases, favorite albums, anniversaries), your playlists, a time-of-day row ("what you usually listen to now") and a season row.
 - Global search box that continues in the library.
 - **Collection rows:** the rows “New releases”, “Favorite albums” and “Anniversaries” show the albums of your Plex collections whose name contains “new release”, “favorite album” or “anniversar” (case-insensitive). If a collection is missing, the row says so. To create one, click the plus in the library's album view and create a collection with exactly that name (for example “Favorite albums”). For changing entries, create a Smart Collection with exactly that name in the Plex Web App and set its sort order to “Random”.
 - A checkbox “Hide empty sections” above the rows hides every row that has no entries (for example missing collections); the choice is remembered.
-- The time-of-day row (“Your Morning / Midday / Afternoon / Evening / Night rotation”) shows your most played albums at the current time of day, from your whole history.
+- The time-of-day row (“Morning / Midday / Afternoon / Evening / Night mood from your collection”) shows nine random albums out of your 100 most played ones at the current time of day, from your whole history; the season row (“Your weather report: Spring / Summer / Autumn / Winter”) does the same for the current season. The selection stays stable for an hour, and the shuffle button next to the heading draws a new one. The first tile of each row is a mix tile: a click plays 50 random tracks from your 500 most played tracks of that time of day or season, and a right-click sets genres, minimum rating, pool size and number of tracks.
+- Every album tile has a play button (shown on hover), every playlist tile too.
 
 ## Your musical journey (since 1.5)
 - One tile per calendar year with at least 200 plays on the home page (first row from December 1 to January 7, otherwise last row); each review page is stored permanently in the data folder and never changes with later plays, except through its “Recalculate” button (which only uses plays of that year).
@@ -122,7 +134,8 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 - In the play history (statistics), plays of the same track twice in a row within 120 seconds are highlighted in pink (display only, nothing is deleted).
 - Smart playlists: the track count and duration shown in the list are updated from the real contents when you leave the smart playlist and remembered permanently (Plex's own values for smart playlists are often outdated).
 - Scrobble a track or a whole album without playing audio (e.g. for vinyl).
-- In every track row (statistics, library, album, artist page, home, playlists) a click on the **track title** plays it, and the **clock icon** opens the play history of that track. If something is already playing, the click either **queues** the track as "up next" (default) or **plays it immediately**; switch with the button in the player bar ("Queue" / "Now", remembered). If nothing is playing, playback starts at that track and continues with the following rows.
+- In every track row (statistics, library, album, artist page, home, playlists) a click on the **track title** plays it, and the **clock icon** opens the play history of that track. A click always concerns only that one track (whole albums and playlists have their own play buttons). If something is already playing, the click **queues** the track as “up next” (default), **adds it to the end of the queue** or **plays it immediately**; switch between the three with the button in the player bar (“Next” / “At end” / “Now”, remembered). If nothing is playing, playback starts with that track alone.
+- **Sleep timer:** the clock button at the far right of the player bar stops the music after 30 to 180 minutes (steps of 30) or after the end of the queue and can shut the computer down afterwards (optional, with a cancelable 60-second warning on Windows and Linux).
 
 ## History and maintenance tools
 - **History**: every individual play, newest first, with play number per track, filter, links to album and artist, and delete (also removes the entry from the Plex history).
