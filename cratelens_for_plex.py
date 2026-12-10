@@ -23,9 +23,21 @@ def _app_dir():
     return Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 
 
+DATA_DIRNAME = "Music_Manager_Data"
+
+
 def _data_dir():
-    for base in (_app_dir(), HOME):          # bevorzugt: Ordner neben der Exe/dem Skript
-        d = base / "Music_Manager_Data"
+    app = _app_dir()
+    if getattr(sys, "frozen", False) and (app / "_internal").is_dir():      # Exe als Ordner (PyInstaller --onedir): ein vorhandener Datenordner im uebergeordneten Ordner (frueher neben der einzelnen Exe) wird weiterverwendet
+        d0 = app.parent / DATA_DIRNAME
+        if d0.is_dir() and not (app / DATA_DIRNAME).is_dir():
+            try:
+                probe = d0 / ".schreibtest"; probe.write_text("x"); probe.unlink()
+                return d0
+            except Exception:
+                pass
+    for base in (app, HOME):          # bevorzugt: Ordner neben der Exe/dem Skript
+        d = base / DATA_DIRNAME
         try:
             d.mkdir(exist_ok=True)
             probe = d / ".schreibtest"; probe.write_text("x"); probe.unlink()
@@ -2980,8 +2992,8 @@ const YIR_CSS = `
 .ysq .srow img.cov{width:var(--cs);height:var(--cs);display:block;margin:0 auto 8px;border-radius:10px;object-fit:cover}
 .ysq .srow img.cov.round{border-radius:50%}
 .ysq .srow .sn{font-size:22px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
-.ysq .srow.fb{flex-wrap:wrap;align-items:flex-start;padding:12px 16px}
-.ysq .srow.fb .sl{flex:0 0 100%;font-size:26px;padding:0 0 10px 4px}
+.ysq .srow.fb{align-items:flex-start}
+.ysq .srow.fb .sl{align-self:flex-start;padding-top:calc(var(--cs) / 2 - 18px)}
 .ysq .srow.fb .sn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .ysq .shm{display:grid;grid-template-columns:84px repeat(8,1fr);gap:8px;margin-top:6px}
 .ysq .shm .d{align-self:center;font-size:22px;color:var(--mute)}
