@@ -2966,19 +2966,23 @@ const YIR_CSS = `
 .yw .ytop .yt{flex:1;font-size:64px;line-height:1.05;letter-spacing:.3px;font-weight:700;-webkit-background-clip:text;background-clip:text;color:transparent}
 .yw .ytop .yq{display:flex;align-items:center;gap:16px;font-size:20px}
 .yw .ytop .yq svg{width:136px;height:136px;border-radius:12px;padding:12px}
-.yw.ysq{width:1080px;height:1080px;overflow:hidden;padding:48px 56px}
+.yw.ysq{width:1080px;height:1080px;overflow:hidden;padding:48px 56px;display:flex;flex-direction:column;--cs:164px}
+.ysq .srows{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:26px}
 .ysq .ytop{padding:16px 26px;gap:22px;margin-bottom:18px;border-radius:20px}
 .ysq .ytop .logo{border-radius:22px}.ysq .ytop .logo svg{width:92px;height:92px}
 .ysq .ytop .yt{font-size:50px}
 .ysq .ytop .yq{font-size:20px;gap:14px;color:var(--ink)}.ysq .ytop .yq svg{width:144px;height:144px;padding:10px}
 .ysq .ysub{font-size:25px;color:var(--mute);margin:0 4px 54px}
 .ysq .ysub b{color:var(--acc);font-weight:600}
-.ysq .srow{display:flex;align-items:center;gap:0;margin-bottom:12px}
-.ysq .srow .sl{flex:0 0 200px;font-size:30px;font-weight:700;color:var(--acc);padding-left:4px}
+.ysq .srow{display:flex;align-items:center;gap:0;background:color-mix(in srgb,var(--card) 50%,transparent);border:1px solid var(--line);border-radius:16px;padding:8px 16px}
+.ysq .srow .sl{flex:0 0 226px;white-space:nowrap;font-size:30px;font-weight:700;color:var(--acc);padding-left:4px}
 .ysq .srow .si{flex:1;min-width:0;text-align:center;padding:0 8px}
-.ysq .srow img.cov{width:164px;height:164px;display:block;margin:0 auto 8px;border-radius:10px;object-fit:cover}
+.ysq .srow img.cov{width:var(--cs);height:var(--cs);display:block;margin:0 auto 8px;border-radius:10px;object-fit:cover}
 .ysq .srow img.cov.round{border-radius:50%}
-.ysq .srow .sn{font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ysq .srow .sn{font-size:22px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ysq .srow.fb{flex-wrap:wrap;align-items:flex-start;padding:12px 16px}
+.ysq .srow.fb .sl{flex:0 0 100%;font-size:26px;padding:0 0 10px 4px}
+.ysq .srow.fb .sn{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .ysq .shm{display:grid;grid-template-columns:84px repeat(8,1fr);gap:8px;margin-top:6px}
 .ysq .shm .d{align-self:center;font-size:22px;color:var(--mute)}
 .ysq .shm .c{height:64px;border-radius:8px;background:var(--acc)}
@@ -3049,21 +3053,30 @@ async function yirRecalc(y){
   finally { busy(false); }
 }
 /* Quadratische Social-Media-Exporte (1080 x 1080): 1 = drei Reihen (Top-Artists, Top-Releases ohne Singles, Top-Titel; Gesamt, alle Erscheinungsjahre), 2 = Heatmap Wochentag x Uhrzeit (3-Stunden-Spalten) */
-const YSM = {head: 'Your musical journey', plays: 'plays', time: 'listening', peak: 'peak hour', art: 'Top artists', rel: 'Top releases', trk: 'Top tracks'};
+const YSM = {head: 'Your musical journey', plays: 'plays', time: 'listening', peak: 'peak time', art: 'Top Artists', rel: 'Top Releases', trk: 'Top Tracks'};
 function yirSquareHtml(d, mode){
   const L = YSM, nf = n => Math.round(n).toLocaleString('en-US'), c0 = d.cols[0], k = d.kpi, days = YE.days;
   const hrs = k.ms ? Math.round(k.ms / 3600000) : 0;
   if(mode === 'sm1'){
     const q = (kind, o2) => `<img class="cov${kind === 'artist' ? ' round' : ''}" data-src="/img/q/${kind}?k=${encodeURIComponent(SESSION)}&w=380${o2.n != null ? '&n=' + encodeURIComponent(o2.n) : ''}${o2.s ? '&s=' + encodeURIComponent(o2.s) : ''}${o2.rk ? '&rk=' + o2.rk : ''}" alt="">`;
     const row = (title, items, kind) => `<div class="srow"><div class="sl">${title}</div>${items.slice(0, 3).map(e => `<div class="si">${q(kind, kind === 'track' ? {rk: e.rk} : kind === 'album' ? {n: e.name, s: e.sub} : {n: e.name})}<div class="sn">${esc(e.name)}</div></div>`).join('')}${'<div class="si"></div>'.repeat(Math.max(0, 3 - items.length))}</div>`;
-    return `<div class="ysub">${L.head} ${d.year} · <b>${nf(k.plays)}</b> ${L.plays} · <b>${nf(hrs)} h</b></div>` + row(L.art, c0.art, 'artist') + row(L.rel, c0.rel, 'album') + row(L.trk, c0.trk, 'track');
+    return `<div class="ysub">${L.head} ${d.year} · <b>${nf(k.plays)}</b> ${L.plays} · <b>${nf(hrs)} h</b></div>` + `<div class="srows">${row(L.art, c0.art, 'artist')}${row(L.rel, c0.rel, 'album')}${row(L.trk, c0.trk, 'track')}</div>`;
   }
   const bins = days.map((_, i) => Array.from({length: 8}, (_, b) => d.heat[i][b * 3] + d.heat[i][b * 3 + 1] + d.heat[i][b * 3 + 2]));
   const mx = Math.max(1, ...bins.flat());
-  let pk = {v: -1, day: 0, h: 0}; d.heat.forEach((r, i) => r.forEach((v, h) => { if(v > pk.v) pk = {v, day: i, h}; }));
+  let pk = {v: -1, day: 0, b: 0}; bins.forEach((r, i) => r.forEach((v, b) => { if(v > pk.v) pk = {v, day: i, b}; }));      // Spitzenzeitraum wie in der Abbildung: die staerkste 3-Stunden-Spalte
   let g = ''; days.forEach((dn, i) => { g += `<div class="d">${dn}</div>` + bins[i].map(v => `<div class="c" style="opacity:${v ? Math.max(.08, v / mx).toFixed(2) : .04}"></div>`).join(''); });
   g += '<div></div>' + Array.from({length: 8}, (_, b) => `<div class="x">${b * 3}h</div>`).join('');
-  return `<div class="ysub">${L.head} ${d.year} · when you listen</div><div class="shm">${g}</div><div class="skp"><div><b>${nf(k.plays)}</b><span>${L.plays}</span></div><div><b>${nf(hrs)} h</b><span>${L.time}</span></div><div><b>${days[pk.day]} ${String(pk.h).padStart(2, '0')}:00</b><span>${L.peak}</span></div></div>`;
+  return `<div class="ysub">${L.head} ${d.year} · when you listen</div><div class="shm">${g}</div><div class="skp"><div><b>${nf(k.plays)}</b><span>${L.plays}</span></div><div><b>${nf(hrs)} h</b><span>${L.time}</span></div><div><b>${days[pk.day]} ${pk.b * 3}–${pk.b * 3 + 3} h</b><span>${L.peak}</span></div></div>`;
+}
+/* Social Media 1: Reihen, deren Namen nicht in eine Zeile passen, bekommen den Fallback (Kachel, Kategorie oben, Namen auf bis zu zwei Zeilen); die Bildgroesse ist in allen Reihen gleich und wird so gewaehlt, dass alles ins Quadrat passt */
+function yirFitSquare(node){
+  const rows = [...node.querySelectorAll('.srow')];
+  rows.forEach(r => r.classList.toggle('fb', [...r.querySelectorAll('.sn')].some(e => e.scrollWidth > e.clientWidth + 1)));
+  for(let cs = 164; cs >= 80; cs -= 4){
+    node.style.setProperty('--cs', cs + 'px');
+    if(rows[rows.length - 1].getBoundingClientRect().bottom <= node.getBoundingClientRect().bottom - 48) break;
+  }
 }
 /* JPG-Export: aus den gespeicherten Daten, immer im aktuell eingestellten Design, ohne Links */
 const YIR_POSTER_K = 4;       // Poster: vierfache Pixelzahl je Seite (bei 1300 px Breite 5200 px = A0 mit rund 150 dpi)
@@ -3093,6 +3106,7 @@ async function yirExport(d, scale, mode){
     host.style.cssText = `position:absolute;left:-99999px;top:0;width:${W}px`;
     host.innerHTML = `<div class="yw yx${mode ? ' ysq' : ''}" style="${th.vars};background:${th.bg};width:${W}px">${top}${mode ? yirSquareHtml(d, mode) : yirPageHtml(d, {exp: true})}</div>`;
     document.body.appendChild(host);
+    if(mode === 'sm1') yirFitSquare(host.firstChild);
     const imgs = [...host.querySelectorAll('img[data-src]')], cache = new Map();
     const inline = async im => { let u = im.dataset.src; if(poster) u = u.replace(/&w=(\d+)/, (m, w) => '&w=' + Math.min(600, w * 2)); if(!cache.has(u)) cache.set(u, fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => '')); const v = await cache.get(u); if(v) im.setAttribute('src', v); else im.style.visibility = 'hidden'; im.removeAttribute('data-src'); };
     for(let i = 0; i < imgs.length; i += 6) await Promise.all(imgs.slice(i, i + 6).map(inline));
