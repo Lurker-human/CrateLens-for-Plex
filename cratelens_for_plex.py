@@ -385,17 +385,18 @@ TEMPLATE = r'''<!DOCTYPE html>
   .mixt:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.35)}
   .mixt .mi{position:absolute;top:8px;left:11px;font-size:clamp(22px,3.2vw,40px);line-height:1;text-shadow:0 2px 6px rgba(0,0,0,.3)}
   .mixt .mn{font-weight:800;font-size:clamp(11px,1.35vw,17px);line-height:1.12;text-shadow:0 1px 4px rgba(0,0,0,.35)}
-  .mixt .mp{position:absolute;right:9px;top:9px;font-size:clamp(11px,1.4vw,16px);opacity:.9}
-  .mixt.m-Morgen{background:radial-gradient(circle at 80% 0%,#fff3b0 0,transparent 45%),linear-gradient(150deg,#ffb347,#ff6f61)}
-  .mixt.m-Mittag{background:radial-gradient(circle at 50% -5%,#fff9c4 0,#ffe066 18%,transparent 48%),linear-gradient(160deg,#3a8dde,#7fd1ff)}
-  .mixt.m-Nachmittag{background:radial-gradient(circle at 15% 100%,#ffd36e 0,transparent 55%),linear-gradient(150deg,#e8891d,#b8321c)}
-  .mixt.m-Abend{background:radial-gradient(circle at 50% 110%,#ff9a8b 0,transparent 55%),linear-gradient(160deg,#5b2a86,#d4326d)}
-  .mixt.m-Nacht{background:radial-gradient(circle at 82% 14%,#c9d6ff 0,#c9d6ff 3%,transparent 4%),radial-gradient(circle at 30% 30%,#fff 0,transparent 1.5%),radial-gradient(circle at 60% 55%,#fff 0,transparent 1.2%),linear-gradient(160deg,#0b1026,#27407a)}
-  .mixt.m-sp{background:radial-gradient(circle at 85% 8%,#fff6c9 0,transparent 40%),linear-gradient(155deg,#6fcf97,#2d9d78)}
-  .mixt.m-su{background:radial-gradient(circle at 78% 6%,#fffbd0 0,#ffe24a 14%,transparent 42%),linear-gradient(160deg,#ff9f43,#ee5a24)}
-  .mixt.m-au{background:radial-gradient(circle at 15% 100%,#ffd36e 0,transparent 50%),linear-gradient(150deg,#b5651d,#6e2c0f)}
-  .mixt.m-wi{background:radial-gradient(circle at 20% 20%,#fff 0,transparent 1.6%),radial-gradient(circle at 70% 35%,#fff 0,transparent 1.4%),radial-gradient(circle at 45% 70%,#fff 0,transparent 1.8%),linear-gradient(160deg,#dbe9f6,#5b7fa6)}
-  .mixt.m-wi .mn,.mixt.m-wi .mp{color:#12263d;text-shadow:0 1px 3px rgba(255,255,255,.5)}
+  .mixt .mp{position:absolute;right:9px;top:9px;font-size:clamp(11px,1.4vw,16px);opacity:.95;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+  .mixt{--hl:rgba(236,64,140,.62);--sp:#fff;--bg1:#07040a;--bg2:#3d0f27;--bg3:#c0306f;--tx:#fff;background:radial-gradient(circle at 80% 0%,var(--hl) 0,transparent 46%),linear-gradient(160deg,var(--bg1),var(--bg2) 58%,var(--bg3))}
+  :root[data-theme=light] .mixt{--hl:rgba(255,255,255,.78);--bg1:#fbc3da;--bg2:#ec6fa3;--bg3:#b3235f;box-shadow:0 2px 10px rgba(179,35,95,.28)}
+  .mixt.m-Morgen{background-image:radial-gradient(circle at 82% 0%,var(--hl) 0,transparent 46%),linear-gradient(160deg,var(--bg1),var(--bg2) 58%,var(--bg3))}
+  .mixt.m-Mittag{background-image:radial-gradient(circle at 50% -8%,var(--hl) 0,transparent 52%),linear-gradient(170deg,var(--bg1),var(--bg2) 62%,var(--bg3))}
+  .mixt.m-Nachmittag{background-image:radial-gradient(circle at 12% 104%,var(--hl) 0,transparent 56%),linear-gradient(150deg,var(--bg1),var(--bg2) 58%,var(--bg3))}
+  .mixt.m-Abend{background-image:radial-gradient(circle at 50% 112%,var(--hl) 0,transparent 58%),linear-gradient(180deg,var(--bg1),var(--bg2) 55%,var(--bg3))}
+  .mixt.m-Nacht{background-image:radial-gradient(circle at 82% 14%,var(--sp) 0,var(--sp) 3%,transparent 4%),radial-gradient(circle at 30% 30%,var(--sp) 0,transparent 1.5%),radial-gradient(circle at 60% 55%,var(--sp) 0,transparent 1.2%),linear-gradient(160deg,var(--bg1),var(--bg2) 62%,var(--bg3))}
+  .mixt.m-sp{background-image:radial-gradient(circle at 88% 10%,var(--hl) 0,transparent 42%),radial-gradient(circle at 12% 92%,var(--hl) 0,transparent 30%),linear-gradient(155deg,var(--bg1),var(--bg2) 58%,var(--bg3))}
+  .mixt.m-su{background-image:radial-gradient(circle at 78% 6%,var(--sp) 0,var(--hl) 12%,transparent 42%),linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3))}
+  .mixt.m-au{background-image:radial-gradient(circle at 15% 100%,var(--hl) 0,transparent 52%),radial-gradient(circle at 90% 20%,var(--hl) 0,transparent 26%),linear-gradient(150deg,var(--bg1),var(--bg2) 58%,var(--bg3))}
+  .mixt.m-wi{background-image:radial-gradient(circle at 20% 20%,var(--sp) 0,transparent 1.6%),radial-gradient(circle at 70% 35%,var(--sp) 0,transparent 1.4%),radial-gradient(circle at 45% 70%,var(--sp) 0,transparent 1.8%),radial-gradient(circle at 80% 85%,var(--hl) 0,transparent 40%),linear-gradient(160deg,var(--bg1),var(--bg2) 62%,var(--bg3))}
   #homebody .hsec h3 .shuf{font-size:13px;font-style:normal;margin-left:8px;padding:1px 7px;vertical-align:middle;opacity:.7;cursor:pointer}
   #homebody .hsec h3 .shuf:hover{opacity:1}
   #mixdlg .nums{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 2px}
@@ -462,7 +463,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   .sims{font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   a.lnk{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--mute)}
   a.lnk:hover{color:var(--acc)}
-  #menu{position:fixed;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);min-width:230px;max-height:60vh;overflow:auto;padding:4px}
+  #menu{position:fixed;z-index:90;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);min-width:230px;max-height:60vh;overflow:auto;padding:4px}
   #menu div{padding:6px 10px;cursor:pointer;border-radius:4px;display:flex;justify-content:space-between;gap:12px}
   #menu div:hover{background:var(--bar)}
   .topbox{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--acc) 25%,transparent);border-radius:10px;padding:4px 14px 12px;margin:12px 0 4px}
@@ -663,11 +664,13 @@ const TRLNK = (attr, i, txt) => `<a href="#" class="lnk" ${attr}="${i}" title="P
 const show = v => METRIC === 'ms' ? fmtTime(v.ms) : fmt(v.n);
 
 function note(msg, ms=3000){ const n=$('note'); n.textContent=msg; n.classList.add('show'); clearTimeout(note.t); note.t=setTimeout(()=>n.classList.remove('show'), Math.min(ms, 5000)); }
+const MENUC = {pl: null, coll: null, recent: null};      // Auswahllisten der „+“-Menues (siehe unten)
 async function call(method, path, body){
   const r = await fetch(path, {method, headers:{'X-Key':SESSION,'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
   let j = {}; try { j = await r.json(); } catch(e){}
   if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
   if(j.backup) note('Playlist backup created', 3500);
+  if(method !== 'GET'){ if(/^\/api\/playlists\/(create|\d+\/(rename|delete))/.test(path)) MENUC.pl = null; else if(path === '/api/collections/create') MENUC.coll = null; }
   return j;
 }
 
@@ -1265,60 +1268,82 @@ async function recentLoad(){ try { Object.assign(RECENT, await call('GET', '/api
 const recentSort = (list, kind) => { const r = RECENT[kind] || []; const pos = x => { const k = r.indexOf(String(x.id)); return k < 0 ? 1e9 : k; };
   return list.map((x, i) => [x, i]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map(a => a[0]); };
 async function recentMark(kind, id){ if(id == null) return; try { Object.assign(RECENT, await call('POST', '/api/recent', {kind, id: String(id)})); } catch(e){} }
+/* Auswahllisten der „+“-Menues: beim ersten Klick auf ein passendes „+“ einmal von Plex geholt und dann fuer den Rest der Sitzung im Speicher gehalten (nicht im Snapshot,
+   nicht auf der Platte). Playlists und Collections werden getrennt geladen. Eigene Neuanlagen werden direkt eingetragen, Aenderungen an anderer Stelle (Playlist-Reiter) verwerfen den Stand. */
+const menuPlaylists = () => MENUC.pl || (MENUC.pl = call('GET', '/api/playlists?menu=1').then(r => r.playlists.filter(p => !p.smart).map(p => ({id: p.id, title: p.title}))).catch(e => { MENUC.pl = null; throw e; }));
+const menuCollections = () => MENUC.coll || (MENUC.coll = call('GET', '/api/collections-all').then(r => { const f = k => (r[k] || []).filter(c => !c.smart).map(c => ({id: c.id, title: c.title}));
+  return {album: f('album'), artist: f('artist')}; }).catch(e => { MENUC.coll = null; throw e; }));
+const menuRecent = () => MENUC.recent || (MENUC.recent = recentLoad().then(() => 1));
+/* Das Menue haengt am Eintrag, von dem es geoeffnet wurde: beim Scrollen wandert es mit; ist der Eintrag nicht mehr sichtbar (oder neu gezeichnet), schliesst es. */
+let MENU_ANCHOR = null, MENU_TOK = 0;
+const anchorVisible = a => { if(!a || !a.isConnected) return false; const r = a.getBoundingClientRect(); if(!(r.width || r.height)) return false;
+  let bx = {t: 0, b: innerHeight, l: 0, r: innerWidth};
+  for(let p = a.parentElement; p && p !== document.body; p = p.parentElement){ const o = getComputedStyle(p); if(/(auto|scroll|hidden|clip)/.test(o.overflowY + o.overflowX)){ const q = p.getBoundingClientRect(); bx = {t: Math.max(bx.t, q.top), b: Math.min(bx.b, q.bottom), l: Math.max(bx.l, q.left), r: Math.min(bx.r, q.right)}; } }
+  return r.bottom > bx.t + 2 && r.top < bx.b - 2 && r.right > bx.l && r.left < bx.r; };
+function placeMenu(){ const m = $('menu'), a = MENU_ANCHOR; if(m.hidden || !a) return;
+  if(!anchorVisible(a)){ closeMenu(); return; }
+  const r = a.getBoundingClientRect(), h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  let top = r.bottom + 4; if(top + h > innerHeight - 8) top = (r.top - 4 - h >= 8) ? r.top - 4 - h : Math.max(8, innerHeight - h - 8);
+  m.style.top = top + 'px'; }
+function closeMenu(){ MENU_TOK++; MENU_ANCHOR = null; $('menu').hidden = true; }
+function showMenu(anchor, html){ const m = $('menu'); m.innerHTML = html; MENU_ANCHOR = anchor; m.hidden = false; placeMenu(); return m; }
+document.addEventListener('scroll', () => { if(MENU_ANCHOR) placeMenu(); }, true);
+window.addEventListener('resize', () => { if(MENU_ANCHOR) placeMenu(); });
 /* Alben-/Artist-Ansicht der Bibliothek: Plus-Symbol fuegt zu einer Album- bzw. Artist-Collection hinzu */
 async function openCollMenu(anchor, kind, rk, label){
   const ids = (Array.isArray(rk) ? rk : [rk]).filter(x => x != null); if(!ids.length) return note('This entry has no Plex ID.', 4000);
-  let list; try { await recentLoad(); list = recentSort((await call('GET', '/api/collections/' + kind)).collections, kind); } catch(e){ return alert('Error: ' + e.message); }
-  const m = $('menu'), what = kind === 'artist' ? 'artist collection' : 'album collection';
+  const tok = ++MENU_TOK, what = kind === 'artist' ? 'artist collection' : 'album collection';
+  const first = !MENUC.coll; if(first) showMenu(anchor, '<div class="empty">Loading collections …</div>');
+  let list; try { const [, r] = await Promise.all([menuRecent(), menuCollections()]); list = recentSort(r[kind] || [], kind); } catch(e){ if(tok === MENU_TOK) closeMenu(); return alert('Error: ' + e.message); }
+  if(tok !== MENU_TOK) return;      // inzwischen geschlossen oder ein anderes Menue geoeffnet
   const draw = q => { m.querySelectorAll('[data-id]').forEach(el => el.style.display = el.dataset.t.includes(q) ? '' : 'none'); };
-  m.innerHTML = `<div data-new="1"><b>+ New ${what} …</b></div>` +
+  const m = showMenu(anchor, `<div data-new="1"><b>+ New ${what} …</b></div>` +
     (list.length > 8 ? `<input type="search" id="mfilter" placeholder="Filter collections …" style="width:calc(100% - 8px);margin:4px">` : '') +
-    list.map(c => `<div data-id="${c.id}" data-t="${esc(c.title.toLowerCase())}"><span>${esc(c.title)}</span><small class="hint">${c.count}</small></div>`).join('') +
-    (list.length ? '' : `<div class="empty">No editable ${kind === 'artist' ? 'Artist' : 'Album'} collections yet</div>`);
-  const r = anchor.getBoundingClientRect();
-  m.style.left = Math.max(8, Math.min(r.left, innerWidth - 250)) + 'px';
-  m.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - 320)) + 'px';
-  m.hidden = false;
+    list.map(c => `<div data-id="${c.id}" data-t="${esc(c.title.toLowerCase())}"><span>${esc(c.title)}</span></div>`).join('') +
+    (list.length ? '' : `<div class="empty">No editable ${kind === 'artist' ? 'Artist' : 'Album'} collections yet</div>`));
   if($('mfilter')) $('mfilter').oninput = e => draw(e.target.value.toLowerCase());
   m.querySelectorAll('[data-id]').forEach(el => el.onclick = async () => {
-    m.hidden = true; const c = list.find(x => x.id === el.dataset.id);
+    closeMenu(); const c = list.find(x => x.id === el.dataset.id);
     if(ids.length > 1 && !confirm(`Add ${ids.length} ${kind === 'artist' ? 'artists' : 'albums'} to “${c.title}”?`)) return;
     try { await call('POST', '/api/collections/add', {id: c.id, rks: ids}); recentMark(kind, c.id); note(ids.length > 1 ? `Added ${ids.length} entries to “${c.title}”.` : `Added “${label}” to “${c.title}”.`); }
     catch(e){ alert('Error: ' + e.message); } });
   m.querySelector('[data-new]').onclick = async () => {
-    m.hidden = true; const title = prompt(`Name of the new ${what} (contains ${ids.length > 1 ? ids.length + ' entries' : '“' + label + '”'}):`); if(!title || !title.trim()) return;
-    try { const nr = await call('POST', '/api/collections/create', {kind, title: title.trim(), rks: ids}); recentMark(kind, nr.id); note(`${what} “${title.trim()}” created.`); }
+    closeMenu(); const title = prompt(`Name of the new ${what} (contains ${ids.length > 1 ? ids.length + ' entries' : '“' + label + '”'}):`); if(!title || !title.trim()) return;
+    const had = MENUC.coll;
+    try { const nr = await call('POST', '/api/collections/create', {kind, title: title.trim(), rks: ids}); recentMark(kind, nr.id); note(`${what} “${title.trim()}” created.`);
+      if(had){ try { const cur = await had; (cur[kind] = cur[kind] || []).push({id: String(nr.id), title: title.trim()}); MENUC.coll = Promise.resolve(cur); } catch(e){} } }
     catch(e){ alert('Error: ' + e.message); } };
 }
 async function openMenu(anchor, src){
   const getTracks = async () => typeof src === 'function' ? await src() : src;
   if(Array.isArray(src) && !src.length) return;
-  try { await recentLoad(); PL.list = (await call('GET','/api/playlists')).playlists; } catch(e){ return alert('Error: ' + e.message); }
-  const m = $('menu'), opts = recentSort(PL.list.filter(p => !p.smart), 'playlist');
+  const tok = ++MENU_TOK;
+  const first = !MENUC.pl; if(first) showMenu(anchor, '<div class="empty">Loading playlists …</div>');
+  let opts; try { const [, r] = await Promise.all([menuRecent(), menuPlaylists()]); opts = recentSort(r, 'playlist'); } catch(e){ if(tok === MENU_TOK) closeMenu(); return alert('Error: ' + e.message); }
+  if(tok !== MENU_TOK) return;
   const draw = q => { m.querySelectorAll('[data-id]').forEach(el => el.style.display = el.dataset.t.includes(q) ? '' : 'none'); };
-  m.innerHTML = `<div data-new="1"><b>+ New playlist …</b></div>` +
+  const m = showMenu(anchor, `<div data-new="1"><b>+ New playlist …</b></div>` +
     (opts.length > 8 ? '<input type="search" id="mfilter" placeholder="Filter playlists …" style="width:calc(100% - 8px);margin:4px">' : '') +
-    opts.map(p => `<div data-id="${p.id}" data-t="${esc(p.title.toLowerCase())}"><span>${esc(p.title)}</span><small class="hint">${p.count}</small></div>`).join('') +
-    (opts.length ? '' : '<div class="empty">No editable playlists yet</div>');
-  const r = anchor.getBoundingClientRect();
-  m.style.left = Math.max(8, Math.min(r.left, innerWidth - 250)) + 'px';
-  m.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - 320)) + 'px';
-  m.hidden = false;
+    opts.map(p => `<div data-id="${p.id}" data-t="${esc(p.title.toLowerCase())}"><span>${esc(p.title)}</span></div>`).join('') +
+    (opts.length ? '' : '<div class="empty">No editable playlists yet</div>'));
   if($('mfilter')) $('mfilter').oninput = e => draw(e.target.value.toLowerCase());
   m.querySelectorAll('[data-id]').forEach(el => el.onclick = async () => {
-    m.hidden = true; const name = PL.list.find(p => p.id === el.dataset.id).title;
+    closeMenu(); const name = opts.find(p => p.id === el.dataset.id).title;
     let rks; try { rks = (await getTracks()).map(x => x.rk); } catch(e){ return alert('Error: ' + e.message); }
     if(!rks.length) return; if(rks.length > 1 && !confirm(`Add ${rks.length} tracks to “${name}”?`)) return;
     try { await call('POST', `/api/playlists/${el.dataset.id}/add`, {rks}); recentMark('playlist', el.dataset.id); note(`Added ${rks.length} tracks to “${name}”.`); }
     catch(e){ alert('Error: ' + e.message); } });
   m.querySelector('[data-new]').onclick = async () => {
-    m.hidden = true; let rks; try { rks = (await getTracks()).map(x => x.rk); } catch(e){ return alert('Error: ' + e.message); }
+    closeMenu(); let rks; try { rks = (await getTracks()).map(x => x.rk); } catch(e){ return alert('Error: ' + e.message); }
     if(!rks.length) return; const title = prompt(`Name of the new playlist (${rks.length} tracks):`); if(!title || !title.trim()) return;
-    try { const nr = await call('POST', '/api/playlists/create', {title: title.trim(), rks}); recentMark('playlist', nr.id); note(`Playlist “${title.trim()}” with ${rks.length} tracks created.`); }
+    const had = MENUC.pl;
+    try { const nr = await call('POST', '/api/playlists/create', {title: title.trim(), rks}); recentMark('playlist', nr.id); note(`Playlist “${title.trim()}” with ${rks.length} tracks created.`);
+      if(had){ try { const cur = await had; MENUC.pl = Promise.resolve(cur.concat([{id: String(nr.id), title: title.trim()}])); } catch(e){} } }
     catch(e){ alert('Error: ' + e.message); } };
 }
-document.addEventListener('click', e => { const m = $('menu'); if(!m.hidden && !m.contains(e.target) && !e.target.closest('[data-menu]')) m.hidden = true; });
-document.addEventListener('keydown', e => { if(e.key === 'Escape') $('menu').hidden = true; });
+document.addEventListener('click', e => { const m = $('menu'); if(!m.hidden && !m.contains(e.target) && !e.target.closest('[data-menu]') && !(MENU_ANCHOR && MENU_ANCHOR.contains(e.target))) closeMenu(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); });
 
 /* Sterne-Bewertung (Plex: 0-10 = 0-5 Sterne in halben Schritten); lokale Aenderungen in RATO, damit alle Anzeigen aktuell bleiben */
 const RATO = {};
@@ -3454,11 +3479,14 @@ def _pl_cover(b, t, p):
 PL_DIAG = []
 
 
-def pl_list():
+def pl_list(covers=True):
+    """Alle Playlists. covers=False (Auswahlmenue „+“): keine Cover-Abfragen je Playlist, STATE["thumbs"] bleibt unveraendert."""
     b, t = conn()
     mc = api(b, t, "/playlists", playlistType="audio")
     out = [{"id": str(p["ratingKey"]), "title": p.get("title", ""), "smart": bool(int(p.get("smart") or 0)),
             "count": p.get("leafCount", 0), "duration": p.get("duration", 0)} for p in mc.get("Metadata", [])]
+    if not covers:
+        return out
     th = {}
     for p in mc.get("Metadata", []):
         c = _pl_cover(b, t, p)
@@ -6167,13 +6195,72 @@ def _season_now(body):
     return _season_of(md)
 
 
+MIXW = {"tod": None, "season": None, "hide": None, "dirty": False}      # vorbereitete Zufallsmixe der beiden festen Kacheln: {"key": ..., "res": ...}; kommen in den Snapshot
+_MIXW_BUSY = {"tod": False, "season": False}
+MIXW_DELAY = 300      # Sekunden nach dem Programmstart, bis fehlende Mixe vorbereitet werden
+
+
+def _mix_hk(hide):
+    return json.dumps(hide, sort_keys=True) if hide and hide.get("on") else None
+
+
 def tod_mix(body):
     """Zufallsmix: n zufaellige Titel aus den `pool` meistgespielten Titeln der aktuellen Tageszeit (kind "tod") bzw. Jahreszeit (kind "season", aus dem ganzen
-    Verlauf), die zu den gewaehlten Genres und der Mindestbewertung passen. Wird bei jedem Klick frisch aus der Statistik berechnet."""
+    Verlauf), die zu den gewaehlten Genres und der Mindestbewertung passen. Ein vorbereiteter Mix (Snapshot oder Hintergrund, passend zu Tageszeit/Jahreszeit,
+    Einstellungen und Ausblendregeln) wird sofort geliefert und danach im Hintergrund neu vorbereitet; sonst wird beim Klick frisch berechnet."""
     kind = _mix_kind(body.get("kind"))
+    test = "hour" in body or "day" in body       # feste Vorgabe (Tests): nie den vorbereiteten Mix benutzen
+    if not test:
+        MIXW["hide"] = body.get("hide") or None
+    res, key = _mix_build(kind, body)
+    if not test:
+        w = MIXW.get(kind)
+        if w and w["key"] == key:
+            res = w["res"]
+        MIXW[kind] = None
+        MIXW["dirty"] = True
+        threading.Thread(target=mix_prepare, args=(kind,), daemon=True).start()
+    return res
+
+
+def mix_prepare(kind, only_missing=False):
+    """Mix der Kachel im Hintergrund vorbereiten (nach dem Klick oder fuenf Minuten nach dem Start, wenn noch keiner vorhanden ist)."""
+    if _MIXW_BUSY[kind] or not STATE.get("lib"):
+        return
+    _MIXW_BUSY[kind] = True
+    try:
+        body = {"hide": MIXW.get("hide")}
+        if only_missing:
+            w = MIXW.get(kind)
+            if w:
+                m = tod_mix_opts(kind)
+                key = _mix_key(kind, body, m)
+                if w["key"] == key:
+                    return
+        res, key = _mix_build(kind, body)
+        MIXW[kind] = {"key": key, "res": res}
+        MIXW["dirty"] = True
+    except Exception:
+        pass
+    finally:
+        _MIXW_BUSY[kind] = False
+
+
+def mix_prepare_all():
+    for k in ("tod", "season"):
+        mix_prepare(k, only_missing=True)
+
+
+def _mix_key(kind, body, m):
+    lab = _season_now(body) if kind == "season" else _tod_bucket(datetime.now().hour)[0]
+    return (kind, lab, tuple(sorted(m["sel"])), m["minr"], m["pool"], m["n"], _mix_hk(body.get("hide")))
+
+
+def _mix_build(kind, body):
     ix = ensure_index()
     ratings_refresh()
     m = tod_mix_opts(kind)
+    key = _mix_key(kind, body, m)
     sel, minr, POOL, NN = set(m["sel"]), m["minr"], m["pool"], m["n"]
     hid = _hidden(ix, body.get("hide"))
     vis = None if isinstance(hid, range) else set(hid)
@@ -6226,14 +6313,14 @@ def tod_mix(body):
     out, seen = [], set()
     for _, _, rk, i in pool:
         t = lib[i]
-        key = (_tkey(t["title"]), _lc(t.get("tartist") or t["artist"]))      # dieselbe Fassung (z. B. auf Single und Album) nur einmal
-        if key in seen:
+        sk = (_tkey(t["title"]), _lc(t.get("tartist") or t["artist"]))      # dieselbe Fassung (z. B. auf Single und Album) nur einmal
+        if sk in seen:
             continue
-        seen.add(key)
+        seen.add(sk)
         out.append({"rk": rk, "title": t["title"], "artist": t.get("tartist") or t["artist"], "dur": t.get("dur") or 0, "alb": t.get("alb"), "r": RAT["t"].get(rk)})
         if len(out) >= NN:
             break
-    return {"label": lab, "tracks": out, "pool": len(pool)}
+    return {"label": lab, "tracks": out, "pool": len(pool)}, key
 
 
 def _rot_albums(ix, rki, vis, rows, kind, body):
@@ -6762,13 +6849,21 @@ def _snap_restore(lib, rows, sig):
         if head.get("fp") != _snap_fp(lib, rows_all):
             return False
         data = marshal.loads(payload)
-        want = set(SNAP_BASE) | set(SNAP_CACHES) | {"mrg"}
+        want = set(SNAP_BASE) | set(SNAP_CACHES) | {"mrg", "mixw"}
         n = len(lib)
         if not isinstance(data, dict) or set(data) != want or data["n"] != n or any(len(data[k]) != n for k in ("S", "PLY", "LST", "LSN", "AID", "BID", "RT", "RA")):
             return False
         if len(data["anames"]) != len(data["by_a"]) or len(data["bmeta"]) != len(data["by_b"]) or sum(len(x) for x in data["by_a"]) != n:
             return False
         mrg = data.pop("mrg")
+        mw = data.pop("mixw")
+        try:
+            for k in ("tod", "season"):
+                w = mw.get(k)
+                MIXW[k] = {"key": tuple(w["key"][:2]) + (tuple(w["key"][2]),) + tuple(w["key"][3:]), "res": w["res"]} if w else None
+            MIXW["hide"] = mw.get("hide")
+        except Exception:
+            MIXW.update(tod=None, season=None, hide=None)
         LIBX.update(sig=sig, lib=lib, fcache=None, hcache=None, adj=None, adj_sig=None, tk=None, tk_sig=None, balb=None, balb_sig=None, feat_cases=None, yra=None, albgrp=None,
                     artgrp=None, feat_ref=None, feat_sig=None, gen=LIBX.get("gen", 0) + 1, rotc=None, **data)
         LIBX.update(tsd_sig=sig, rki_sig=sig, apl_sig=sig, clu_sig=sig, mrg=(sig, mrg))
@@ -6805,6 +6900,8 @@ def snap_save(why=""):
                 return False        # waehrend der Berechnung des Fingerabdrucks hat sich etwas geaendert: spaeter erneut
             data = {k: ix[k] for k in keys}
             data["mrg"] = ix["mrg"][1]
+            mdirty = MIXW["dirty"]
+            data["mixw"] = {"tod": MIXW["tod"], "season": MIXW["season"], "hide": MIXW["hide"]}
             payload = marshal.dumps(data)
         head = json.dumps({"format": SNAP_FORMAT, "fp": fp, "len": len(payload), "sha": hashlib.sha256(payload).hexdigest(), "created": datetime.now().isoformat(timespec="seconds"),
                            "version": globals().get("APP_VERSION", "")}).encode("utf-8")
@@ -6815,6 +6912,8 @@ def snap_save(why=""):
             tmp.unlink(); return False
         os.replace(tmp, SNAP_FILE)
         SNAP["state"], SNAP["last"] = (sig, n_live, len(rows)), time.time()
+        if mdirty:
+            MIXW["dirty"] = False
         return True
     except Exception:
         try:
@@ -6827,7 +6926,7 @@ def snap_save(why=""):
 
 
 def snap_dirty():
-    return SNAP["state"] != (LIBX.get("sig"), len(LIVE), len(STATE["rows"]))
+    return SNAP["state"] != (LIBX.get("sig"), len(LIVE), len(STATE["rows"])) or MIXW["dirty"]
 
 
 def snap_loop():
@@ -7009,6 +7108,8 @@ def handle(method, path, query, body):
     if method == "POST" and p == ["api", "library", "rks"]:
         return lib_rks(body)
     if method == "GET" and p == ["api", "playlists"]:
+        if query.get("menu", [""])[0]:      # Auswahlmenue „+“: schlanke Liste ohne Cover-Abfragen
+            return {"playlists": pl_list(covers=False)}
         e = HOME_PRE["pl"]
         if query.get("home", [""])[0] and e and time.time() - e[0] < HOME_PRE_TTL:      # Startseite: im Hintergrund vorbereitete Liste
             return {"playlists": e[1]}
@@ -7911,6 +8012,7 @@ class App:
         if isinstance(c, dict):
             set_thumbs(c.get("albums"), c.get("athumb"))
         threading.Thread(target=warm_at_start, daemon=True).start()
+        _t = threading.Timer(MIXW_DELAY, mix_prepare_all); _t.daemon = True; _t.start()
         threading.Thread(target=snap_loop, daemon=True).start()
         self.info()
         self.poll()
