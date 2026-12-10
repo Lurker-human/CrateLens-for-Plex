@@ -2966,6 +2966,25 @@ const YIR_CSS = `
 .yw .ytop .yt{flex:1;font-size:64px;line-height:1.05;letter-spacing:.3px;font-weight:700;-webkit-background-clip:text;background-clip:text;color:transparent}
 .yw .ytop .yq{display:flex;align-items:center;gap:16px;font-size:20px}
 .yw .ytop .yq svg{width:136px;height:136px;border-radius:12px;padding:12px}
+.yw.ysq{width:1080px;height:1080px;overflow:hidden;padding:48px 56px}
+.ysq .ytop{padding:16px 26px;gap:22px;margin-bottom:18px;border-radius:20px}
+.ysq .ytop .logo{border-radius:22px}.ysq .ytop .logo svg{width:92px;height:92px}
+.ysq .ytop .yt{font-size:50px}
+.ysq .ytop .yq{font-size:20px;gap:14px;color:var(--ink)}.ysq .ytop .yq svg{width:144px;height:144px;padding:10px}
+.ysq .ysub{font-size:25px;color:var(--mute);margin:0 4px 16px}
+.ysq .ysub b{color:var(--acc);font-weight:600}
+.ysq .srow{display:flex;align-items:center;gap:0;margin-bottom:12px}
+.ysq .srow .sl{flex:0 0 200px;font-size:30px;font-weight:700;color:var(--acc);padding-left:4px}
+.ysq .srow .si{flex:1;min-width:0;text-align:center;padding:0 8px}
+.ysq .srow img.cov{width:176px;height:176px;display:block;margin:0 auto 8px;border-radius:10px;object-fit:cover}
+.ysq .srow img.cov.round{border-radius:50%}
+.ysq .srow .sn{font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ysq .shm{display:grid;grid-template-columns:84px repeat(8,1fr);gap:8px;margin-top:6px}
+.ysq .shm .d{align-self:center;font-size:22px;color:var(--mute)}
+.ysq .shm .c{height:72px;border-radius:8px;background:var(--acc)}
+.ysq .shm .x{text-align:center;font-size:22px;color:var(--mute);padding-top:4px}
+.ysq .skp{display:flex;gap:44px;margin:26px 4px 0}
+.ysq .skp b{display:block;font-size:46px;color:var(--acc);line-height:1.1}.ysq .skp span{font-size:22px;color:var(--mute)}
 `;
 const YIR_THEME = {
   dark: {vars: '--bg:#161615;--card:rgba(32,28,31,.82);--ink:#ece9e2;--mute:#9a968c;--line:#3a2f36;--acc:#c0638a;--bar:#4a2c3a',
@@ -3029,6 +3048,23 @@ async function yirRecalc(y){
   } catch(e){ note('Error: ' + e.message, 5000); }
   finally { busy(false); }
 }
+/* Quadratische Social-Media-Exporte (1080 x 1080): 1 = drei Reihen (Top-Artists, Top-Releases ohne Singles, Top-Titel; Gesamt, alle Erscheinungsjahre), 2 = Heatmap Wochentag x Uhrzeit (3-Stunden-Spalten) */
+const YSM = {head: 'Your musical journey', plays: 'plays', time: 'listening', peak: 'peak hour', art: 'Top artists', rel: 'Top releases', trk: 'Top tracks'};
+function yirSquareHtml(d, mode){
+  const L = YSM, nf = n => Math.round(n).toLocaleString('en-US'), c0 = d.cols[0], k = d.kpi, days = YE.days;
+  const hrs = k.ms ? Math.round(k.ms / 3600000) : 0;
+  if(mode === 'sm1'){
+    const q = (kind, o2) => `<img class="cov${kind === 'artist' ? ' round' : ''}" data-src="/img/q/${kind}?k=${encodeURIComponent(SESSION)}&w=380${o2.n != null ? '&n=' + encodeURIComponent(o2.n) : ''}${o2.s ? '&s=' + encodeURIComponent(o2.s) : ''}${o2.rk ? '&rk=' + o2.rk : ''}" alt="">`;
+    const row = (title, items, kind) => `<div class="srow"><div class="sl">${title}</div>${items.slice(0, 3).map(e => `<div class="si">${q(kind, kind === 'track' ? {rk: e.rk} : kind === 'album' ? {n: e.name, s: e.sub} : {n: e.name})}<div class="sn">${esc(e.name)}</div></div>`).join('')}${'<div class="si"></div>'.repeat(Math.max(0, 3 - items.length))}</div>`;
+    return `<div class="ysub">${L.head} ${d.year} · <b>${nf(k.plays)}</b> ${L.plays} · <b>${nf(hrs)} h</b></div>` + row(L.art, c0.art, 'artist') + row(L.rel, c0.rel, 'album') + row(L.trk, c0.trk, 'track');
+  }
+  const bins = days.map((_, i) => Array.from({length: 8}, (_, b) => d.heat[i][b * 3] + d.heat[i][b * 3 + 1] + d.heat[i][b * 3 + 2]));
+  const mx = Math.max(1, ...bins.flat());
+  let pk = {v: -1, day: 0, h: 0}; d.heat.forEach((r, i) => r.forEach((v, h) => { if(v > pk.v) pk = {v, day: i, h}; }));
+  let g = ''; days.forEach((dn, i) => { g += `<div class="d">${dn}</div>` + bins[i].map(v => `<div class="c" style="opacity:${v ? Math.max(.08, v / mx).toFixed(2) : .04}"></div>`).join(''); });
+  g += '<div></div>' + Array.from({length: 8}, (_, b) => `<div class="x">${b * 3}h</div>`).join('');
+  return `<div class="ysub">${L.head} ${d.year} · when you listen</div><div class="shm">${g}</div><div class="skp"><div><b>${nf(k.plays)}</b><span>${L.plays}</span></div><div><b>${nf(hrs)} h</b><span>${L.time}</span></div><div><b>${days[pk.day]} ${String(pk.h).padStart(2, '0')}:00</b><span>${L.peak}</span></div></div>`;
+}
 /* JPG-Export: aus den gespeicherten Daten, immer im aktuell eingestellten Design, ohne Links */
 const YIR_POSTER_K = 4;       // Poster: vierfache Pixelzahl je Seite (bei 1300 px Breite 5200 px = A0 mit rund 150 dpi)
 function yirExportAsk(d){
@@ -3038,27 +3074,29 @@ function yirExportAsk(d){
   dlg.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Export JPG: choose size</h3><button id="xd-x">✕</button></div>
     <label class="xo"><input type="radio" name="xs" value="1" checked><span><b>Current size</b><br><span class="hint">${W} pixels wide, suited for screen and sharing</span></span></label>
     <label class="xo"><input type="radio" name="xs" value="${YIR_POSTER_K}"><span><b>Poster (A0)</b><br><span class="hint">${W * YIR_POSTER_K} pixels wide, four times the resolution: can be printed up to A0 (about 150 dpi). The file is much larger and the export takes a little longer.</span></span></label>
+    <label class="xo"><input type="radio" name="xs" value="sm1"><span><b>Social Media 1</b><br><span class="hint">Quadratisch (1080 × 1080 Pixel) für Instagram und TikTok: deine Top 3 Künstler*innen, Veröffentlichungen und Titel als Bilder</span></span></label>
+    <label class="xo"><input type="radio" name="xs" value="sm2"><span><b>Social Media 2</b><br><span class="hint">Quadratisch (1080 × 1080 Pixel): deine Heatmap nach Wochentag und Uhrzeit mit drei Kennzahlen</span></span></label>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button id="xd-c">Cancel</button><button id="xd-go" class="primary">Export</button></div></div>`;
   document.body.appendChild(dlg);
   dlg.querySelector('#xd-x').onclick = dlg.querySelector('#xd-c').onclick = () => dlg.remove();
-  dlg.querySelector('#xd-go').onclick = () => { const k = +dlg.querySelector('input[name=xs]:checked').value; dlg.remove(); yirExport(d, k); };
+  dlg.querySelector('#xd-go').onclick = () => { const v = dlg.querySelector('input[name=xs]:checked').value, sq = v === 'sm1' || v === 'sm2'; dlg.remove(); yirExport(d, sq ? 1 : +v, sq ? v : null); };
 }
-async function yirExport(d, scale){
+async function yirExport(d, scale, mode){
   const btn = $('yexp'); btn.disabled = true; const t0 = btn.textContent; btn.textContent = YT.expbusy;
   const host = document.createElement('div');
   try {
     const th = YIR_THEME[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
-    const {per} = yirSizes(d.cols.length), W = Math.max(1300, per * 420 + (per - 1) * 18 + 112);
+    const {per} = yirSizes(d.cols.length), W = mode ? 1080 : Math.max(1300, per * 420 + (per - 1) * 18 + 112);
     const poster = scale > 1;
     const qr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${YQR.n} ${YQR.n}" style="background:${th.qrbg}"><path fill="${th.qr}" d="${YQR.d}"/></svg>`;
     const top = `<div class="ytop" style="background:${th.top}"><span class="logo">${YIR_LOGO}</span><div class="yt" style="background-image:${th.title}">CrateLens for Plex</div><div class="yq"><div>Get it on GitHub</div>${qr}</div></div>`;
     host.style.cssText = `position:absolute;left:-99999px;top:0;width:${W}px`;
-    host.innerHTML = `<div class="yw yx" style="${th.vars};background:${th.bg};width:${W}px">${top}${yirPageHtml(d, {exp: true})}</div>`;
+    host.innerHTML = `<div class="yw yx${mode ? ' ysq' : ''}" style="${th.vars};background:${th.bg};width:${W}px">${top}${mode ? yirSquareHtml(d, mode) : yirPageHtml(d, {exp: true})}</div>`;
     document.body.appendChild(host);
     const imgs = [...host.querySelectorAll('img[data-src]')], cache = new Map();
     const inline = async im => { let u = im.dataset.src; if(poster) u = u.replace(/&w=(\d+)/, (m, w) => '&w=' + Math.min(600, w * 2)); if(!cache.has(u)) cache.set(u, fetch(u).then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); })).catch(() => '')); const v = await cache.get(u); if(v) im.setAttribute('src', v); else im.style.visibility = 'hidden'; im.removeAttribute('data-src'); };
     for(let i = 0; i < imgs.length; i += 6) await Promise.all(imgs.slice(i, i + 6).map(inline));
-    const node = host.firstChild, H = Math.ceil(node.getBoundingClientRect().height);
+    const node = host.firstChild, H = mode ? 1080 : Math.ceil(node.getBoundingClientRect().height);
     const css = YIR_CSS.replace(/\n/g, ' ');
     const xml = new XMLSerializer().serializeToString(node);
     let k = scale > 1 ? scale : 1; k = Math.min(k, 16000 / Math.max(W, H), Math.sqrt(2.2e8 / (W * H)));      // Browsergrenzen fuer Leinwaende beachten
@@ -3068,7 +3106,7 @@ async function yirExport(d, scale){
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; const cx = cv.getContext('2d'); cx.fillStyle = '#111'; cx.fillRect(0, 0, PW, PH); cx.drawImage(img, 0, 0, PW, PH);
     const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', .92));
     if(!blob) throw new Error('canvas');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CrateLens_Musical_Journey_${d.year}${poster ? '_Poster' : ''}.jpg`; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `CrateLens_Musical_Journey_${d.year}${poster ? '_Poster' : ''}${mode ? '_Social_Media_' + mode.slice(2) : ''}.jpg`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch(e){ note(YT.experr + (e && e.message ? ': ' + e.message : ''), 6000); }
   finally { host.remove(); btn.disabled = false; btn.textContent = t0; }

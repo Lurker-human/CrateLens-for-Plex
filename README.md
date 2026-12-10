@@ -17,6 +17,7 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 - **“more” under the top 10 on the home page.** Under “Most played releases” and “Most played tracks” (Heavy Rotation) a “more” link leads to the statistics page with the same period, just like a click on the heading.
 - **Change images from every view.** A right-click on an artist picture or an album cover opens the image selection (Plex suggestions, Deezer, TheAudioDB, your own image) everywhere you see them: library lists, statistics, home page, playlists and so on, not only on the artist and album pages. Playlist covers are not affected.
 - **Similar tracks on a single's page** now look like the track view of the library: the same columns (cover, title, artists, album, duration, rating, plays, genre, year, last played, added) and the same icons (history, scrobble, “+”).
+- **Two new square export options for social media.** The JPG export of your musical journey now offers “Social Media 1” and “Social Media 2” (each 1080 × 1080 pixels, for Instagram or TikTok), with the CrateLens header and the QR code to this project. Social Media 1 shows your top 3 artists, your top 3 releases (without singles) and your top 3 tracks as pictures, over all release years. Social Media 2 shows the heat map of when you listen (weekday by time of day in three-hour steps) with your plays, listening time and peak hour. Both follow the theme you have set in the app.
 - **Fix: “+” in “Most played releases” on the home page.** The “+” button next to a release in the Heavy Rotation box did nothing; it opens the collection selection again.
 - **Random mix settings: “Save” at the top too.** The settings window of the two mix tiles has a second “Save” button at the top, next to the close symbol, so it stays in view with a long genre list. Closing the window with unsaved changes (✕, “Cancel” or a click outside) now asks for confirmation.
 
@@ -106,7 +107,7 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 
 ## Your musical journey (since 1.5)
 - One tile per calendar year with at least 200 plays on the home page (first row from December 1 to January 7, otherwise last row); each review page is stored permanently in the data folder and never changes with later plays, except through its “Recalculate” button (which only uses plays of that year).
-- Columns: overall, new releases of the year and one per release decade; top 5 artists, releases (without singles) and tracks per column, plus a weekday × hour heat map. “More” opens the statistics page with the matching filters. Export as JPG with QR code, in the current theme.
+- Columns: overall, new releases of the year and one per release decade; top 5 artists, releases (without singles) and tracks per column, plus a weekday × hour heat map. “More” opens the statistics page with the matching filters. Export as JPG with QR code, in the current theme, as a wide page, as a poster or as one of two square social media pictures.
 
 ## Statistics
 - Rankings for artists, tracks, albums, genres and release decades; key figures (plays, listening time, artists, tracks, albums, plays per day); plays-per-day or per-month timeline; weekday activity pattern.
