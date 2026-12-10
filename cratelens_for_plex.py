@@ -463,9 +463,10 @@ TEMPLATE = r'''<!DOCTYPE html>
   .sims{font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   a.lnk{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--mute)}
   a.lnk:hover{color:var(--acc)}
-  #menu{position:fixed;z-index:90;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);min-width:230px;max-height:60vh;overflow:auto;padding:4px}
-  #menu div{padding:6px 10px;cursor:pointer;border-radius:4px;display:flex;justify-content:space-between;gap:12px}
-  #menu div:hover{background:var(--bar)}
+  #menu,#simmenu{position:fixed;z-index:90;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);min-width:230px;max-height:60vh;overflow:auto;padding:4px}
+  #simmenu{z-index:89}
+  #menu div,#simmenu div{padding:6px 10px;cursor:pointer;border-radius:4px;display:flex;justify-content:space-between;gap:12px}
+  #menu div:hover,#simmenu div:hover{background:var(--bar)}
   .topbox{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--acc) 25%,transparent);border-radius:10px;padding:4px 14px 12px;margin:12px 0 4px}
   .topbox>div{min-width:0;overflow-x:auto}
   @media(max-width:1100px){.topbox{grid-template-columns:1fr}}
@@ -496,7 +497,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.2</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.3</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -660,7 +661,7 @@ let DATA = [], CUR = {}, METRIC = 'n', nameEdited = false;
 const state = { genres: new Set() };
 const val = it => METRIC === 'ms' ? it.ms : it.n;
 const HBT = (attr, i) => `<button class="hist" ${attr}="${i}" title="Show play history">🕘</button>`;
-const TRLNK = (attr, i, txt) => `<a href="#" class="lnk" ${attr}="${i}" title="Play">${esc(txt)}</a>`;
+const TRLNK = (attr, i, txt, rk) => `<a href="#" class="lnk" ${attr}="${i}"${rk != null ? ` data-sim="${rk}"` : ''} title="${rk != null ? 'Play · right-click: similar tracks' : 'Play'}">${esc(txt)}</a>`;
 const show = v => METRIC === 'ms' ? fmtTime(v.ms) : fmt(v.n);
 
 function note(msg, ms=3000){ const n=$('note'); n.textContent=msg; n.classList.add('show'); clearTimeout(note.t); note.t=setTimeout(()=>n.classList.remove('show'), Math.min(ms, 5000)); }
@@ -778,7 +779,9 @@ function init(rows){
     const d0 = Math.floor(minOf(ys)/10)*10, d1 = Math.floor(maxOf(ys)/10)*10;
     const all = document.createElement('button'); all.textContent='All';
     all.onclick = () => { $('yfrom').value=''; $('yto').value=''; render(); }; $('decades').appendChild(all);
-    for(let d=d0; d<=d1; d+=10){
+    const cy = new Date().getFullYear(), cb = document.createElement('button'); cb.textContent = String(cy);      // aktuelles Kalenderjahr direkt nach „Alle“
+    cb.onclick = () => { $('yfrom').value = cy; $('yto').value = cy; render(); }; $('decades').appendChild(cb);
+    for(let d=d1; d>=d0; d-=10){      // Jahrzehnte von neu nach alt
       const b = document.createElement('button'); b.textContent = d+'s';
       b.onclick = () => { $('yfrom').value=d; $('yto').value=d+9; render(); }; $('decades').appendChild(b);
     }
@@ -838,7 +841,7 @@ function list(id, items, limit, kind){
   el.innerHTML = items.slice(0, limit).map((e,i) =>
     `<li><div class="fill" style="width:${(val(e)/max*100).toFixed(1)}%"></div><span class="rk">${i+1}</span>` +
     (kind === 'artist' ? covq('artist', {n: e.name}, 32, true) : kind === 'album' ? covq('album', {n: e.name, s: e.sub}, 32) : kind === 'track' ? covq('track', {rk: e.rk}, 32) : '') +
-    `<span class="nm" title="${esc(e.name)}${e.sub?' – '+esc(e.sub):''}">${SESSION&&(kind==='artist'||kind==='album')?`<a href="#" class="lnk" data-go="${i}">${esc(e.name)}</a>`:SESSION&&kind==='track'&&e.rk?TRLNK('data-pl', i, e.name):esc(e.name)}${e.sub?`<small>${SESSION&&(kind==='album'||kind==='track')?aLnk(e.sub):esc(e.sub)}</small>`:''}</span>` +
+    `<span class="nm" title="${esc(e.name)}${e.sub?' – '+esc(e.sub):''}">${SESSION&&(kind==='artist'||kind==='album')?`<a href="#" class="lnk" data-go="${i}">${esc(e.name)}</a>`:SESSION&&kind==='track'&&e.rk?TRLNK('data-pl', i, e.name, e.rk):esc(e.name)}${e.sub?`<small>${SESSION&&(kind==='album'||kind==='track')?aLnk(e.sub):esc(e.sub)}</small>`:''}</span>` +
     `<span class="ct">${show(e)}</span>${kind==='track'&&SESSION&&e.rk?HBT('data-th', i):''}${SESSION&&kind==='album'?`<button class="play" data-lpa="${i}" title="Play album">▶</button>`:''}${kind?`<button class="hide" data-i="${i}" title="${kind==='artist'?'Hide from the artist ranking only':'Hide'}">✕</button>`:''}</li>`).join('');
   if(kind === 'album') el.querySelectorAll('button[data-lpa]').forEach(b => b.onclick = () => { const e = SHOWN[id][+b.dataset.lpa]; playAlbumBy({view: 'alb', album: e.name, artist: e.sub}); });
   el.querySelectorAll('a[data-go]').forEach(a => a.onclick = ev => { ev.preventDefault(); const e = SHOWN[id][+a.dataset.go];
@@ -1000,7 +1003,7 @@ function renderDetail(){
     ${ro?'<div class="hint" style="margin-bottom:8px">Smart playlist – maintained by Plex based on rules and read-only here. To change the rules, name or entries, use the Plex Web App.</div>':''}
     <div class="plbar"><input type="search" id="d-q" placeholder="Search this playlist (track, artist, album) …" style="flex:1;max-width:520px" value="${esc(PL.q || '')}"><span class="hint" id="d-qn"></span></div>
     <table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Artists</th><th>Album</th><th>Duration</th><th>Rating</th><th></th></tr></thead><tbody>
-    ${PL.items.map((it,i)=>`<tr data-i="${i}"><td>${ro ? i+1 : `<input type="number" class="pos" min="1" max="${PL.items.length}" value="${i+1}" data-i="${i}" title="Enter a position and press Enter to move the track there">`}</td><td>${cov('album',it.alb,32)}</td><td>${it.rk ? TRLNK('data-pl', i, it.title) : esc(it.title)}</td><td>${aLnk(it.artist)}</td><td>${bLnk(it.album, null, it.aartist || it.artist)}</td><td>${fmtTime(it.duration)}</td><td>${stars('t', it.rk, it.r)}</td>
+    ${PL.items.map((it,i)=>`<tr data-i="${i}"><td>${ro ? i+1 : `<input type="number" class="pos" min="1" max="${PL.items.length}" value="${i+1}" data-i="${i}" title="Enter a position and press Enter to move the track there">`}</td><td>${cov('album',it.alb,32)}</td><td>${it.rk ? TRLNK('data-pl', i, it.title, it.rk) : esc(it.title)}</td><td>${aLnk(it.artist)}</td><td>${bLnk(it.album, null, it.aartist || it.artist)}</td><td>${fmtTime(it.duration)}</td><td>${stars('t', it.rk, it.r)}</td>
       <td class="act">${it.rk ? HBT('data-th', i) : ''} ${scBtn(it.rk, it.title, it.duration)}${ro?'':`<button data-a="up" data-i="${i}" ${i===0?'disabled':''}>↑</button> <button data-a="down" data-i="${i}" ${i===PL.items.length-1?'disabled':''}>↓</button> <button class="danger" data-a="rm" data-i="${i}">✕</button>`}</td></tr>`).join('')
       || '<tr><td colspan="7" class="empty">Empty</td></tr>'}</tbody></table>
     ${ro?'':'<div class="hint" style="margin-top:8px">Tip: rows can be reordered by drag &amp; drop.</div><h2 style="margin-top:16px">Add tracks</h2><div id="d-search"></div>'}`;
@@ -1280,16 +1283,21 @@ const anchorVisible = a => { if(!a || !a.isConnected) return false; const r = a.
   let bx = {t: 0, b: innerHeight, l: 0, r: innerWidth};
   for(let p = a.parentElement; p && p !== document.body; p = p.parentElement){ const o = getComputedStyle(p); if(/(auto|scroll|hidden|clip)/.test(o.overflowY + o.overflowX)){ const q = p.getBoundingClientRect(); bx = {t: Math.max(bx.t, q.top), b: Math.min(bx.b, q.bottom), l: Math.max(bx.l, q.left), r: Math.min(bx.r, q.right)}; } }
   return r.bottom > bx.t + 2 && r.top < bx.b - 2 && r.right > bx.l && r.left < bx.r; };
-function placeMenu(){ const m = $('menu'), a = MENU_ANCHOR; if(m.hidden || !a) return;
-  if(!anchorVisible(a)){ closeMenu(); return; }
+function placeAt(m, a){
   const r = a.getBoundingClientRect(), h = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
   let top = r.bottom + 4; if(top + h > innerHeight - 8) top = (r.top - 4 - h >= 8) ? r.top - 4 - h : Math.max(8, innerHeight - h - 8);
   m.style.top = top + 'px'; }
-function closeMenu(){ MENU_TOK++; MENU_ANCHOR = null; $('menu').hidden = true; }
-function showMenu(anchor, html){ const m = $('menu'); m.innerHTML = html; MENU_ANCHOR = anchor; m.hidden = false; placeMenu(); return m; }
-document.addEventListener('scroll', () => { if(MENU_ANCHOR) placeMenu(); }, true);
-window.addEventListener('resize', () => { if(MENU_ANCHOR) placeMenu(); });
+function placeMenu(){ const m = $('menu'), a = MENU_ANCHOR; if(m.hidden || !a) return;
+  if(!anchorVisible(a)){ closeMenu(); return; }
+  placeAt(m, a); }
+let SIMA = null;      /* Anker der Liste „Ähnliche Titel“ (eigenes Popup #simmenu, bleibt stehen, wenn daraus ein Playlist-Menue geoeffnet wird) */
+function removeSim(){ const s = $('simmenu'); if(s) s.remove(); SIMA = null; }
+function placeSim(){ const s = $('simmenu'); if(!s) return; if(!anchorVisible(SIMA)){ closeMenu(); return; } placeAt(s, SIMA); }
+function closeMenu(){ MENU_TOK++; MENU_ANCHOR = null; $('menu').hidden = true; removeSim(); }
+function showMenu(anchor, html){ if(!(anchor && anchor.closest && anchor.closest('#simmenu'))) removeSim(); const m = $('menu'); m.innerHTML = html; MENU_ANCHOR = anchor; m.hidden = false; placeMenu(); return m; }
+document.addEventListener('scroll', () => { placeSim(); if(MENU_ANCHOR) placeMenu(); }, true);
+window.addEventListener('resize', () => { placeSim(); if(MENU_ANCHOR) placeMenu(); });
 /* Alben-/Artist-Ansicht der Bibliothek: Plus-Symbol fuegt zu einer Album- bzw. Artist-Collection hinzu */
 async function openCollMenu(anchor, kind, rk, label){
   const ids = (Array.isArray(rk) ? rk : [rk]).filter(x => x != null); if(!ids.length) return note('This entry has no Plex ID.', 4000);
@@ -1342,8 +1350,37 @@ async function openMenu(anchor, src){
       if(had){ try { const cur = await had; MENUC.pl = Promise.resolve(cur.concat([{id: String(nr.id), title: title.trim()}])); } catch(e){} } }
     catch(e){ alert('Error: ' + e.message); } };
 }
-document.addEventListener('click', e => { const m = $('menu'); if(!m.hidden && !m.contains(e.target) && !e.target.closest('[data-menu]') && !(MENU_ANCHOR && MENU_ANCHOR.contains(e.target))) closeMenu(); });
+document.addEventListener('click', e => { const m = $('menu'), sm = $('simmenu');
+  if((sm && sm.contains(e.target)) || (!m.hidden && m.contains(e.target)) || (!sm && m.hidden) || e.target.closest('[data-menu]') || (MENU_ANCHOR && MENU_ANCHOR.contains(e.target))) return;
+  closeMenu(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); });
+/* Aehnliche Titel (Plex-Klangdistanz): Rechtsklick auf einen Titelnamen; erst beim Klick berechnet, Plex-Antwort je Titel nur im Arbeitsspeicher des Servers */
+const simRow = (x, i) => `<div data-si="${i}" title="Play (like a click on a track)"><span>${esc(x.title)}<br><small class="hint">${esc(x.artist)}${x.album ? ' · ' + esc(x.album) : ''}${x.year ? ' · ' + x.year : ''}</small></span><button data-sm="${i}" data-menu="1" title="Add to playlist …">+</button></div>`;
+async function openSimTracks(anchor, rk, name){
+  closeMenu(); const tok = ++MENU_TOK;
+  const put = html => { let s = $('simmenu'); if(!s){ s = document.createElement('div'); s.id = 'simmenu'; document.body.appendChild(s); } s.innerHTML = html; SIMA = anchor; placeAt(s, anchor); return s; };
+  put('<div class="empty">Loading similar tracks …</div>');
+  let items; try { items = (await call('POST', '/api/library/similar-tracks', {rk, hide: hidePayload()})).items || []; } catch(e){ if(tok === MENU_TOK) closeMenu(); return note('Similar tracks not available: ' + e.message, 6000); }
+  if(tok !== MENU_TOK) return;
+  const m = put(`<div style="cursor:default"><b>${name ? 'Similar tracks to ' + esc(name) : 'Similar tracks'}</b></div>` + (items.length ? items.map(simRow).join('') : '<div class="empty">No similar tracks found (Plex may not have analyzed this track yet).</div>'));
+  m.querySelectorAll('[data-si]').forEach(el => el.onclick = ev => { if(ev.target.closest('button[data-sm]')) return; closeMenu(); clickTrack(toItems([items[+el.dataset.si]]), 0); });
+  m.querySelectorAll('button[data-sm]').forEach(b => b.onclick = ev => { ev.stopPropagation(); openMenu(b, toItems([items[+b.dataset.sm]])); });      /* Playlist-Auswahl wie bei allen anderen „+“ direkt am „+“; die Liste bleibt stehen, bis ein Eintrag gewaehlt wird oder man woanders hinklickt */
+}
+/* Rechtsklick auf ein Artist-Bild oder Albumcover in jeder Ansicht: Auswahl der Bildvorschlaege (Plex, Deezer, TheAudioDB ...) wie auf der Artist- bzw. Albumseite. Stellen mit eigenem Rechtsklick-Verhalten (Albumseite, Artistseite) rufen preventDefault und werden hier uebersprungen. */
+document.addEventListener('contextmenu', async ev => {
+  if(ev.defaultPrevented || !SESSION) return;
+  const im = ev.target.closest && ev.target.closest('img.cov'); if(!im) return;
+  const src = im.dataset.src || '', m1 = src.match(/\/img\/(artist|album)\/(\d+)\?/), m2 = src.match(/\/img\/q\/(artist|album|track)\?(.*)$/);
+  if(!m1 && !m2) return;      // z. B. Playlist-Cover
+  ev.preventDefault();
+  let body; if(m1) body = {kind: m1[1], id: +m1[2]}; else { const q = new URLSearchParams(m2[2]); body = {kind: m2[1], n: q.get('n'), s: q.get('s'), rk: q.get('rk')}; }
+  try { const r = await call('POST', '/api/image/resolve', body); if(!r.id) return note('This image cannot be changed.', 4000); refreshImgNow(r.kind, r.id); openArtistImg({name: r.name, art: r.id}, r.kind); }
+  catch(e){ note('Image not available: ' + e.message, 5000); }
+});
+document.addEventListener('contextmenu', ev => {
+  const a = ev.target.closest && ev.target.closest('[data-sim]'); if(!a || !SESSION) return;
+  ev.preventDefault(); openSimTracks(a, +a.dataset.sim, a.textContent.trim());
+});
 
 /* Sterne-Bewertung (Plex: 0-10 = 0-5 Sterne in halben Schritten); lokale Aenderungen in RATO, damit alle Anzeigen aktuell bleiben */
 const RATO = {};
@@ -1564,7 +1601,7 @@ function showAlbum(all){
   const multi = new Set(tr.map(t => t.disc || 1)).size > 1;
   let h = `<div class="aback"><button id="aback">← Back</button></div><div class="plbar">${cov('album', t0.alb, 300)}<h2 style="margin:0;flex:1;font-size:16px">${esc(t0.album)} <small class="hint">${KIND_NAME[kind]} · ${t0.year || '–'} · ${tr.length} tracks · ${plays} Plays${dur ? ' · ' + fmtTime(dur) : ''}</small><br><a href="#" class="lnk" id="aart" style="font-weight:400">${esc(t0.aartist ?? t0.artist)}</a><br><span style="font-weight:400">${stars('a', t0.alb, t0.ra)}</span></h2><button id="aplay">▶ Play album</button><button id="avinyl" title="Counts every track once as played in Plex (time: now) without playing any audio">💿 Scrobble vinyl</button><button id="arefresh" title="Read metadata in Plex and update it in CrateLens">🔄 Refresh release</button>${t0.src && t0.alb != null ? kindBtn(ainfo, 'id="akind"') : ''}<button data-menu="1" id="aadd">+</button></div>`;
   h += `<table class="altab"><thead><tr><th>#</th><th>Tracks</th><th>Duration</th><th>Rating</th><th>Plays</th><th>Recently played</th><th></th></tr></thead><tbody>${tr.map((t, i) =>
-    `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${t.rk ? TRLNK('data-p', i, t.title) : esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${stars('t', t.rk, t.r)}</td><td>${t.plays}</td><td>${dstr(t.last)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
+    `<tr><td>${multi ? (t.disc || 1) + '-' : ''}${t.ix || i + 1}</td><td>${t.rk ? TRLNK('data-p', i, t.title, t.rk) : esc(t.title)}</td><td>${mmss(t.dur)}</td><td>${stars('t', t.rk, t.r)}</td><td>${t.plays}</td><td>${dstr(t.last)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-m="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`;
   libShell(); const box = $('lartist'); box.innerHTML = h; box.hidden = false; $('ltable').hidden = true; window.scrollTo(0, KEEPY ?? 0);
   $('aback').onclick = navBack;
   const ci = box.querySelector('.plbar img.cov'); if(ci && SESSION && t0.alb != null){ ci.title = 'Right-click: change cover'; ci.style.cursor = 'context-menu'; ci.oncontextmenu = ev => { ev.preventDefault(); refreshImgNow('album', t0.alb); openArtistImg({name: t0.album, art: t0.alb}, 'album'); }; }
@@ -1578,7 +1615,7 @@ function showAlbum(all){
   box.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = tr[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
   box.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => openMenu(b, [tr[+b.dataset.m]]));
   loadAlbumLinks(t0, box);
-  loadSimilar(t0, box);
+  loadSimilar(t0, box, tr);
 }
 /* Release aktualisieren: Plex liest dieses eine Release neu ein, danach liest CrateLens nur dieses Release neu (die Bibliothek wird nicht komplett neu aufgebaut) */
 const RREF = {run: false};
@@ -1702,8 +1739,22 @@ function openAlinks(t0, r0, onChange, which){
   drawList();
 }
 /* Aehnliche Veroeffentlichungen (Plex-Schallanalyse); bleibt unsichtbar, wenn Plex keine Daten liefert */
-async function loadSimilar(t0, box){
+async function loadSimilar(t0, box, tr){
   if(!SESSION || t0.alb == null) return;
+  if(relKind(t0.sub) === 'Single' && tr && tr[0] && tr[0].rk != null){       /* Single: statt aehnlicher Veroeffentlichungen aehnliche Titel (zum Titel Nr. 1) */
+    let its; try { its = (await call('POST', '/api/library/similar-tracks', {rk: tr[0].rk, hide: hidePayload()})).items; } catch(e){ return; }
+    const h2s = box.querySelector('h2');
+    if(!its || !its.length || box.hidden || !h2s || !h2s.textContent.includes(t0.album) || box.querySelector('#asim')) return;
+    const ds = document.createElement('div'); ds.id = 'asim'; ds.style.marginTop = '22px';
+    const dur = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
+    ds.innerHTML = `<h3 style="margin:0 0 10px;font-size:14px">Similar tracks</h3><div style="overflow-x:auto"><table><thead><tr><th></th><th>Tracks</th><th>Artists</th><th>Album</th><th>Duration</th><th>Rating</th><th>Plays</th><th>Genre</th><th>Year</th><th>Recently played</th><th>Added</th><th></th></tr></thead><tbody>${its.map((x, i) =>
+      `<tr><td style="width:48px">${cov('album', x.alb, 40)}</td><td>${x.rk ? TRLNK('data-sp', i, x.title, x.rk) : esc(x.title)}</td><td>${aLnk(x.artist)}</td><td>${bLnk(x.album, x.bid)}</td><td>${dur(x.dur)}</td><td>${stars('t', x.rk, x.r)}</td><td>${x.plays}</td><td>${esc((x.genres || []).join(', '))}</td><td>${x.year || ''}</td><td>${dstr(x.last)}</td><td>${astr(x.added)}</td><td class="act">${x.rk ? HBT('data-sh', i) : ''} ${scBtn(x.rk, x.title, x.dur)}<button data-sm2="${i}" data-menu="1" title="Add to playlist …">+</button></td></tr>`).join('')}</tbody></table></div>`;
+    box.appendChild(ds);
+    ds.querySelectorAll('a[data-sp]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems([its[+a.dataset.sp]]), 0, true); });      // wie in der Titelansicht der Bibliothek: nur dieser Titel
+    ds.querySelectorAll('button[data-sh]').forEach(b => b.onclick = () => { const e = its[+b.dataset.sh]; trackHistory({rk: e.rk, name: e.title, sub: e.artist}); });
+    ds.querySelectorAll('button[data-sm2]').forEach(b => b.onclick = () => openMenu(b, [its[+b.dataset.sm2]]));
+    return;
+  }
   let items; try { items = (await call('POST', '/api/library/similar', {alb: t0.alb, hide: hidePayload()})).items; } catch(e){ return; }
   const h2 = box.querySelector('h2');
   if(!items || !items.length || box.hidden || !h2 || !h2.textContent.includes(t0.album) || box.querySelector('#asim')) return;
@@ -1827,7 +1878,7 @@ async function showArtist(e){
       <div style="display:flex;gap:6px;margin-top:10px"><button id="aplay">▶ Play all</button><button data-menu="1" id="aadd">+</button></div></div>${latTile}</div>`;
   h += '<section class="hsec" style="margin-top:12px"><div class="topbox" style="margin:0;background:none;border:0;padding:0"><div><h3 style="margin:2px 0 6px">Most played releases</h3>' + (topA.length ? `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:122px"></colgroup><thead><tr><th></th><th>Release</th><th>Year</th><th>Tracks</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${topA.map((a, i) => row(a, i, 'a')).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div>';
   h += '<div><h3 style="margin:2px 0 6px">Most played tracks</h3>' + (topT.length ? `<table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Album</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${topT.map((t, i) =>
-    `<tr><td>${i + 1}</td><td>${cov('album', t.alb, 32)}</td><td>${t.rk ? TRLNK('data-tp', i, t.title) : esc(t.title)}</td><td>${bLnk(t.album, t.bid)}</td><td>${P(t)}</td><td>${stars('t', t.rk, t.r)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div></div></section>';
+    `<tr><td>${i + 1}</td><td>${cov('album', t.alb, 32)}</td><td>${t.rk ? TRLNK('data-tp', i, t.title, t.rk) : esc(t.title)}</td><td>${bLnk(t.album, t.bid)}</td><td>${P(t)}</td><td>${stars('t', t.rk, t.r)}</td><td class="act">${t.rk ? HBT('data-th', i) : ''} ${scBtn(t.rk, t.title, t.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No plays yet</div>') + '</div></div></section>';
   const asRow = ARTVIEW === 'row', EXP = ARTEXP.set;
   h += `<div class="relhead">All releases <span class="vtog" role="group"><button data-av="list"${asRow ? '' : ' class="on"'} title="Release categories as list">List</button><button data-av="row"${asRow ? ' class="on"' : ''} title="Release categories as tile rows">Row</button></span></div>`;
   const tile = (a, i, k) => `<div class="simc">${cov('album', a.alb, 120)}<div class="simt"><a href="#" class="lnk" data-g="${k}" data-i="${i}" title="Open album page">${esc(a.name)}</a></div><div class="sims">${a.year || ''}${a.year ? ' · ' : ''}${a.plays} Plays</div></div>`;
@@ -1997,7 +2048,7 @@ async function renderLib(){
   $('lthead').innerHTML = '<tr>' + heads.map(h => `<th>${h}</th>`).join('') + '</tr>';
   const rowHtml = (e, i) => {
     const c = `<td style="width:48px">${cov(v === 'art' ? 'artist' : 'album', v === 'art' ? e.art : e.alb, 40, v === 'art')}</td>`;
-    const nm = v === 'trk' ? `<td>${e.rk ? TRLNK('data-tp', i, e.name) : esc(e.name)}</td>` : `<td><a href="#" class="lnk" data-i="${i}" title="${v === 'art' ? 'Open artist page' : 'Open album page'}">${esc(e.name)}</a></td>`;
+    const nm = v === 'trk' ? `<td>${e.rk ? TRLNK('data-tp', i, e.name, e.rk) : esc(e.name)}</td>` : `<td><a href="#" class="lnk" data-i="${i}" title="${v === 'art' ? 'Open artist page' : 'Open album page'}">${esc(e.name)}</a></td>`;
     const act = `<td class="act">${v === 'trk' ? (e.rk ? HBT('data-th', i) : '') : `<button class="play" data-p="${i}" title="Play">▶</button>`} ${v === 'trk' ? scBtn(e.rk, e.title, e.dur) : ''}<button data-i="${i}" data-menu="1" title="${v === 'trk' ? 'Add to playlist …' : v === 'alb' ? 'Add to album collection …' : 'Add to artist collection …'}">+</button></td>`;
     const gen = esc((e.genres || []).join(', '));
     const dur = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
@@ -2116,7 +2167,7 @@ function loadCurrent(mode){
   const t = PLAY.q[PLAY.i]; if(!t) return;
   tlStop();
   PLAY.scrobbled = false; PLAY.mode = mode; PLAY.t0 = Date.now(); PLAY.tl1 = false;
-  $('p-title').textContent = t.title; $('p-artist').textContent = t.artist; $('p-cov').innerHTML = cov('album', t.alb, 48);
+  $('p-title').textContent = t.title; $('p-title').dataset.sim = t.rk != null ? t.rk : ''; if(t.rk == null) delete $('p-title').dataset.sim; $('p-artist').textContent = t.artist; $('p-cov').innerHTML = cov('album', t.alb, 48);
   if(t.alb == null){        // Titel ohne Albumangabe (z. B. aus der Statistik): Cover nachtraeglich ueber die Bibliothek ermitteln
     call('POST', '/api/track/albums', {rks: [t.rk]}).then(r => { const a = r.albs[t.rk]; if(a != null){ t.alb = a; if(PLAY.q[PLAY.i] === t) $('p-cov').innerHTML = cov('album', a, 48); } }).catch(() => {}); }
   $('player').hidden = false; document.body.classList.add('hasplayer');
@@ -2180,9 +2231,9 @@ async function openMixOpts(kind){
   if($('mixdlg')) return;
   let o; try { o = await call('GET', '/api/mix/opts?kind=' + kind); } catch(e){ return note('Random mix: ' + e.message, 6000); }
   const sel = new Set(o.sel), se = kind === 'season';
-  const dlg = document.createElement('div'); dlg.id = 'mixdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
+  const dlg = document.createElement('div'); dlg.id = 'mixdlg'; dlg.onclick = ev => { if(ev.target === dlg) tryClose(); };
   const stOpt = [['0', 'No filter']].concat(Array.from({length: 10}, (_, k) => [String(k + 1), `at least ${((k + 1) / 2).toLocaleString('en-GB')} ${k + 1 === 2 ? 'star' : 'stars'}`]));
-  dlg.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Random mix: settings</h3><button id="mx-x">✕</button></div>
+  dlg.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Random mix: settings</h3><button id="mx-ok2" class="primary">Save</button><button id="mx-x">✕</button></div>
     <div class="hint" style="margin:8px 0">${se ? 'The mix picks random tracks from the most played tracks of the current season that match these settings. With no selection, all genres count. Genres come from the genre information in your library (Plex usually keeps them on the album or artist).' : 'The mix picks random tracks from the most played tracks of the current time of day that match these settings. With no selection, all genres count. Genres come from the genre information in your library (Plex usually keeps them on the album or artist).'}</div>
     <input type="search" id="mx-q" placeholder="Filter genres …" style="width:100%;box-sizing:border-box">
     <div class="gl" id="mx-gl"></div>
@@ -2204,13 +2255,17 @@ async function openMixOpts(kind){
   const upd = () => { cnt.textContent = sel.size ? `${sel.size} ${sel.size === 1 ? 'genre' : 'genres'} selected` : 'No genre selected: all genres'; };
   q.oninput = paintG; paintG(); upd();
   dlg.querySelector('#mx-none').onclick = () => { sel.clear(); paintG(); upd(); };
-  dlg.querySelector('#mx-x').onclick = dlg.querySelector('#mx-c').onclick = () => dlg.remove();
   const clamp = (el, lim, d) => { let v = parseInt(el.value, 10); if(!(v >= 0)) v = d; return Math.max(lim[0], Math.min(lim[1], v)); };
-  dlg.querySelector('#mx-ok').onclick = async () => {
-    const pool = clamp(dlg.querySelector('#mx-p'), o.lim.pool, o.pool), n = Math.min(pool, clamp(dlg.querySelector('#mx-c2'), o.lim.n, o.n));
-    try { await call('POST', '/api/mix/opts', {kind, genres: [...sel], minr: +dlg.querySelector('#mx-r').value, pool, n}); dlg.remove(); note('Random mix saved', 3000); }
+  const cur = () => { const pool = clamp(dlg.querySelector('#mx-p'), o.lim.pool, o.pool); return {genres: [...sel].sort(), minr: +dlg.querySelector('#mx-r').value, pool, n: Math.min(pool, clamp(dlg.querySelector('#mx-c2'), o.lim.n, o.n))}; };
+  const start = JSON.stringify(cur());
+  const tryClose = () => { if(JSON.stringify(cur()) === start || confirm('Discard unsaved changes?')) dlg.remove(); };
+  dlg.querySelector('#mx-x').onclick = dlg.querySelector('#mx-c').onclick = tryClose;
+  const save = async () => {
+    const c = cur();
+    try { await call('POST', '/api/mix/opts', {kind, genres: [...sel], minr: c.minr, pool: c.pool, n: c.n}); dlg.remove(); note('Random mix saved', 3000); }
     catch(e){ note('Saving failed: ' + e.message, 6000); }
   };
+  dlg.querySelector('#mx-ok').onclick = dlg.querySelector('#mx-ok2').onclick = save;
   q.focus();
 }
 
@@ -2222,7 +2277,7 @@ function openCollabTracks(artist, c){
   const paint = () => {
     dlg.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Shared tracks: ${esc(artist)} and ${esc(c.name)} (${all.length})</h3><button id="cd-x">✕</button></div>
       <div class="hint" style="margin:6px 0">Sorted by plays. A click on the title plays it or queues it.</div>
-      ${all.slice(0, shown).map((t, i) => `<div class="hrow"><span>${TRLNK('data-ct', i, t.title)}<br><small class="hint">${esc(t.artist)} · ${esc(t.album || '')}</small></span><span style="flex:0 0 70px;text-align:right">${t.plays} Plays</span>${HBT('data-ch', i)}<button data-cm="${i}" data-menu="1" title="Add to playlist …">+</button></div>`).join('')}
+      ${all.slice(0, shown).map((t, i) => `<div class="hrow"><span>${TRLNK('data-ct', i, t.title, t.rk)}<br><small class="hint">${esc(t.artist)} · ${esc(t.album || '')}</small></span><span style="flex:0 0 70px;text-align:right">${t.plays} Plays</span>${HBT('data-ch', i)}<button data-cm="${i}" data-menu="1" title="Add to playlist …">+</button></div>`).join('')}
       ${shown < all.length ? `<a href="#" class="smore" id="cd-more" style="display:block;margin-top:10px">Show more (${all.length - shown} weitere)</a>` : ''}</div>`;
     dlg.querySelector('#cd-x').onclick = () => dlg.remove();
     dlg.querySelectorAll('a[data-ct]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(toItems(all), +a.dataset.ct); });
@@ -2663,11 +2718,11 @@ async function renderHome(){
     : '<div class="empty">No playlists</div>'); };
   const heavyH = (T, A) => { let h = '<h3>Heavy Rotation</h3><div class="topbox" style="margin:0;background:none;border:0;padding:0"><div><h3 style="margin:2px 0 4px"><a href="#" class="lnk" data-stat="28" data-list="l-album" title="Go to statistics (period: last 4 weeks)">Most played releases</a></h3>' + (A.length
     ? `<table class="reltab"><colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th></th><th>Release</th><th>Year</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${A.map((a, i) =>
-      `<tr><td>${cov('album', a.alb, 40)}</td><td>${bLnk(a.album, a.bid)}<br><small>${aLnk(a.artist)}</small></td><td>${a.year || ''}</td><td>${a.plays}</td><td>${stars('a', a.alb, a.ra)}</td><td class="act"><button class="play" data-ap="${i}">▶</button> <button data-apm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`
+      `<tr><td>${cov('album', a.alb, 40)}</td><td>${bLnk(a.album, a.bid)}<br><small>${aLnk(a.artist)}</small></td><td>${a.year || ''}</td><td>${a.plays}</td><td>${stars('a', a.alb, a.ra)}</td><td class="act"><button class="play" data-ap="${i}">▶</button> <button data-apm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table><div style="text-align:right;margin:6px 4px 0"><a href="#" class="lnk" data-stat="28" data-list="l-album" title="Go to statistics (period: last 4 weeks)">more</a></div>`
     : '<div class="empty">No plays in the last 4 weeks</div>') + '</div>';
   h += '<div><h3 style="margin:10px 0 4px"><a href="#" class="lnk" data-stat="14" data-list="l-track" title="Go to statistics (period: last 2 weeks)">Most played tracks</a></h3>' + (T.length
     ? `<table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Album</th><th>Plays</th><th>Rating</th><th></th></tr></thead><tbody>${T.map((x, i) =>
-      `<tr><td>${i + 1}</td><td>${cov('album', x.alb, 32)}</td><td>${x.rk ? TRLNK('data-tp', i, x.title) : esc(x.title)}<br>${aLnk(x.artist)}</td><td>${bLnk(x.album, x.bid)}</td><td>${x.plays}</td><td>${stars('t', x.rk, x.r)}</td><td class="act">${x.rk ? HBT('data-th', i) : ''} ${scBtn(x.rk, x.title, x.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table>`
+      `<tr><td>${i + 1}</td><td>${cov('album', x.alb, 32)}</td><td>${x.rk ? TRLNK('data-tp', i, x.title, x.rk) : esc(x.title)}<br>${aLnk(x.artist)}</td><td>${bLnk(x.album, x.bid)}</td><td>${x.plays}</td><td>${stars('t', x.rk, x.r)}</td><td class="act">${x.rk ? HBT('data-th', i) : ''} ${scBtn(x.rk, x.title, x.dur)}<button data-tm="${i}" data-menu="1">+</button></td></tr>`).join('')}</tbody></table><div style="text-align:right;margin:6px 4px 0"><a href="#" class="lnk" data-stat="14" data-list="l-track" title="Go to statistics (period: last 2 weeks)">more</a></div>`
     : '<div class="empty">No plays in the last 2 weeks</div>') + '</div></div>'; return h; };
   const artH = AR => '<h3>Top Artists</h3>' + (AR.length
     ? `<div class="hgrid hg10">${AR.map(x => `<div class="simc">${cov('artist', x.art, 220, true)}<div class="simt">${aLnk(x.name)}</div><div class="sims">${x.plays} Plays</div></div>`).join('')}</div>`
@@ -2699,7 +2754,7 @@ async function renderHome(){
         el.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const t = T[+b.dataset.th]; trackHistory({rk: t.rk, name: t.title, sub: t.artist}); });
         el.querySelectorAll('button[data-tm]').forEach(b => b.onclick = () => openMenu(b, [T[+b.dataset.tm]]));
         el.querySelectorAll('button[data-ap]').forEach(b => b.onclick = async () => { try { playQueue(toItems(await libTracks({view: 'alb', key: A[+b.dataset.ap].bid})), 0); } catch(e){ note('Error: ' + e.message, 5000); } });
-        el.querySelectorAll('button[data-am]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => openCollMenu(b, 'album', A[+b.dataset.am].alb, A[+b.dataset.am].album); }); }); }
+        el.querySelectorAll('button[data-apm]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => openCollMenu(b, 'album', A[+b.dataset.apm].alb, A[+b.dataset.apm].album); }); }); }
     const ar = await hq('artists'); if(my !== HOME_SEQ) return;
     if(ar.err) fail('artists', ar.err); else paint('artists', artH(ar.artists || []));
     const t = await hq('tod'); if(my !== HOME_SEQ) return;
@@ -2845,7 +2900,7 @@ function yirPageHtml(d, o){
     let nm, img;
     if(kind === 'art'){ img = cov('artist', {n: e.name}); nm = (!X && P.art.has(lc(e.name))) ? `<a href="#" class="lnk" data-ya="${esc(e.name)}">${name}</a>` : name; }
     else if(kind === 'rel'){ img = cov('album', {n: e.name, s: e.sub}); nm = (!X && P.alb.has(kAlb(e.name, e.sub))) ? `<a href="#" class="lnk" data-yb="${name}" data-yaa="${sub}">${name}</a>` : name; }
-    else { img = e.rk ? cov('track', {rk: e.rk}) : ''; nm = (!X && e.rk && !MISSING.has(e.rk)) ? `<a href="#" class="lnk" data-yt="${e.rk}" data-yn="${name}" data-ys="${sub}">${name}</a>` : name; }
+    else { img = e.rk ? cov('track', {rk: e.rk}) : ''; nm = (!X && e.rk && !MISSING.has(e.rk)) ? `<a href="#" class="lnk" data-yt="${e.rk}" data-sim="${e.rk}" data-yn="${name}" data-ys="${sub}">${name}</a>` : name; }
     return `<li><i class="fill" style="width:${Math.max(18, e.n / max * 100).toFixed(1)}%"></i><span class="rk">${i + 1}</span>${img}<span class="nm">${nm}${sub ? `<small>${sub}</small>` : ''}</span><span class="ct">${nf(e.n)}</span></li>`;
   };
   const box = (c, ci, kind, title) => `<div class="ybox"><h4>${title}</h4><ol>${c[kind].map((e, i) => li(e, i, kind, c[kind])).join('')}</ol>${X || !c[kind].length ? '' : `<a href="#" class="ymore" data-yc="${ci}" data-yk="${kind}">${L.more}</a>`}</div>`;
@@ -6755,6 +6810,91 @@ def lib_similar(body):
                        "coll": c["coll"], "near": c["dy"] is not None and c["dy"] <= 2} for c in keyed[:SIM_COUNT]]}
 
 
+TSIM_MAXD = 0.25      # groesste zugelassene Plex-Klangdistanz fuer Titel (wie in Plexamp)
+TSIM_COUNT = 15       # angezeigte aehnliche Titel
+TSIM_CACHE = {}       # rk -> [(rk, dist), ...] nur im Arbeitsspeicher (Plex-Antwort), nie auf der Platte
+TSIM_CACHE_MAX = 300
+
+
+def lib_similar_tracks(body):
+    """Klanglich aehnliche Titel (Plex 'nearest' fuer einen Titel). Erst beim Aufruf berechnet (Rechtsklick auf einen Titel bzw. Albumseite einer Single),
+    Plex-Antwort je Titel nur im Arbeitsspeicher gemerkt; Zuordnung zur Bibliothek und Ausblendregeln werden bei jedem Aufruf frisch angewendet."""
+    ix = ensure_index()
+    ratings_refresh()
+    try:
+        rk0 = int(body.get("rk"))
+    except Exception:
+        return {"items": []}
+    got = TSIM_CACHE.get(rk0)
+    if got is None:
+        b, t = conn()
+        mc = api(b, t, f"/library/metadata/{rk0}/nearest", limit=100, maxDistance=TSIM_MAXD)
+        got = []
+        for g in (mc.get("Metadata") or mc.get("Directory") or []):
+            try:
+                rk = int(g.get("ratingKey"))
+            except Exception:
+                continue
+            try:
+                dist = float(g["distance"]) if g.get("distance") is not None else None
+            except Exception:
+                dist = None
+            got.append((rk, dist))
+        if len(TSIM_CACHE) >= TSIM_CACHE_MAX:
+            TSIM_CACHE.pop(next(iter(TSIM_CACHE)))
+        TSIM_CACHE[rk0] = got
+    rki = ix.get("rki")
+    if rki is None:
+        rki = ix["rki"] = {x["rk"]: i for i, x in enumerate(ix["lib"])}
+    hid = _hidden(ix, body.get("hide"))
+    vis = None if isinstance(hid, range) else set(hid)
+    cand, seen = [], set()
+    for rk, dist in got:
+        i = rki.get(rk)
+        if i is None or rk == rk0 or (vis is not None and i not in vis):
+            continue
+        if dist is not None and dist > TSIM_MAXD:
+            continue
+        t = ix["lib"][i]
+        key = (_lc(t["title"]), _lc(t.get("tartist") or t["artist"]))      # gleicher Titel einer anderen Fassung nur einmal
+        if key in seen:
+            continue
+        seen.add(key)
+        cand.append((dist if dist is not None else 9.0, len(cand), i))
+    cand.sort()
+    # Duplikate nach den bestehenden Regeln entfernen (nur die hoechstens ~100 Kandidaten + der gewaehlte Titel): Titelgruppen wie bei der Statistik (_clusters: gleicher Artist + Titel,
+    # Dauer <= 2 s, Jahr <= 1; A & B <-> A feat. B) und die Regel fuer \"Erscheint auf\"/Kollaborationen (_same_track). Behalten wird der naechste Kandidat; Versionen des gewaehlten Titels selbst entfallen.
+    i0 = rki.get(rk0)
+    idxs = [c[2] for c in cand] + ([i0] if i0 is not None else [])
+    par = {i: i for i in idxs}
+
+    def find(x):
+        while par[x] != x:
+            par[x] = par[par[x]]; x = par[x]
+        return x
+    for cl in _clusters(ix, idxs):
+        for j in cl[1:]:
+            par[find(j)] = find(cl[0])
+    pk, lib_ = _pidx(ix)["pk"], ix["lib"]
+    byk = {}
+    for i in idxs:
+        byk.setdefault(_tkey(lib_[i]["title"]), []).append(i)
+    for mem in byk.values():
+        for a in range(len(mem)):
+            for b in range(a + 1, len(mem)):
+                if find(mem[a]) != find(mem[b]) and ix["BID"][mem[a]] != ix["BID"][mem[b]] and _same_track(lib_, pk, mem[a], mem[b]):
+                    par[find(mem[a])] = find(mem[b])
+    taken = {find(i0)} if i0 is not None else set()
+    out = []
+    for _, _, i in cand:
+        r = find(i)
+        if r in taken:
+            continue
+        taken.add(r)
+        out.append(i)
+    return {"items": [_trow(ix, i) for i in out[:TSIM_COUNT]]}
+
+
 def lib_rks(body):
     ix = ensure_index()
     idx, _ = _filtered(ix, body)
@@ -7095,6 +7235,8 @@ def handle(method, path, query, body):
         return _album_links(ix, body.get("alb"), _hidden(ix, body.get("hide")))
     if method == "POST" and p == ["api", "library", "similar"]:
         return lib_similar(body)
+    if method == "POST" and p == ["api", "library", "similar-tracks"]:
+        return lib_similar_tracks(body)
     if method == "POST" and p == ["api", "library", "similar-artists"]:
         return lib_similar_artists(body)
     if method == "POST" and p == ["api", "alinks", "set"]:
@@ -7171,6 +7313,8 @@ def handle(method, path, query, body):
         return album_images(int(p[3]))
     if method == "POST" and p == ["api", "album", "image"]:
         return item_set_image("album", body["id"], body.get("key"), body.get("url"), body.get("data"))
+    if method == "POST" and p == ["api", "image", "resolve"]:
+        return image_resolve(body)
     if method == "POST" and p == ["api", "image", "refresh"]:
         return image_refresh(body.get("kind"), body["id"])
     if method == "GET" and p == ["api", "bg"]:
@@ -7463,6 +7607,35 @@ def _audiodb(name):
     return out[:8]
 
 
+
+
+def image_resolve(body):
+    """Rechtsklick auf ein Bild (Artist-Bild oder Albumcover) in beliebiger Ansicht: Plex-ID und Name des Eintrags bestimmen (Bilder tragen je nach Ansicht die ID oder nur Namen bzw. eine Titel-ID)."""
+    kind = body.get("kind")
+    ix = ensure_index(); lib = ix["lib"]
+    if kind == "artist":
+        if body.get("id") is not None:
+            aid = int(body["id"])
+        else:
+            k = ix["aidx"].get(body.get("n"))
+            aid = lib[ix["by_a"][k][0]].get("art") if k is not None else None
+        if aid is None:
+            return {"id": None}
+        return {"kind": "artist", "id": int(aid), "name": artist_name_of(int(aid))}
+    alb = None
+    if kind == "album" and body.get("id") is not None:
+        alb = int(body["id"])
+    elif kind == "album":
+        k = ix["bidx"].get((body.get("n"), body.get("s")))
+        alb = lib[ix["by_b"][k][0]].get("alb") if k is not None else None
+    elif kind == "track" and body.get("rk") is not None:
+        rk0 = int(body["rk"])
+        i = next((j for j, x in enumerate(lib) if x["rk"] == rk0), None)
+        alb = lib[i].get("alb") if i is not None else None
+    if alb is None:
+        return {"id": None}
+    name = next((x.get("album") or "" for x in lib if x.get("alb") == alb), "")
+    return {"kind": "album", "id": int(alb), "name": name}
 
 
 def artist_images(aid):
