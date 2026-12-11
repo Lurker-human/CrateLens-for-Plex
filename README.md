@@ -9,6 +9,14 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 
 *Click the picture to watch the demo video on YouTube.*
 
+## New in 1.5.7
+- **The player remembers your queue.** When you close CrateLens, the queue, the current track and its position are saved. At the next start the track waits, paused, at the old place. It is counted only once overall, and the first click on a track after opening always plays it immediately.
+- **Time left of the queue.** The queue symbol in the player bar shows how long the queue still runs, including the rest of the current track; hovering also shows when it ends.
+- **More related releases.** “Related releases” now covers every type except singles. Additions such as “Deluxe Edition”, “Live”, “Promo” or “Demo” in an otherwise identical title are matched, the manual search finds all these releases, and the field for adding them by hand appears on every page except singles.
+- **Smart playlists.** The right-click pop-up now also shows the rules and the Plex button for smart playlists; the Plex Web links for playlists and collections open the correct pages.
+- **Album types to Plex:** the recommended pause between two albums is now 120 seconds.
+- **Links to the picture sources.** The picture picker links to Deezer and TheAudioDB.
+
 ## New in 1.5.6
 - **Hide singles in “Appears on”.** On an artist page a button next to the pencil shows or hides singles in this row only. Singles are shown by default.
 - **Find artist duplicates.** The new button “Artist duplicates …” under “History & maintenance” lists artists whose name in the artist tag matches exactly but which Plex keeps as separate entries. For each match you choose “Ignore” (it only comes back if another entry with that name appears) or “Merge in Plex”, after picking which artist keeps the releases. The window stays open, so you can work through the list.
@@ -127,7 +135,7 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 ## Library
 - Tracks, Albums and Artists views with instant search, filters for genre, year, rating and type, a remembered sort order per view and endless scrolling over very large libraries.
 - **Artist pages:** latest and most played releases, all releases grouped by type (albums, EPs, singles, “Appears on” with an optional singles filter, mixtapes, remix albums, compilations, demos, live albums, soundtracks), list or row view, similar artists and frequent collaborations.
-- **Album pages:** tracks with plays and ratings, similar releases (or similar tracks for singles), play album, scrobble as vinyl, “Refresh release”.
+- **Album pages:** tracks with plays and ratings, singles with tracks from the album, related releases (all types except singles, for example a “Deluxe Edition” or a live version), similar releases (or similar tracks for singles), play album, scrobble as vinyl, “Refresh release”.
 - **Release types:** taken from your manual choice, then Plex's “Format” field, then estimated from the track count. A small icon shows the source; click it to choose another type or go back to “Automatic”. Manual choices can be sent to Plex (Format and Subformat) with the “Album types to Plex” button; your music files are never touched.
 - Star ratings (half stars) are read from and written to Plex; multi-select adds many tracks to a playlist or many albums to a collection.
 - Change artist pictures and album covers with a right-click.
@@ -143,7 +151,7 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 - The dashboard opens in its own browser window; an optional switch warns before closing while music plays or a task is running.
 
 ## Player
-- Plays your music in the dashboard, with queue, “up next”, seek and volume. It reports “now playing” to Plex and counts each play once, also when Plexamp runs in parallel.
+- Plays your music in the dashboard, with queue (remembered with the current position between sessions; the queue symbol shows the time left), “up next”, seek and volume. It reports “now playing” to Plex and counts each play once, also when Plexamp runs in parallel.
 - A click on a track title plays or queues that track (“Next” / “At end” / “Now”); the clock icon opens its play history; a right-click shows similar tracks.
 - Change star ratings in the player bar and in the queue.
 - Scrobble a track or a whole album without playing audio (for vinyl).

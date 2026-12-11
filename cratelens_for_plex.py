@@ -542,7 +542,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.6</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.7</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -552,7 +552,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   </div>
   <div class="hbtns"><span class="hint" id="lupmsg"></span><div class="hbgrid">
     <div class="hbrow"><button id="themebtn" title="Switch theme"><span id="themeico">☀</span> Light/Dark</button><label class="hint" id="cwlbl" hidden title="If music is still playing or a task is running in the background (e.g. an update or transfer), closing or reloading this window has to be confirmed" style="font-size:12px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="closewarn"> Warn before closing</label><button id="procbtn" title="Show running background processes" aria-label="Running background processes"><span class="pico">⚙</span><span class="pcnt" id="proccnt" hidden>0</span></button></div>
-    <div class="hbrow"><button id="lupd" hidden title="Starts a scan of the music library in Plex, then reads new tracks, albums and artists into this app">↻ Update</button><button id="syncchk" title="Re-reads the current artist images and covers from Plex and checks the last 60 days of the Plex history for missing plays">↻ Images/history</button><button id="relpush" hidden title="Transfers the album types assigned by hand that are not yet in Plex to Plex (the album's format and subformat; the music files stay untouched). This takes a while: to avoid overloading the Plex server, only one album is transferred every 20 seconds (the pause can be set after the click).">⇪ Album types (0)</button></div>
+    <div class="hbrow"><button id="lupd" hidden title="Starts a scan of the music library in Plex, then reads new tracks, albums and artists into this app">↻ Update</button><button id="syncchk" title="Re-reads the current artist images and covers from Plex and checks the last 60 days of the Plex history for missing plays">↻ Images/history</button><button id="relpush" hidden title="Transfers the album types assigned by hand that are not yet in Plex to Plex (the album's format and subformat; the music files stay untouched). This takes a while: to avoid overloading the Plex server, only one album is transferred every 120 seconds (the pause can be set after the click).">⇪ Album types (0)</button></div>
   </div></div>
 </header>
 
@@ -689,7 +689,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 <div id="player" hidden>
   <div id="p-cov"></div>
   <div class="pinfo"><b id="p-title"></b><br><span id="p-artist" class="hint"></span> <span id="p-stars"></span></div>
-  <button id="p-prev" title="Back">⏮</button><audio id="aud" controls></audio><button id="p-next" title="Next">⏭</button><button id="p-mode" title=""></button><button id="p-queue" title="Show and edit the queue">☰ <span id="p-qn">0</span></button><button id="p-close" title="Close player">✕</button><button id="p-sleep" title="Sleep timer">🕐</button>
+  <button id="p-prev" title="Back">⏮</button><audio id="aud" controls></audio><button id="p-next" title="Next">⏭</button><button id="p-mode" title=""></button><button id="p-queue" title="Show and edit the queue">☰ <span id="p-qn">0</span><span id="p-qt"></span></button><button id="p-close" title="Close player">✕</button><button id="p-sleep" title="Sleep timer">🕐</button>
 </div>
 <div id="qpanel" hidden></div>
 <div id="sleeppanel" hidden></div>
@@ -1451,9 +1451,9 @@ async function openArtistImg(e, kind = 'artist'){
   if(r.plex && r.plex.length){
     h += '<h4>Images from Plex</h4><div class="grid">' + r.plex.map((x, i) => x.thumb ? `<button class="cand${x.selected ? ' sel' : ''}" data-pk="${i}" title="${x.selected ? 'currently selected' : 'Use this image'}"><img src="/imgp?k=${k}&p=${encodeURIComponent(x.thumb)}" alt=""></button>` : '').join('') + '</div>';
   } else h += '<h4>Images from Plex</h4><div class="hint">' + (r.plex_err ? 'Not available: ' + esc(r.plex_err) : 'No suggestions available.') + '</div>';
-  h += '<h4>Suggestions from Deezer search</h4>';
+  h += '<h4>Suggestions from Deezer search <a class="lnk" href="https://www.deezer.com" target="_blank" rel="noopener noreferrer" style="font-weight:400">deezer.com</a></h4>';
   h += r.deezer && r.deezer.length ? '<div class="grid">' + r.deezer.map((x, i) => `<button class="cand" data-dz="${i}" title="${esc(x.name)}"><img src="${esc(x.thumb)}" alt="" referrerpolicy="no-referrer"></button>`).join('') + '</div>' : '<div class="hint">' + (r.deezer_err ? 'Deezer not reachable: ' + esc(r.deezer_err) : 'No results.') + '</div>';
-  h += '<h4>Suggestions from TheAudioDB</h4>';
+  h += '<h4>Suggestions from TheAudioDB <a class="lnk" href="https://www.theaudiodb.com" target="_blank" rel="noopener noreferrer" style="font-weight:400">theaudiodb.com</a></h4>';
   h += r.audiodb && r.audiodb.length ? '<div class="grid">' + r.audiodb.map((x, i) => `<button class="cand" data-ad="${i}" title="${esc(x.name)}"><img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('') + '</div>' : '<div class="hint">' + (r.audiodb_err ? 'TheAudioDB not reachable: ' + esc(r.audiodb_err) : 'No results.') + '</div>';
   
   if(r.newest && !AL) h += `<h4>Last resort</h4><div style="display:flex;gap:10px;align-items:center"><button class="cand" data-nw="1" title="Upload cover as artist image to Plex" style="padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer"><img src="/img/album/${r.newest.id}?k=${k}&w=256" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:6px;display:block"></button><span>Cover of the latest release${r.newest.name ? ' („' + esc(r.newest.name) + '“)' : ''} use as artist image in Plex</span></div>`;
@@ -1907,7 +1907,7 @@ function openAlinks(t0, r0, onChange, which){
   const dlg = document.createElement('div'); dlg.id = 'appdlg'; dlg.onclick = ev => { if(ev.target === dlg) dlg.remove(); };
   let items = ((rel ? r0.related : r0.items) || []).slice(), last = -1, hits = [], seq = 0, qt; const sel = new Set();
   dlg.innerHTML = `<div class="box" style="width:min(720px,94vw)"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">${rel ? 'Related releases' : single ? 'Also included on' : 'Singles with tracks from this album'} <small class="hint" id="ap-n"></small></h3><button id="ap-x">✕</button></div>
-    <div class="hint" style="margin:6px 0 10px">Here you can correct the automatic assignment: hide entries and add ${rel ? 'albums or EPs' : single ? 'releases of other types' : 'singles'} by hand. This only applies to “${esc(t0.album)}”; nothing is changed in Plex.</div>
+    <div class="hint" style="margin:6px 0 10px">Here you can correct the automatic assignment: hide entries and add ${rel ? 'releases of all types except singles' : single ? 'releases of other types' : 'singles'} by hand. This only applies to “${esc(t0.album)}”; nothing is changed in Plex.</div>
     <div class="hrow" style="position:sticky;top:-16px;background:var(--card);z-index:1"><label style="flex:1;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ap-all" style="width:auto"> Select all</label><button id="ap-hide" disabled>Hide</button><button id="ap-show" disabled>Show</button><button id="ap-rm" disabled title="Remove entries added by hand">Remove</button></div>
     <div id="ap-list"></div>
     <h4 style="margin:16px 0 4px;font-size:13px">Add release</h4>
@@ -2323,7 +2323,8 @@ async function renderLib(){
 }
 
 /* ---------- Player (Wiedergabe über den lokalen Server, Zählung per Plex-Scrobble) ---------- */
-const PLAY = {q: [], i: -1, scrobbled: false, mode: 'direct'}, aud = $('aud');
+const PLAY = {q: [], i: -1, scrobbled: false, mode: 'direct', rs: null, sumNext: 0}, aud = $('aud');
+let FIRSTCLICK = false;      // nach dem Wiederherstellen der Warteschlange: der erste Klick auf einen Titel spielt ihn immer sofort
 function playQueue(items, idx){
   const clicked = items[idx]; PLAY.q = items.filter(x => x.rk); PLAY.i = PLAY.q.indexOf(clicked);
   if(PLAY.i < 0) return; loadCurrent('direct');
@@ -2347,6 +2348,8 @@ loadClickPref();
    als Naechstes oder ans Ende der Warteschlange; sonst oder bei „sofort“ startet die Wiedergabe mit diesem Titel allein */
 function clickTrack(items, idx){
   const it = items[idx]; if(!it || !it.rk) return;
+  const first = FIRSTCLICK; FIRSTCLICK = false;
+  if(first) return playQueue([it], 0);        // erster Klick nach dem Wiederherstellen: immer sofort abspielen, der Umschalter gilt erst ab dem zweiten
   if(CLICKQ !== 'play' && isPlaying()) return CLICKQ === 'end' ? enqueueEnd(it) : enqueue(it);
   playQueue([it], 0);
 }
@@ -2354,9 +2357,42 @@ const TPLAY = bid => SESSION && bid != null ? `<button class="tplay" data-tbid="
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button[data-tbid]'); if(!b) return; ev.preventDefault(); ev.stopPropagation(); playAlbumBy({view: 'alb', key: +b.dataset.tbid}); }, true);
 async function playAlbumBy(o){ try { const t = await libTracks(o); if(!t.length) return note('No tracks found', 4000); playQueue(toItems(t), 0); } catch(e){ note('Error: ' + e.message, 6000); } }
 async function playPlaylistById(id){ try { const it = (await call('GET', '/api/playlists/' + id)).items; if(!it.length) return note('The playlist is empty', 4000); playQueue(it.map(x => ({rk: x.rk, title: x.title, artist: x.artist, dur: x.duration, alb: x.alb, r: x.r})), 0); } catch(e){ note('Error: ' + e.message, 6000); } }
+/* Restzeit der Warteschlange (laufender Titel + alle folgenden) am Warteschlangen-Symbol */
+function fmtLeft(sec){ const m = Math.ceil(sec / 60); return sec < 60 ? '< 1 min' : (m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m + ' min'); }
+function qTimeReflect(){
+  const cur = PLAY.q[PLAY.i], el = $('p-qt'), b = $('p-queue');
+  if(!cur){ el.textContent = ''; b.title = 'Show and edit the queue'; return; }
+  const d = isFinite(aud.duration) && aud.duration > 0 ? aud.duration : (cur.dur || 0) / 1000, at = PLAY.rs ? PLAY.rs.pos : aud.currentTime || 0;
+  const left = Math.max(0, d - at) + PLAY.sumNext, t = new Date(Date.now() + left * 1000);
+  el.textContent = left > 0 ? ' · ' + fmtLeft(left) : '';
+  const txt = fmtLeft(left).replace('< 1 min', 'less than 1 min'), hhmm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  b.title = 'Show and edit the queue' + (left > 0 ? '\n' + `${txt} left (until approx. ${hhmm}), including the time left of the current track` : '');
+}
+/* Spielerzustand (Warteschlange, Titel, Position) merken, damit es nach dem Beenden dort weitergeht */
+const PS = {last: 0, timer: null, armed: false};
+function playerBody(){
+  const i = PLAY.i, st = Math.max(0, i - 10), q = PLAY.q.slice(st, st + 300).map(x => ({rk: x.rk, title: x.title, artist: x.artist, dur: x.dur, alb: x.alb, r: x.r}));
+  return {q, i: i - st, pos: PLAY.rs ? PLAY.rs.pos : (aud.currentTime || 0), sc: !!PLAY.scrobbled};
+}
+function savePlayer(beacon){
+  if(!SESSION || !PS.armed) return; PS.last = Date.now();
+  const body = PLAY.q.length && PLAY.i >= 0 ? playerBody() : {q: []};
+  if(beacon){ try { navigator.sendBeacon('/api/player/state?k=' + encodeURIComponent(SESSION), new Blob([JSON.stringify(body)], {type: 'application/json'})); } catch(e){} return; }
+  call('POST', '/api/player/state', body).catch(() => {});
+}
+function savePlayerSoon(){ clearTimeout(PS.timer); PS.timer = setTimeout(() => savePlayer(), 400); }
+async function restorePlayer(){
+  if(!SESSION) return;
+  try {
+    const r = (await call('GET', '/api/player/state')).state; if(!r || !r.q || !r.q.length || PLAY.q.length) return;
+    PLAY.q = r.q; PLAY.i = Math.min(Math.max(+r.i || 0, 0), r.q.length - 1); FIRSTCLICK = true;
+    loadCurrent('direct', {pos: +r.pos || 0, sc: !!r.sc});      // nur laden: kein Abspielen, kein Zaehlen; weiter geht es mit Play
+  } catch(e){}
+}
+restorePlayer();
 function enqueueEnd(item){ PLAY.q.push(item); updQ(); note(`Added to end of queue: ${item.title}`, 2500); }
 function enqueue(item){ PLAY.q.splice(PLAY.i + 1, 0, item); updQ(); note(`Up next: ${item.title}`, 2500); }
-function updQ(){ $('p-qn').textContent = Math.max(0, PLAY.q.length - PLAY.i - 1); paintPlayerStars(); ensureRat(PLAY.q.slice(Math.max(0, PLAY.i))); if(!$('qpanel').hidden) renderQueue(); }
+function updQ(){ $('p-qn').textContent = Math.max(0, PLAY.q.length - PLAY.i - 1); PLAY.sumNext = PLAY.q.slice(PLAY.i + 1).reduce((a, x) => a + (x.dur || 0) / 1000, 0); qTimeReflect(); savePlayerSoon(); paintPlayerStars(); ensureRat(PLAY.q.slice(Math.max(0, PLAY.i))); if(!$('qpanel').hidden) renderQueue(); }
 function renderQueue(){
   const box = $('qpanel'), cur = PLAY.q[PLAY.i], up = PLAY.q.slice(PLAY.i + 1);
   box.innerHTML = `<div class="qh"><span>Queue (${up.length})</span><span><button id="q-clear" ${up.length ? '' : 'disabled'} style="border:0;background:none;cursor:pointer;color:var(--mute)">Leeren</button> <button id="q-x" style="border:0;background:none;cursor:pointer;color:var(--mute)">✕</button></span></div>` +
@@ -2389,16 +2425,18 @@ function tlSend(state, t, beacon, first){
   call('POST', '/api/timeline', body).catch(() => {});
 }
 function tlStop(){ clearInterval(TL.timer); TL.timer = null; if(TL.t){ tlSend('stopped', TL.t); TL.t = null; } }
-function loadCurrent(mode){
+function loadCurrent(mode, rs){
   const t = PLAY.q[PLAY.i]; if(!t) return;
-  tlStop();
-  PLAY.scrobbled = false; PLAY.mode = mode; PLAY.t0 = Date.now(); PLAY.tl1 = false;
+  tlStop(); PS.armed = true;
+  PLAY.rs = rs || null;      // rs: wiederhergestellter Titel (Position, schon gezaehlt?) - wird pausiert geladen
+  PLAY.scrobbled = rs ? !!rs.sc : false; PLAY.mode = mode; PLAY.t0 = Date.now() - (rs ? rs.pos * 1000 : 0); PLAY.tl1 = false;
   $('p-title').textContent = t.title; $('p-title').dataset.sim = t.rk != null ? t.rk : ''; if(t.rk == null) delete $('p-title').dataset.sim; $('p-artist').textContent = t.artist; $('p-cov').innerHTML = cov('album', t.alb, 48);
   if(t.alb == null){        // Titel ohne Albumangabe (z. B. aus der Statistik): Cover nachtraeglich ueber die Bibliothek ermitteln
     call('POST', '/api/track/albums', {rks: [t.rk]}).then(r => { const a = r.albs[t.rk]; if(a != null){ t.alb = a; if(PLAY.q[PLAY.i] === t) $('p-cov').innerHTML = cov('album', a, 48); } }).catch(() => {}); }
   $('player').hidden = false; document.body.classList.add('hasplayer');
   updQ();
   aud.src = `/stream/${encodeURIComponent(t.rk)}?k=${encodeURIComponent(SESSION)}&mode=${mode}`;
+  if(rs){ aud.addEventListener('loadedmetadata', () => { try { if(PLAY.rs === rs && rs.pos > 0) aud.currentTime = rs.pos; } catch(e){} qTimeReflect(); }, {once: true}); return; }
   aud.play().catch(() => {});
 }
 $('p-cov').style.cursor = 'pointer'; $('p-cov').title = 'Go to album';
@@ -2406,24 +2444,26 @@ $('p-cov').onclick = () => { const t = PLAY.q[PLAY.i]; if(!t) return;
   goLib(() => libTracks({view: 'alb', rk: t.rk}).then(r => r.length ? showAlbum(r) : note('The album is not contained in the library data.', 5000)).catch(e => note('Error: ' + e.message, 5000)), $('p-cov').querySelector('img.cov')); };
 function nextTrack(d){ const n = PLAY.i + d; if(n >= 0 && n < PLAY.q.length){ PLAY.i = n; loadCurrent('direct'); } }
 async function scrobble(){
-  if(PLAY.scrobbled) return; PLAY.scrobbled = true; const t = PLAY.q[PLAY.i]; if(!t) return;
+  if(PLAY.scrobbled) return; PLAY.scrobbled = true; const t = PLAY.q[PLAY.i]; if(!t) return; savePlayer();
   try { const r = await call('POST', '/api/scrobble', {rk: t.rk, dur: t.dur || 0, guard: true, since: Math.round((Date.now() - (PLAY.t0 || Date.now())) / 1000)});
     if(r.external){ note(`Already counted in Plex (e.g. by Plexamp): ${t.title}`, 4000); refreshHistory(1); }
     else { note(`Counted: ${t.title}`, 2500); if(r.play) liveCounted(r.play); } }
   catch(e){ note('Counting failed: ' + e.message, 5000); }
 }
 aud.ontimeupdate = () => {
-  const t = PLAY.q[PLAY.i]; if(!t || PLAY.scrobbled) return;
+  qTimeReflect(); if(!aud.paused && !PLAY.rs && Date.now() - PS.last > 5000) savePlayer();
+  const t = PLAY.q[PLAY.i]; if(!t || PLAY.scrobbled || aud.paused) return;      // gezaehlt wird nur beim Abspielen, nie beim Springen im pausierten Titel
   const d = isFinite(aud.duration) && aud.duration > 0 ? aud.duration : (t.dur || 0) / 1000;
   if(d > 0 && aud.currentTime / d >= 0.9) scrobble();
 };
-aud.onplaying = () => { const t = PLAY.q[PLAY.i]; if(!t) return; TL.t = t; tlSend('playing', t, false, !PLAY.tl1); PLAY.tl1 = true; clearInterval(TL.timer); TL.timer = setInterval(() => { if(!aud.paused) tlSend('playing', TL.t); }, 10000); };
-aud.onpause = () => { if(aud.ended || !TL.t) return; clearInterval(TL.timer); TL.timer = null; tlSend('paused', TL.t); };
-aud.onended = () => { scrobble(); tlStop(); if(SLEEP.fin || (SLEEP.mode === 'queue' && PLAY.i >= PLAY.q.length - 1)){ sleepFire(); return; } nextTrack(1); };
-window.addEventListener('beforeunload', () => { if(TL.t) tlSend('stopped', TL.t, true); });
-aud.onerror = () => { if(PLAY.mode === 'direct') loadCurrent('transcode'); else note('This track cannot be played.', 6000); };
+aud.onplaying = () => { PLAY.rs = null; FIRSTCLICK = false; const t = PLAY.q[PLAY.i]; if(!t) return; TL.t = t; tlSend('playing', t, false, !PLAY.tl1); PLAY.tl1 = true; clearInterval(TL.timer); TL.timer = setInterval(() => { if(!aud.paused) tlSend('playing', TL.t); }, 10000); };
+aud.onseeked = () => { if(PLAY.rs) PLAY.rs.pos = aud.currentTime; };
+aud.onpause = () => { if(!aud.ended) savePlayer(); if(aud.ended || !TL.t) return; clearInterval(TL.timer); TL.timer = null; tlSend('paused', TL.t); };
+aud.onended = () => { scrobble(); tlStop(); if(PLAY.i >= PLAY.q.length - 1){ clearTimeout(PS.timer); PS.armed = false; if(SESSION) call('POST', '/api/player/state', {q: []}).catch(() => {}); } if(SLEEP.fin || (SLEEP.mode === 'queue' && PLAY.i >= PLAY.q.length - 1)){ sleepFire(); return; } nextTrack(1); };
+window.addEventListener('beforeunload', () => { if(TL.t) tlSend('stopped', TL.t, true); clearTimeout(PS.timer); savePlayer(true); });
+aud.onerror = () => { if(PLAY.mode === 'direct') loadCurrent('transcode', PLAY.rs); else note('This track cannot be played.', 6000); };
 $('p-prev').onclick = () => nextTrack(-1); $('p-next').onclick = () => nextTrack(1);
-$('p-close').onclick = () => { tlStop(); PLAY.q = []; PLAY.i = -1; $('qpanel').hidden = true; updQ(); aud.pause(); aud.removeAttribute('src'); aud.load(); $('player').hidden = true; document.body.classList.remove('hasplayer'); };
+$('p-close').onclick = () => { tlStop(); PLAY.q = []; PLAY.i = -1; PLAY.rs = null; FIRSTCLICK = false; $('qpanel').hidden = true; updQ(); aud.pause(); aud.removeAttribute('src'); aud.load(); $('player').hidden = true; document.body.classList.remove('hasplayer'); };
 
 /* ---------- Zufallsmix der Tageszeit (erste Kachel der Tageszeit-Reihe) ---------- */
 const MIXN = {Morgen: 'Coffee & Crates', Mittag: 'Noon Cuts', Nachmittag: 'Golden Hour Grooves', Abend: 'Dusk Tapes', Nacht: 'After Dark', Frühling: 'Petrichor', Sommer: 'Heatwave', Herbst: 'Golden Leaf', Winter: 'Whiteout'};
@@ -2862,7 +2902,7 @@ async function refreshThumbs(manual, silent){
   finally { TH_BUSY = false; }
 }
 /* Bilder und Verlauf in einem Schritt (Knopf „Bilder/Verlauf“ und nach „Update“); liefert einen Satz fuer die Rueckmeldung */
-/* Transfer album types assigned by hand that are not yet in Plex to Plex with a button of their own. The button opens a window in which the pause between two albums is set (default 20 seconds); the program throttles: one album per pause (Plex is not overloaded), keeps running in the background and resumes where it stopped after an interruption. */
+/* Transfer album types assigned by hand that are not yet in Plex to Plex with a button of their own. The button opens a window in which the pause between two albums is set (default 120 seconds); the program throttles: one album per pause (Plex is not overloaded), keeps running in the background and resumes where it stopped after an interruption. */
 const RELPUSH = {run: false};
 async function relPushRefresh(){
   if(!SESSION) return null;
@@ -4103,8 +4143,13 @@ def _pc_meta(kind, id_):
 def smart_rules(content, sec=None):
     """Filterregeln einer Smart Playlist/Collection aus der Filter-Adresse von Plex in eine lesbare Liste uebersetzen.
     Unbekanntes bleibt als Rohwert stehen (nichts erfinden). Rueckgabe: {'type','sort','limit','rules':[...]}."""
-    q = content.split("?", 1)[1] if content and "?" in content else ""
-    out = {"type": None, "sort": None, "limit": None, "rules": [], "raw": content or ""}
+    content = raw0 = content or ""
+    if content.startswith("library://") and "/directory/" in content:   # Smart Playlists: Filteradresse steckt URL-codiert in library://<id>/directory/<adresse>
+        content = urllib.parse.unquote(content.split("/directory/", 1)[1])
+    elif "?" not in content and "%3F" in content.upper():
+        content = urllib.parse.unquote(content)
+    q = content.split("?", 1)[1] if "?" in content else ""
+    out = {"type": None, "sort": None, "limit": None, "rules": [], "raw": raw0}
     tags = {}
     def tagname(level, field, val):
         key = (level, field)
@@ -4154,10 +4199,19 @@ def smart_rules(content, sec=None):
 
 def pc_info(kind, id_):
     b, t, m = _pc_meta(kind, id_)
-    smart = str(m.get("smart") or "0") in ("1", "true")
+    smart = str(m.get("smart") or "0") in ("1", "true") or str(m.get("content") or "").startswith("library://")
+    if kind == "playlist" and not smart:      # die Einzelabfrage einer Playlist nennt "smart" nicht immer: Liste befragen
+        try:
+            for p in api(b, t, "/playlists").get("Metadata", []):
+                if str(p.get("ratingKey")) == str(int(id_)):
+                    smart = str(p.get("smart") or "0") in ("1", "true")
+                    m = dict(m); m.setdefault("content", p.get("content"))
+                    break
+        except Exception:
+            pass
     res = {"kind": kind, "id": str(int(id_)), "title": m.get("title", ""), "summary": m.get("summary", "") or "", "smart": smart}
     if smart:
-        res["filter"] = smart_rules(m.get("content") or m.get("key") or "")
+        res["filter"] = smart_rules(m.get("content") or "")
     res["web"] = plexweb_url(kind, id_)
     return res
 
@@ -4245,9 +4299,9 @@ def plexweb_url(kind=None, id_=None):
         STATE["mid"] = api(b, t, "/")["machineIdentifier"]
     root = b.rstrip("/") + "/web/index.html#!/server/" + STATE["mid"]
     if kind == "playlist" and id_ is not None:
-        return root + "/details?key=" + urllib.parse.quote(f"/playlists/{int(id_)}", safe="")
+        return root + "/playlist?key=" + urllib.parse.quote(f"/playlists/{int(id_)}", safe="")
     if kind == "collection" and id_ is not None:
-        return root + "/details?key=" + urllib.parse.quote(f"/library/metadata/{int(id_)}", safe="")
+        return root + "/details?key=" + urllib.parse.quote(f"/library/collections/{int(id_)}", safe="")
     return b.rstrip("/") + "/web/index.html#!/media/" + STATE["mid"] + "/com.plexapp.plugins.library?source=" + str(STATE["section"])
 
 
@@ -4873,7 +4927,7 @@ def relman_load():
 # ---------------------------------------------------------------- Albumtyp nach Plex schreiben (Format / Subformat des Albums; die Musikdateien bleiben unberuehrt)
 REL_PLEX = {"Album": ("Album", None), "EP": ("EP", None), "Single": ("Single", None), "Live": ("Album", "Live"), "Compilation": ("Album", "Compilation"),
             "Remix": ("Album", "Remix"), "Soundtrack": ("Album", "Soundtrack"), "Demo": ("Album", "Demo"), "Mixtape": ("Album", "Mixtape/Street"), "DJ Mix": ("Album", "DJ Mix")}
-PUSH_INTERVAL = 20      # Voreinstellung: Sekunden zwischen zwei Albumtypen (im Fenster des Knopfs einstellbar, PUSH_MIN bis PUSH_MAX; Plex wird hoechstens mit einem Album je Pause belastet)
+PUSH_INTERVAL = 120      # Voreinstellung (Empfehlung: Plex braucht je Album Zeit): Sekunden zwischen zwei Albumtypen (im Fenster des Knopfs einstellbar, PUSH_MIN bis PUSH_MAX; Plex wird hoechstens mit einem Album je Pause belastet)
 PUSH_MIN, PUSH_MAX = 1, 600
 PUSH_SLEEP = time.sleep      # austauschbar (Tests)
 RP = {"busy": False, "done": 0, "total": 0, "ok": 0, "fail": 0, "err": "", "interval": PUSH_INTERVAL, "fails": []}
@@ -5089,7 +5143,7 @@ def rel_push_status():
 
 def rel_push_start(interval=None):
     """Alle noch nicht uebertragenen manuellen Albumtypen im Hintergrund nach Plex schreiben, nur ueber den eigenen Knopf, und gebremst: ein Album je PUSH_INTERVAL Sekunden
-    (dauert eine Anfrage laenger, wird entsprechend laenger gewartet). Die Pause stellt der Nutzer im Fenster des Knopfs ein (Voreinstellung 20 s) und wird fuer das naechste Mal gemerkt. Ist bereits alles uebertragen, passiert nichts. Lehnt Plex die ersten drei Aenderungen ab, bricht der Abgleich ab.
+    (dauert eine Anfrage laenger, wird entsprechend laenger gewartet). Die Pause stellt der Nutzer im Fenster des Knopfs ein (Voreinstellung 120 s) und wird fuer das naechste Mal gemerkt. Ist bereits alles uebertragen, passiert nichts. Lehnt Plex die ersten drei Aenderungen ab, bricht der Abgleich ab.
     Der Stand wird nach jedem Album gespeichert; ein abgebrochener Abgleich setzt beim naechsten Start dort fort."""
     if RP["busy"]:
         return rel_push_status()
@@ -5869,6 +5923,41 @@ def _prefs_write(d):
     PREFS.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
 
 
+PLAYER_STATE = DATA / "Spieler.json"        # Warteschlange, laufender Titel und Position (seit 1.5.7), damit es nach dem Beenden dort weitergeht
+
+
+def player_state_read():
+    try:
+        d = json.loads(PLAYER_STATE.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return d if isinstance(d, dict) and d.get("q") else None
+
+
+def player_state_write(body):
+    """Speichert (oder loescht bei leerer Warteschlange) den Spielerzustand; nimmt nur bekannte Felder an."""
+    q = []
+    for x in (body.get("q") or [])[:400]:
+        if isinstance(x, dict) and x.get("rk") is not None:
+            e = {"rk": x["rk"], "title": str(x.get("title") or "")[:300], "artist": str(x.get("artist") or "")[:300]}
+            for k in ("dur", "alb", "r"):
+                if isinstance(x.get(k), (int, float)) and not isinstance(x.get(k), bool):
+                    e[k] = x[k]
+            q.append(e)
+    try:
+        if not q:
+            if PLAYER_STATE.exists():
+                PLAYER_STATE.unlink()
+            return True
+        i = int(body.get("i") or 0)
+        d = {"q": q, "i": min(max(i, 0), len(q) - 1), "pos": max(0.0, float(body.get("pos") or 0)), "sc": bool(body.get("sc"))}
+        DATA.mkdir(exist_ok=True)
+        tmp = PLAYER_STATE.with_suffix(".tmp"); tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8"); tmp.replace(PLAYER_STATE)
+        return True
+    except Exception:
+        return False
+
+
 def _appears_prefs(nm):
     ap = _prefs_read().get("appears")
     e = ap.get(nm) if isinstance(ap, dict) else None
@@ -6084,7 +6173,7 @@ def alinks_search(body):
     lib, bkind, by_b, S = ix["lib"], ix["bkind"], ix["by_b"], ix["S"]
     single = bkind[b] == "Single"
     rel = body.get("kind") == "r"
-    if rel and bkind[b] not in ("Album", "EP"):
+    if rel and bkind[b] == "Single":
         return {"items": []}
     yr = next((int(lib[q]["year"]) for q in by_b[b] if lib[q].get("year")), None)
     al_ = _album_links(ix, body.get("alb"))
@@ -6093,8 +6182,8 @@ def alinks_search(body):
     for b2, mem in enumerate(by_b):
         if b2 in excl or lib[mem[0]].get("alb") is None:
             continue
-        if rel:       # zugehoerige Veroeffentlichungen: Album <-> EP (jeweils der andere Typ)
-            if bkind[b2] not in ("Album", "EP") or bkind[b2] == bkind[b]:
+        if rel:       # zugehoerige Veroeffentlichungen: alle Typen ausser Single
+            if bkind[b2] == "Single":
                 continue
         elif (bkind[b2] == "Single") == single:
             continue
@@ -6152,16 +6241,18 @@ def _album_links(ix, alb, hid=None):
         e = _rel_item(ix, bj, [])
         e["track"], e["man"], e["hidden"] = "", True, False
         items.append(e); seen.add(bj)
-    return {"mode": "single" if single else "album", "items": items, "related": _related_all(ix, alb, b), "rel_ok": bkind[b] in ("Album", "EP")}
+    return {"mode": "single" if single else "album", "items": items, "related": _related_all(ix, alb, b), "rel_ok": bkind[b] != "Single"}
 
 
-_EP_RE = re.compile(r"\bep\b", re.I)
+# Zusaetze, die aus einem Titel eine zugehoerige Veroeffentlichung machen ('Album (Deluxe Edition)', 'Album (Live)', 'Album Promo', 'Album (Demo)' ...)
+_REL_WORDS = re.compile(r"\b(ep|deluxe|editions?|expanded|extended|bonus|live|promo|demos?|remaster(?:ed)?|remix(?:es)?|anniversary|reissue|re-issue|versions?|instrumentals?|acoustic|unplugged|special|collector'?s|super)\b")
+_REL_KIND_WORD = ("Live", "Demo", "Remix")      # Typ der laengeren Veroeffentlichung gilt wie ein Zusatzwort im Titel
 
 
 def _related_all(ix, alb, b):
     """Zugehoerige Veroeffentlichungen samt manueller Korrektur (Ausblenden/Hinzufuegen, in beide Richtungen wirksam wie bei Single <-> Album)."""
     bkind = ix["bkind"]
-    if bkind[b] not in ("Album", "EP"):
+    if bkind[b] == "Single":
         return []
     pr = _alinks_prefs(alb, "rlinks")
     items, seen = [], {b}
@@ -6171,7 +6262,7 @@ def _related_all(ix, alb, b):
     balb = _balb(ix)
     for rid in sorted(pr["add"]):
         bj = balb.get(int(rid)) if rid.isdigit() else None
-        if bj is None or bj in seen or bkind[bj] not in ("Album", "EP") or bkind[bj] == bkind[b]:
+        if bj is None or bj in seen or bkind[bj] == "Single":
             continue
         e = _rel_item(ix, bj, [])
         e["man"], e["hidden"] = True, False
@@ -6180,10 +6271,11 @@ def _related_all(ix, alb, b):
 
 
 def _related_releases(ix, b):
-    """Zugehoerige Veroeffentlichungen: Album <-> EP desselben Album-Artists, wenn der EP-Name mit dem Albumnamen beginnt und 'EP' enthaelt (z. B. 'Album (Bonus EP)', 'Album Deluxe EP').
-    Der Albumname muss dabei vollstaendig am Anfang stehen (danach kein Buchstabe/keine Ziffer mehr). Nur Releases vom Typ Album bzw. EP."""
+    """Zugehoerige Veroeffentlichungen: alle Typen ausser Single, gleicher Album-Artist. Ein Titel steht vollstaendig am Anfang des anderen (danach kein Buchstabe/keine Ziffer mehr), und der
+    Rest ist ein Zusatz wie 'Deluxe Edition', 'Live', 'Promo', 'Demo', 'Bonus EP' (_REL_WORDS) - oder die laengere Veroeffentlichung ist selbst vom Typ Live, Demo oder Remix. Gleicher Titel
+    bei anderem Typ (z. B. Album und Live-Album) gehoert ebenfalls dazu."""
     kind = ix["bkind"][b]
-    if kind not in ("Album", "EP"):
+    if kind == "Single":
         return []
     lib, bmeta, bkind = ix["lib"], ix["bmeta"], ix["bkind"]
     me = _norm(bmeta[b][0]).strip()
@@ -6192,12 +6284,20 @@ def _related_releases(ix, b):
     others = {ix["BID"][i] for i in ix["by_a"][a]} - {b}
     out = []
     for bj in others:
-        if bkind[bj] not in ("Album", "EP") or bkind[bj] == kind or _lc(bmeta[bj][1]) != artist:
+        if bkind[bj] == "Single" or _lc(bmeta[bj][1]) != artist:
             continue
-        ep, alb = (me, _norm(bmeta[bj][0]).strip()) if kind == "EP" else (_norm(bmeta[bj][0]).strip(), me)
-        if not alb or not _EP_RE.search(ep) or not ep.startswith(alb) or (len(ep) > len(alb) and ep[len(alb)].isalnum()):
+        ot = _norm(bmeta[bj][0]).strip()
+        if not me or not ot:
             continue
-        out.append(bj)
+        if me == ot:
+            if bkind[bj] != kind:
+                out.append(bj)
+            continue
+        (short, lng), lk = ((me, ot), bkind[bj]) if ot.startswith(me) else ((ot, me), kind) if me.startswith(ot) else ((None, None), None)
+        if short is None or lng[len(short)].isalnum():
+            continue
+        if _REL_WORDS.search(lng[len(short):]) or lk in _REL_KIND_WORD:
+            out.append(bj)
     res = []
     for bj in sorted(out, key=lambda x: (ix["lib"][ix["by_b"][x][0]].get("year") or 0, x)):
         res.append(_rel_item(ix, bj, []))
@@ -7609,7 +7709,7 @@ SNAP_BASE = ("n", "S", "PLY", "LST", "LSN", "AID", "BID", "anames", "aidx", "bme
 SNAP_CACHES = ("tsd", "rki", "pidx", "apl", "clu", "clmap")
 SNAP = {"tried": False, "state": None, "last": 0.0, "req": time.time(), "ok": False}
 _SNAP_LOCK = threading.Lock()
-_SNAP_QUIET = {"/api/bg", "/api/history/refresh", "/api/ratings/status", "/api/feat/job", "/api/recent", "/api/reltype/push", "/api/library/update", "/api/timeline"}
+_SNAP_QUIET = {"/api/bg", "/api/history/refresh", "/api/ratings/status", "/api/feat/job", "/api/recent", "/api/reltype/push", "/api/library/update", "/api/timeline", "/api/player/state"}
 _CODE_ID = []
 
 
@@ -7799,6 +7899,10 @@ def handle(method, path, query, body):
     if method == "POST" and p == ["api", "yir", "save"]:
         yir_save(body.get("year"), body.get("data"))      # bei ungueltigen Daten ValueError -> Fehlermeldung an den Browser
         return {"ok": True}
+    if method == "GET" and p == ["api", "player", "state"]:
+        return {"state": player_state_read()}
+    if method == "POST" and p == ["api", "player", "state"]:
+        return {"ok": player_state_write(body)}
     if method == "GET" and p == ["api", "prefs"]:
         try:
             d = json.loads(PREFS.read_text(encoding="utf-8"))
@@ -8255,7 +8359,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             except Exception as e:
                 return self._send(404, {"error": str(e)})
-        if not _key_ok(self.headers.get("X-Key")) and not (u.path == "/api/timeline" and _key_ok(q.get("k", [""])[0])):
+        if not _key_ok(self.headers.get("X-Key")) and not (u.path in ("/api/timeline", "/api/player/state") and _key_ok(q.get("k", [""])[0])):
             return self._send(403, {"error": "Not authorised"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
