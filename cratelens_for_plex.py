@@ -523,6 +523,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   .vtog button.on{background:var(--acc);border-color:var(--acc);color:#fff}
   button.pen,button.pen:hover{background:none;border:0;color:var(--mute);padding:0 4px;margin-left:4px;vertical-align:-2px;line-height:1}
   button.pen svg{display:block}
+  button.fsing{font-size:11px;font-weight:400;padding:1px 8px;margin-left:8px;vertical-align:2px}
   #lartist .hsec.slim{padding:5px 16px;box-shadow:none;background:none}
   #lartist .hsec.slim h3{margin:0;font-size:14px;font-weight:500;font-style:normal;color:var(--mute);letter-spacing:0}
   .arel2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-top:16px}
@@ -541,7 +542,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.5</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.6</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -566,7 +567,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 <aside>
   <div class="card" id="toolcard">
     <h2>History &amp; maintenance</h2>
-    <div class="presets" style="margin-top:0"><button id="vlbtn" title="View, filter and delete all individual plays">History …</button> <button id="featbtn" title="“A &amp; B – Title” and “A – Title (feat. B)”: transfer the plays of the older entry to the newer one">Transfer plays …</button> <button id="aliasbtn" title="Transfer the plays of an old (deleted/renamed) track to the new track">Assign tracks …</button></div>
+    <div class="presets" style="margin-top:0"><button id="vlbtn" title="View, filter and delete all individual plays">History …</button> <button id="featbtn" title="“A &amp; B – Title” and “A – Title (feat. B)”: transfer the plays of the older entry to the newer one">Transfer plays …</button> <button id="aliasbtn" title="Transfer the plays of an old (deleted/renamed) track to the new track">Assign tracks …</button> <button id="dupbtn" title="Artists in Plex whose name matches exactly in the artist tag: ignore or merge in Plex">Artist duplicates …</button></div>
     <div class="hint" id="xferst" hidden style="margin-top:8px"></div>
   </div>
   <div class="card">
@@ -1993,6 +1994,7 @@ async function loadArtView(){
         else { const v = localStorage.getItem('artview'); if(v) ARTVIEW = v === 'row' ? 'row' : 'list'; } } catch(e){}
 }
 const saveArtView = () => { try { if(SESSION) call('POST', '/api/prefs', {artview: ARTVIEW}).catch(() => {}); else localStorage.setItem('artview', ARTVIEW); } catch(e){} };
+let FEAT_SINGLES = true;   /* Reihe „Erscheint auf“ auf der Artistseite: Singles zeigen (Standard) oder ausblenden */
 const PENSVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 const ptile = x => `<div class="simc">${cov('artist', x.art, 120, true)}<div class="simt">${aLnk(x.name)}</div>${x.n ? `<div class="sims">${x.tracks && x.tracks.length ? `<a href="#" class="lnk" data-cl="${esc(x.name)}" title="Show shared tracks">${x.n} Tracks</a>` : `${x.n} Tracks`}</div>` : ''}</div>`;
 async function loadSimilarArtists(e, tok){
@@ -2106,8 +2108,10 @@ async function showArtist(e){
   const ftile = x => `<div class="simc">${cov('album', x.alb, 120)}<div class="simt">${bLnk(x.album, x.bid, x.artist)}</div><div class="sims">${aLnk(x.artist)}${x.year ? ' · ' + x.year : ''}</div></div>`;
   const frow = (x, i) => `<tr><td style="width:48px">${cov('album', x.alb, 40)}</td><td>${bLnk(x.album, x.bid, x.artist)}<br><small>${aLnk(x.artist)}${x.man ? ' <span class="hint">· added by hand</span>' : ''}</small></td><td>${x.year || ''}</td><td>${x.man ? '–' : x.nx}</td><td>${x.plays}</td><td>${stars('a', x.alb, x.ra)}</td><td class="act"><button class="play" data-fp="${i}" title="Abspielen">▶</button> <button data-fm="${i}" data-menu="1">+</button></td></tr>`;
   const cg = '<colgroup><col style="width:48px"><col><col style="width:60px"><col style="width:60px"><col style="width:70px"><col style="width:100px"><col style="width:122px"></colgroup>';
-  const feat = all.feat || [], featV = feat.filter(x => !x.hidden);
-  const pen = `<button class="pen" id="appen" title="Edit Appears on">${PENSVG}</button>`;
+  const feat = all.feat || [], featAll = feat.filter(x => !x.hidden);
+  const featSingle = x => relKind(x.sub) === 'Single' || isSingleAlb(x.album, x.artist);
+  const featV = FEAT_SINGLES ? featAll : featAll.filter(x => !featSingle(x));
+  const pen = `<button class="pen" id="appen" title="Edit Appears on">${PENSVG}</button>` + (featAll.some(featSingle) ? ` <button class="fsing" id="featsing" title="Show or hide singles in “Appears on” (applies to this row only)">${FEAT_SINGLES ? 'Hide singles' : 'Show singles'}</button>` : '');
   const more = (k, n, noun) => asRow ? `<a href="#" class="smore2" data-open="${k}">Show all ${n} ${noun} as a list</a>` : '';
   const less = k => asRow ? `<a href="#" class="smore2" data-close="${k}">Show as row</a>` : '';
   const featSec = () => {
@@ -2139,6 +2143,7 @@ async function showArtist(e){
   box.querySelectorAll('a.smore2').forEach(a => a.onclick = ev => { ev.preventDefault(); if(a.dataset.open) EXP.add(a.dataset.open); else EXP.delete(a.dataset.close); reArtist(); });
   box.querySelectorAll('a.smore').forEach(a => a.onclick = ev => { ev.preventDefault(); const sec = a.closest('section'), on = sec.classList.toggle('exp'); const n = +a.dataset.n; a.textContent = on ? 'Show less' : `Show all ${n} singles (${n - SINGLE_MAX} more)`; });
   const ap = $('appen'); if(ap) ap.onclick = () => openAppears(e, req, feat, reArtist);
+  const fs = $('featsing'); if(fs) fs.onclick = () => { FEAT_SINGLES = !FEAT_SINGLES; reArtist(); };
   box.querySelectorAll('button[data-fp]').forEach(b => b.onclick = async () => { try { playQueue(toItems(await libTracks({view: 'alb', key: featV[+b.dataset.fp].bid})), 0); } catch(err){ note('Error: ' + err.message, 6000); } });
   box.querySelectorAll('button[data-fm]').forEach(b => { b.title = 'Add to album collection …'; b.onclick = () => { const x = featV[+b.dataset.fm]; openCollMenu(b, 'album', x.alb, x.album); }; });
   box.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => openKindMenu(b, groups[b.dataset.g][+b.dataset.k], e.name, reArtist));
@@ -2762,6 +2767,59 @@ async function openFeat(){
   document.body.appendChild(dlg); await draw();
 }
 $('featbtn').onclick = openFeat;
+/* ---------- Artist-Duplikate: gleiche Namen im Artist-Tag, ignorieren oder in Plex zusammenfuehren ---------- */
+async function openDupes(){
+  const dlg = document.createElement('div'); dlg.id = 'aliasdlg'; dlg.onclick = ev => { if(ev.target === dlg && !dlg.dataset.busy) dlg.remove(); };
+  const keep = {};
+  let R = null;
+  const draw = async (fetch = true) => {
+    if(fetch){
+      dlg.innerHTML = '<div class="box" style="width:min(860px,95vw)"><div class="hint"><span class="spin"></span> Searching Plex for duplicates …</div></div>';
+      try { R = await call('GET', '/api/artdupes'); }
+      catch(e){ dlg.innerHTML = `<div class="box" style="width:min(860px,95vw)"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Artist duplicates</h3><button id="dp-x">✕</button></div><div class="hint" style="margin:10px 0">Could not be loaded: ${esc(e.message)}</div><button id="dp-re">Try again</button></div>`;
+        dlg.querySelector('#dp-x').onclick = () => dlg.remove(); dlg.querySelector('#dp-re').onclick = () => draw(true); return; }
+    }
+    const r = R;
+    const grp = (g, gi) => {
+      if(keep[g.name] == null || !g.artists.some(a => a.rk === keep[g.name])) keep[g.name] = g.artists.slice().sort((a, b) => b.tracks - a.tracks || a.rk - b.rk)[0].rk;
+      return `<div class="hrow dgrp" style="display:block"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b>${esc(g.name)}</b> <small class="hint">${g.artists.length} entries in Plex</small></div>
+        ${g.artists.map(a => `<label style="display:flex;gap:10px;align-items:center;margin:8px 0;cursor:pointer"><input type="radio" name="dk${gi}" data-g="${gi}" data-rk="${a.rk}" style="width:auto"${keep[g.name] === a.rk ? ' checked' : ''}>${cov('artist', a.rk, 40, true)}<span><b>Keep</b> <small class="hint">· ${a.tracks} tracks · ${a.plays} plays · ${a.albums.length} releases</small><br><small class="hint">${a.albums.length ? a.albums.slice(0, 20).map(x => esc(x.title) + (x.year ? ' (' + x.year + ')' : '')).join(' · ') + (a.albums.length > 20 ? ' · …' : '') : 'no releases'}</small></span></label>`).join('')}
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button data-ign="${gi}" title="Do not show this match again (it reappears if another entry with this name is added)">Ignore</button><button class="primary" data-mrg="${gi}" title="Merge the other entries in Plex into the selected artist">Merge in Plex</button></div></div>`;
+    };
+    dlg.innerHTML = `<div class="box" style="width:min(860px,95vw)"><div style="display:flex;gap:10px;align-items:baseline"><h3 style="margin:0;flex:1;font-size:15px">Artist duplicates (${r.groups.length})</h3><button id="dp-rl" title="Reload the list from Plex">Reload list</button><button id="dp-x">✕</button></div>
+      <div class="hint" style="margin:6px 0 10px">Shown are artists whose name in the artist tag matches <b>exactly</b> in Plex but which are kept as separate entries. When merging, all releases are kept and assigned to the selected artist. <b>Caution:</b> Merging happens in Plex and can hardly be undone there. “Ignore” changes nothing in Plex.</div>
+      ${r.groups.length ? r.groups.map(grp).join('') : '<div class="hint">No duplicates found.</div>'}
+      ${r.ignored.length ? `<details style="margin-top:12px"><summary class="hint" style="cursor:pointer">Ignored matches (${r.ignored.length})</summary>${r.ignored.map((g, i) => `<div class="hrow"><span style="flex:1">${esc(g.name)} <small class="hint">${g.rks.length} entries</small></span><button data-un="${i}">Show again</button></div>`).join('')}</details>` : ''}
+      <div id="dp-st" class="hint" style="margin-top:8px"></div></div>`;
+    dlg.querySelector('#dp-x').onclick = () => { if(!dlg.dataset.busy) dlg.remove(); };
+    dlg.querySelector('#dp-rl').onclick = () => { if(!dlg.dataset.busy) draw(true); };
+    dlg.querySelectorAll('input[data-rk]').forEach(i => i.onchange = () => { keep[r.groups[+i.dataset.g].name] = +i.dataset.rk; });
+    dlg.querySelectorAll('button[data-ign]').forEach(b => b.onclick = async () => {
+      const g = r.groups[+b.dataset.ign];
+      try { await call('POST', '/api/artdupes/ignore', {name: g.name, rks: g.rks}); } catch(e){ return note('Failed: ' + e.message, 6000); }
+      note(`“${g.name}” will be ignored from now on`, 3000); R.groups.splice(+b.dataset.ign, 1); R.ignored.push({name: g.name, rks: g.rks}); await draw(false);
+    });
+    dlg.querySelectorAll('button[data-un]').forEach(b => b.onclick = async () => {
+      const g = r.ignored[+b.dataset.un];
+      try { await call('POST', '/api/artdupes/unignore', {name: g.name}); } catch(e){ return note('Failed: ' + e.message, 6000); }
+      await draw();
+    });
+    dlg.querySelectorAll('button[data-mrg]').forEach(b => b.onclick = async () => {
+      const g = r.groups[+b.dataset.mrg], k = keep[g.name], others = g.artists.filter(a => a.rk !== k).map(a => a.rk);
+      const ka = g.artists.find(a => a.rk === k);
+      if(!confirm(`Merge ${others.length} other ${others.length > 1 ? 'entries' : 'entry'} for “${g.name}” in Plex into the selected entry (${ka.tracks} tracks, ${ka.albums.length} releases)?\n\nAll releases will be assigned to the selected artist. This happens in Plex and can hardly be undone there.`)) return;
+      dlg.dataset.busy = '1'; b.disabled = true; $('dp-st').innerHTML = '<span class="spin"></span> Plex is merging …';
+      let j; try { j = await call('POST', '/api/artdupes/merge', {name: g.name, keep: k, others}); }
+      catch(e){ delete dlg.dataset.busy; $('dp-st').textContent = ''; b.disabled = false; return alert('Merge failed: ' + e.message); }
+      delete dlg.dataset.busy;
+      call('GET', '/api/library/singles').then(x => { SINGLES = new Set(x.keys); if(DATA.length) statsRefresh(); }).catch(() => {});
+      note(`“${g.name}” merged (${j.tracks} tracks, ${j.albums} releases)`, 5000); R.groups.splice(+b.dataset.mrg, 1); await draw(false);
+    });
+  };
+  document.body.appendChild(dlg); await draw();
+}
+$('dupbtn').onclick = openDupes;
+
 /* Uebertragung laeuft als Hintergrundauftrag im Programm; hier nur Statusanzeige */
 const XFER = {q: [], busy: false, timer: null};
 function xferApply(j){
@@ -5166,6 +5224,131 @@ def reread_release(alb):
     if not full:
         index_update_release(alb=alb, meta=True)
     return {"sub": res["sub"], "year": res["year"], "seen": res["seen"], "tracks": len(newtr), "added": len(added), "removed": len(removed), "full": full}
+
+
+def artdupes_list():
+    """Artist-Duplikate: Artists in Plex, deren Name im Artist-Tag exakt uebereinstimmt (mehrere Eintraege mit gleichem Titel). Bereits ignorierte Treffer
+    bleiben ausgeblendet, solange kein weiterer Eintrag mit diesem Namen hinzukommt."""
+    b, t = conn(); key = STATE.get("section")
+    if not key:
+        raise RuntimeError("No music library selected.")
+    arts = paged(b, t, f"/library/sections/{key}/all", lambda m: None, "Artists", type=8)
+    groups = {}
+    for a in arts:
+        nm = a.get("title") or ""
+        if nm:
+            groups.setdefault(nm, []).append(a)
+    ign = _prefs_read().get("artdupes_ign")
+    ign = ign if isinstance(ign, dict) else {}
+    ix = ensure_index()
+    plays, ntr = {}, {}
+    for i, x in enumerate(ix["lib"]):
+        if x.get("art") is not None:
+            plays[x["art"]] = plays.get(x["art"], 0) + ix["PLY"][i]
+            ntr[x["art"]] = ntr.get(x["art"], 0) + 1
+    out, hidden = [], []
+    for nm, lst in sorted(groups.items(), key=lambda kv: _lc(kv[0])):
+        if len(lst) < 2:
+            continue
+        rks = sorted(int(a["ratingKey"]) for a in lst)
+        ent = {"name": nm, "rks": rks}
+        if nm in ign and not (set(rks) - set(int(x) for x in ign[nm])):
+            hidden.append(ent)
+            continue
+        ent["artists"] = []
+        for a in sorted(lst, key=lambda a: int(a["ratingKey"])):
+            rk = int(a["ratingKey"])
+            albs = {}
+            try:      # alle Titel des Artists live lesen: so sind auch Singles/EPs dabei (die Alben-Abfrage von Plex liefert sie teils nicht mit)
+                leaves = paged(b, t, f"/library/metadata/{rk}/allLeaves", lambda m: None, "tracks")
+            except Exception:
+                leaves = []
+            for x in leaves:
+                pk = x.get("parentRatingKey")
+                if pk is not None and int(pk) not in albs:
+                    albs[int(pk)] = {"alb": int(pk), "title": x.get("parentTitle") or "", "year": x.get("parentYear") or x.get("year") or 0}
+            try:
+                for k in api(b, t, f"/library/metadata/{rk}/children").get("Metadata") or []:
+                    albs.setdefault(int(k["ratingKey"]), {"alb": int(k["ratingKey"]), "title": k.get("title") or "", "year": k.get("year") or 0})
+            except Exception:
+                pass
+            ent["artists"].append({"rk": rk, "tracks": len(leaves) or ntr.get(rk, 0), "plays": plays.get(rk, 0), "added": a.get("addedAt") or 0,
+                                   "albums": sorted(albs.values(), key=lambda v: (v["year"] or 9999, _lc(v["title"])))})
+        out.append(ent)
+    return {"groups": out, "ignored": hidden}
+
+
+def artdupes_ignore(body, on=True):
+    nm = str(body.get("name") or "")
+    if not nm:
+        raise ValueError("Artist fehlt")
+    d = _prefs_read()
+    ign = d.get("artdupes_ign") if isinstance(d.get("artdupes_ign"), dict) else {}
+    if on:
+        ign[nm] = sorted({int(x) for x in (body.get("rks") or [])})
+    else:
+        ign.pop(nm, None)
+    d["artdupes_ign"] = ign
+    _prefs_write(d)
+    return {"ok": True}
+
+
+def artdupes_merge(body):
+    """Mehrere Artist-Eintraege mit gleichem Namen in Plex zu einem zusammenfuehren (Plex: PUT /library/metadata/<bleibt>/merge?ids=...).
+    Danach werden die Titel dieses Artists neu aus Plex gelesen und Bibliothek, Zwischenspeicher und Index angepasst."""
+    nm = str(body.get("name") or "")
+    keep = int(body.get("keep"))
+    others = sorted({int(x) for x in (body.get("others") or [])} - {keep})
+    if not nm or not others:
+        raise ValueError("Angaben unvollstaendig")
+    b, t = conn()
+    for rk in [keep] + others:      # Sicherheitsnetz: nur Eintraege mit exakt dem gleichen Namen zusammenfuehren
+        m = (api(b, t, f"/library/metadata/{rk}").get("Metadata") or [{}])[0]
+        if (m.get("title") or "") != nm:
+            raise RuntimeError(f"Entry {rk} is no longer called “{nm}” in Plex; please reload the list.")
+    api(b, t, f"/library/metadata/{keep}/merge", method="PUT", ids=",".join(str(x) for x in others))
+    time.sleep(1)
+    allrk = {keep, *others}
+    leaves = paged(b, t, f"/library/metadata/{keep}/allLeaves", lambda m: None, "tracks")
+    newtr = {}
+    for x in leaves:
+        newtr[str(x["ratingKey"])] = {"title": x.get("title") or "", "artist": x.get("grandparentTitle") or "", "album": x.get("parentTitle") or "",
+                                      "prk": str(x.get("parentRatingKey")), "grk": str(x.get("grandparentRatingKey") or keep),
+                                      "year": x.get("parentYear") or x.get("year"), "dur": x.get("duration") or 0,
+                                      "added": x.get("addedAt") or 0, "disc": x.get("parentIndex") or 1, "ix": x.get("index") or 0,
+                                      "tart": (x.get("originalTitle") or "") if (x.get("originalTitle") or "") != (x.get("grandparentTitle") or "") else ""}
+    c = load_json(OUT_LIB)
+    cached = isinstance(c, dict) and isinstance(c.get("tracks"), dict)
+    calb = (c.get("albums") or {}) if cached else {}
+    arts = c.get("artists", {}) if isinstance(c, dict) else {}
+    for prk in {v["prk"] for v in newtr.values()}:      # Alben, die es im Zwischenspeicher noch nicht gibt (zusammengefuehrte Alben)
+        if prk not in calb and prk.isdigit():
+            try:
+                reread_album(int(prk), index=False)
+            except Exception:
+                pass
+    c = load_json(OUT_LIB)
+    calb = (c.get("albums") or {}) if isinstance(c, dict) and isinstance(c.get("albums"), dict) else {}
+    built = build_lib(newtr, {k: calb.get(k) or {} for k in {v["prk"] for v in newtr.values()}}, arts)
+    with LIBX["lock"]:
+        lib = STATE["lib"]
+        STATE["lib"] = [x for x in lib if x.get("art") not in allrk] + built
+        LIBX["sig"] = None
+    if cached:
+        for rk in [k for k, v in c["tracks"].items() if str(v.get("grk")) in {str(x) for x in allrk}]:
+            c["tracks"].pop(rk, None)
+        c["tracks"].update(newtr)
+        for o in others:
+            if isinstance(c.get("artists"), dict):
+                c["artists"].pop(str(o), None)
+        OUT_LIB.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
+    d = _prefs_read()      # Ignorier-Eintrag zu diesem Namen entfaellt
+    ign = d.get("artdupes_ign")
+    if isinstance(ign, dict) and nm in ign:
+        ign.pop(nm, None); d["artdupes_ign"] = ign; _prefs_write(d)
+    RAT["ts"] = 0
+    return {"ok": True, "tracks": len(newtr), "albums": len({v["prk"] for v in newtr.values()})}
+
 
 
 def album_type(sub, n, man):
@@ -7748,6 +7931,14 @@ def handle(method, path, query, body):
         return alinks_set(body)
     if method == "POST" and p == ["api", "alinks", "search"]:
         return alinks_search(body)
+    if method == "GET" and p == ["api", "artdupes"]:
+        return artdupes_list()
+    if method == "POST" and p == ["api", "artdupes", "ignore"]:
+        return artdupes_ignore(body, True)
+    if method == "POST" and p == ["api", "artdupes", "unignore"]:
+        return artdupes_ignore(body, False)
+    if method == "POST" and p == ["api", "artdupes", "merge"]:
+        return artdupes_merge(body)
     if method == "POST" and p == ["api", "appears", "set"]:
         return appears_set(body)
     if method == "POST" and p == ["api", "appears", "search"]:

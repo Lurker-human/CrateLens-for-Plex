@@ -9,6 +9,10 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 
 *Click the picture to watch the demo video on YouTube.*
 
+## New in 1.5.6
+- **Hide singles in “Appears on”.** On an artist page a button next to the pencil shows or hides singles in this row only. Singles are shown by default.
+- **Find artist duplicates.** The new button “Artist duplicates …” under “History & maintenance” lists artists whose name in the artist tag matches exactly but which Plex keeps as separate entries. For each match you choose “Ignore” (it only comes back if another entry with that name appears) or “Merge in Plex”, after picking which artist keeps the releases. The window stays open, so you can work through the list.
+
 ## New in 1.5.5
 - **“My Musical Journey”: new look.** The review page and its JPG export (wide page or poster) now start with the listening heat map, followed by colored key figures and “Now and Then: Top Picks by Period”, with the Top Artists, Top Releases and Top Tracks of each period. Only the look changes; the calculation, the stored reviews and the two square social media exports stay as they were.
 - **Edit playlists and collections.** Right-click a name to change its name, description and picture, or to delete it; your tracks and albums stay in the library. For smart playlists and smart collections the pop-up also shows their rules and a button to the Plex Web App.
@@ -122,7 +126,7 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 
 ## Library
 - Tracks, Albums and Artists views with instant search, filters for genre, year, rating and type, a remembered sort order per view and endless scrolling over very large libraries.
-- **Artist pages:** latest and most played releases, all releases grouped by type (albums, EPs, singles, “Appears on”, mixtapes, remix albums, compilations, demos, live albums, soundtracks), list or row view, similar artists and frequent collaborations.
+- **Artist pages:** latest and most played releases, all releases grouped by type (albums, EPs, singles, “Appears on” with an optional singles filter, mixtapes, remix albums, compilations, demos, live albums, soundtracks), list or row view, similar artists and frequent collaborations.
 - **Album pages:** tracks with plays and ratings, similar releases (or similar tracks for singles), play album, scrobble as vinyl, “Refresh release”.
 - **Release types:** taken from your manual choice, then Plex's “Format” field, then estimated from the track count. A small icon shows the source; click it to choose another type or go back to “Automatic”. Manual choices can be sent to Plex (Format and Subformat) with the “Album types to Plex” button; your music files are never touched.
 - Star ratings (half stars) are read from and written to Plex; multi-select adds many tracks to a playlist or many albums to a collection.
@@ -150,6 +154,7 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 - **Check history:** fetches missed plays (for example from Plexamp) from the last 60 days, also automatically in the background.
 - **Transfer plays:** moves the plays of old or renamed tracks (for example “A & B – Title” and “A – Title (feat. B)”) to the new track.
 - **Assign tracks:** maps the plays of a deleted or retagged track onto its new version without touching Plex; can be undone.
+- **Artist duplicates:** finds artists with exactly the same name in the artist tag; ignore a match or merge the entries in Plex (you choose which artist keeps the releases). Merging happens in Plex and can hardly be undone there.
 
 ## Rules in detail
 
