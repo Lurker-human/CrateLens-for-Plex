@@ -9,6 +9,13 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 
 *Click the picture to watch the demo video on YouTube.*
 
+## New in 1.5.5
+- **“My Musical Journey”: new look.** The review page and its JPG export (wide page or poster) now start with the listening heat map, followed by colored key figures and “Now and Then: Top Picks by Period”, with the Top Artists, Top Releases and Top Tracks of each period. Only the look changes; the calculation, the stored reviews and the two square social media exports stay as they were.
+- **Edit playlists and collections.** Right-click a name to change its name, description and picture, or to delete it; your tracks and albums stay in the library. For smart playlists and smart collections the pop-up also shows their rules and a button to the Plex Web App.
+- **Create from the lists.** New buttons create a playlist or collection in a window of its own; “Create smart playlist” and “Create smart collection” lead to the Plex Web App, with a short guide.
+- **Home page guides.** If a collection for “New releases”, “Favorite albums” or “Anniversaries” is missing, a short guide shows how to create it as a Smart Collection (title to copy, filter rules, hiding singles, random sort). From 7 to 31 January a pink “Edit year filter in Plex” badge reminds you to update the years in the year-based collections; “Hide edit tip” turns it off for the year.
+- **Placeholders for missing covers.** A symbol appears instead of an empty spot; click it to open the page, right-click to choose a picture.
+
 ## New in 1.5.4
 - **Sleep timer shows the time left.** The clock button in the player bar shows the remaining time (for example “42 min”); hovering over it also shows when the timer ends.
 - **Sleep timer: finish the current track.** The new option “Finish current track” (on by default) lets the running track play to the end before the music stops. It does not apply to “After the queue”.
@@ -17,7 +24,7 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 - **Similar tracks.** Right-click a track title anywhere to see the 15 most similar tracks from Plex's sound analysis, without duplicates, with play and “+” buttons. On the page of a single they replace “Similar releases”, in the same layout as the library's track view.
 - **Change pictures everywhere.** Right-click any artist picture or album cover, in every view, to choose a new one (Plex, Deezer, TheAudioDB or your own image).
 - **Statistics filter.** After “All” there is a button for the current year; the decades are sorted from newest to oldest. Under the top-10 lists on the home page a “more” link leads to the statistics.
-- **Two square JPG exports for social media.** Your musical journey can now be exported as “Social Media 1” (top 3 artists, releases and tracks) or “Social Media 2” (listening heat map with your peak time), each 1080 × 1080 pixels with the CrateLens header and a QR code.
+- **Two square JPG exports for social media.** My Musical Journey can now be exported as “Social Media 1” (top 3 artists, releases and tracks) or “Social Media 2” (listening heat map with your peak time), each 1080 × 1080 pixels with the CrateLens header and a QR code.
 - **Smaller improvements.** The “+” menu now stays open next to the “+”, even inside pop-ups; the “+” in “Most played releases” works again; the mix settings have a second “Save” button at the top and warn about unsaved changes; the search and filter fields have a pink gradient in the dark theme.
 
 ## New in 1.5.2
@@ -27,10 +34,10 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 - **Faster “+” menu,** and the shared tracks of a collaboration can be opened on the artist page.
 - **JPG export with size choice** (current size or poster size).
 
-## New in 1.5: Your musical journey
-- **Your musical journey:** your listening year as a shareable picture. For every calendar year with at least 200 plays, CrateLens builds a review page with key figures, your top artists, releases and tracks (overall, for new releases of the year and for every release decade) and a weekday × hour heat map, exported as a JPG with one click.
+## New in 1.5: My Musical Journey
+- **My Musical Journey:** your listening year as a shareable picture. For every calendar year with at least 200 plays, CrateLens builds a review page with key figures, your top artists, releases and tracks (overall, for new releases of the year and for every release decade) and a weekday × hour heat map, exported as a JPG with one click.
 
-![Your musical journey](https://raw.githubusercontent.com/Lurker-human/cratelens-for-plex/main/docs/musical-journey.jpg)
+![My Musical Journey](https://raw.githubusercontent.com/Lurker-human/cratelens-for-plex/main/docs/musical-journey.jpg)
 
 - **Fast start.** The calculated library state is saved when you close the app and checked at the next start, so large libraries open quickly. The home page is prepared in the background.
 - **New look.** Dark theme with a black-and-pink gradient, light theme with white and pink, switchable with one button.
@@ -86,7 +93,7 @@ CrateLens reads everything through Plex and never writes tags or touches your mu
 | **Title** | Track names; “feat.” or “with” in brackets marks taking part artists; recognising the same track on several releases | – |
 | **Album** | Grouping tracks into releases, album pages, search | Plex files the tracks under an unknown album |
 | **Track and disc number** | Order of the tracks; a single's track 1 links singles and albums | Order by title |
-| **Year / release date** | Year and decade filters, Your musical journey, “Latest release”, release order | Tracks without a year are left out of a year filter unless you tick “Include albums without a year” |
+| **Year / release date** | Year and decade filters, My Musical Journey, “Latest release”, release order | Tracks without a year are left out of a year filter unless you tick “Include albums without a year” |
 | **Genre** | Genre filter and genre ranking | No genre statistics |
 | **Album type** (shown by Plex as “Format”/“Subformat”) | Release categories; singles stay out of album rankings | Estimated from the track count (1–2 single, 3–8 EP, 9 or more album) or set by hand in CrateLens |
 | **Duration** | Listening time, recognising the same track | No listening time statistics |
@@ -102,7 +109,7 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 - Global search that continues in the library; “Hide empty sections” hides rows without entries.
 - Every album and playlist tile has a play button.
 
-## Your musical journey (since 1.5)
+## My Musical Journey (since 1.5)
 - One tile per calendar year with at least 200 plays (first row from December 1 to January 7, otherwise last). Each review page is stored permanently and only changes through its “Recalculate” button.
 - Columns for overall, new releases of the year and each release decade, each with top 5 artists, releases and tracks, plus a heat map. JPG export in the current theme as a wide page, a poster or one of two square social media pictures.
 
@@ -124,7 +131,10 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 
 ## Playlists and collections
 - Create, rename, delete and reorder playlists (drag and drop), add or remove tracks, search within a playlist.
-- Collections tab with album and artist collections, searchable, with removal of several entries at once. Smart playlists and smart collections are shown read-only.
+- Collections tab with album and artist collections, searchable, with removal of several entries at once.
+- Right-click a name to edit description and picture or to delete it. Smart playlists and smart collections: entries are read-only, but name, description and picture can be changed and the rules are shown; the rules themselves are edited in the Plex Web App (buttons lead there).
+- If the home page finds no collection for a row, it shows a button to the Plex Web App and a short guide for creating it (suggested title with copy button, one filter rule per line, hiding singles, random sort). In January a pink badge reminds you to update the year filter in Plex.
+- Missing covers show a clickable placeholder (left click: open the page, right click: choose a picture).
 - Add to existing or new playlists and collections from anywhere with a “+”; recently used targets come first.
 - The dashboard opens in its own browser window; an optional switch warns before closing while music plays or a task is running.
 

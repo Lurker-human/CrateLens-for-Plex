@@ -248,6 +248,13 @@ TEMPLATE = r'''<!DOCTYPE html>
   h1 .ver{font-size:12px;font-weight:500;color:var(--mute);align-self:flex-end;margin-bottom:3px;margin-left:-4px}
   details.colhelp{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--card)}
   details.colhelp summary{cursor:pointer;font-weight:600;font-size:13px}
+  details.colhelp ul ul{margin:2px 0 2px 18px;list-style:circle}
+  button.cpy{padding:1px 6px;margin-left:4px;vertical-align:middle;line-height:1}
+  button.cpy svg{width:14px;height:14px;display:block}
+  .hcact{padding:0 8px 4px}
+  a.yfix{display:inline-block;margin-left:10px;padding:2px 8px;border-radius:5px;background:#e91e8c;color:#fff;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;vertical-align:middle;text-decoration:none}
+  a.yfix:hover{background:#ff3da6;color:#fff}
+  #homebody:not(.showytip) a.yfix{display:none}
   details.colhelp h4{margin:12px 0 4px;font-size:13px}
   details.colhelp p,details.colhelp li{font-size:13px;line-height:1.5;color:var(--ink)} details.colhelp ol,details.colhelp ul{margin:4px 0 4px 20px;padding:0;display:block} details.colhelp ol{list-style:decimal} details.colhelp ul{list-style:disc} details.colhelp li{display:list-item!important;overflow:visible;list-style:inherit;margin:3px 0;padding:0;border:0;gap:0}
   .tabs button{padding:6px 14px;cursor:pointer}
@@ -397,6 +404,22 @@ TEMPLATE = r'''<!DOCTYPE html>
   #aid .grid button.cand img{width:106px;height:106px;object-fit:cover;border-radius:6px;display:block}
   #aid .grid button.cand.sel{border-color:var(--accent,#c9648d)}
   #aid h4{margin:8px 0 2px;font-size:13px}
+  #pcm{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:61}
+  #pcm .box{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(620px,94vw);max-height:88vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+  #pcm h4{margin:12px 0 4px;font-size:13px}
+  #pcm input[type=text],#pcm textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:6px 10px}
+  #pcm textarea{min-height:64px;resize:vertical;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:6px}
+  #pcm .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #pcm img.pcov{width:96px;height:96px;object-fit:cover;border-radius:8px;background:var(--bar)}
+  #pcm .grid{display:grid;grid-template-columns:repeat(auto-fill,86px);gap:8px;margin:6px 0}
+  #pcm .grid button.cand{padding:0;border:2px solid transparent;border-radius:8px;background:none}
+  #pcm .grid button.cand img{width:82px;height:82px;object-fit:cover;border-radius:6px;display:block}
+  #pcm .grid button.cand.sel{border-color:var(--acc)}
+  #pcm .rules{margin:4px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;line-height:1.6}
+  #pcm .rules .in{padding-left:18px}
+  #pcm .warn{margin-top:10px;padding:10px 12px;border:1px solid var(--danger,#c0392b);border-radius:8px;font-size:13px}
+  a.btn{display:inline-block;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;cursor:pointer}
+  a.btn:hover{background:var(--bar)}
   #cdlg .box{width:min(640px,94vw)}
   #xdlg label.xo{display:flex;gap:10px;align-items:flex-start;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:8px;cursor:pointer}
   #xdlg label.xo:has(input:checked){border-color:#ff6fae}
@@ -518,7 +541,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.4</small></h1>
+  <h1 id="brand" class="home" title="Go to home page"><svg class="logo" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2328"/><circle cx="32" cy="32" r="22" fill="#2f3540"/><circle cx="32" cy="32" r="7" fill="#c9648d"/><circle cx="32" cy="32" r="2" fill="#1f2328"/><path d="M32 14a18 18 0 0 1 18 18" fill="none" stroke="#c9648d" stroke-width="4" stroke-linecap="round"/></svg><span class="bn">CrateLens for Plex</span><small class="ver" title="Version">v1.5.5</small></h1>
   <div class="tabs" id="tabs" hidden>
     <button id="tab-home">Home</button>
     <button id="tab-lib">Library</button>
@@ -612,7 +635,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 </section>
 </main>
 
-<div id="home" hidden style="padding:12px 24px 32px"><div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:14px"><input type="search" id="hsearch" placeholder="Search the library: track, artist, album …" style="flex:1 1 320px;max-width:640px;font-size:15px;padding:8px 12px"><label class="hint" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="homehide"> Hide empty sections</label></div><div id="homebody"></div></div>
+<div id="home" hidden style="padding:12px 24px 32px"><div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:14px"><input type="search" id="hsearch" placeholder="Search the library: track, artist, album …" style="flex:1 1 320px;max-width:640px;font-size:15px;padding:8px 12px"><label class="hint" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="homehide"> Hide empty sections</label><label class="hint" id="ytipwrap" style="display:none;gap:4px;align-items:center"><input type="checkbox" id="ytiphide"> Hide edit tip</label></div><div id="homebody"></div></div>
 <div id="yir" hidden></div>
 <div id="lib" hidden style="padding:12px 24px 32px">
   <div class="card">
@@ -648,13 +671,15 @@ TEMPLATE = r'''<!DOCTYPE html>
 </div>
 <div id="pl" hidden>
   <div class="card">
-    <div class="plbar"><input type="search" id="plfilter" placeholder="Filter playlists …"><button id="plnew" class="primary">+ New</button></div>
+    <div class="plbar"><button id="plnew" class="primary">Create playlist</button><a id="plsmart" class="btn" target="_blank" rel="noopener noreferrer" href="#" title="Opens the Plex Web App – set the rules there">Create smart playlist ↗</a></div>
+    <div class="plbar"><input type="search" id="plfilter" placeholder="Filter playlists …"></div>
     <div class="pllist" id="pllist"></div>
   </div>
-  <div class="card" id="pldetail"><div class="empty">Select a playlist on the left.</div></div>
+  <div class="card" id="pldetail"></div>
 </div>
 <div id="col" hidden>
   <div class="card">
+    <div class="plbar"><button id="colnew" class="primary">Create collection</button><a id="colsmart" class="btn" target="_blank" rel="noopener noreferrer" href="#" title="Opens the Plex Web App – set the rules there">Create smart collection ↗</a></div>
     <div class="plbar"><input type="search" id="colfilter" placeholder="Filter collections …"></div>
     <div class="pllist" id="collist"></div>
   </div>
@@ -692,7 +717,7 @@ async function call(method, path, body){
   let j = {}; try { j = await r.json(); } catch(e){}
   if(!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
   if(j.backup) note('Playlist backup created', 3500);
-  if(method !== 'GET'){ if(/^\/api\/playlists\/(create|\d+\/(rename|delete))/.test(path)) MENUC.pl = null; else if(path === '/api/collections/create') MENUC.coll = null; }
+  if(method !== 'GET'){ if(/^\/api\/playlists\/(create|\d+\/(rename|delete))/.test(path)) MENUC.pl = null; else if(path === '/api/collections/create') MENUC.coll = null; else if(path.startsWith('/api/pc/')){ MENUC.pl = null; MENUC.coll = null; } }
   return j;
 }
 
@@ -956,6 +981,7 @@ $('plgo').onclick = async () => {
 /* ---------- Playlists ---------- */
 const PL = {list:[], cur:null, items:[], staged:[], creating:false, drag:null};
 async function loadPlaylists(keep, swr){
+  plexWebInit();
   /* swr (beim Oeffnen des Reiters): vorhandenen Stand sofort zeigen und im Hintergrund auffrischen; Aenderungsaktionen warten weiter auf frische Daten */
   const warm = !!swr && PL.list.length > 0;
   if(warm){ smartApply(); renderPlList(); }
@@ -968,7 +994,7 @@ async function loadPlaylists(keep, swr){
 function renderPlList(){
   const q = $('plfilter').value.toLowerCase();
   $('pllist').innerHTML = PL.list.filter(p=>p.title.toLowerCase().includes(q)).map(p =>
-    `<div class="pli ${PL.cur&&PL.cur.id===p.id?'on':''}" data-id="${p.id}"><span style="display:flex;gap:8px;align-items:center">${cov('playlist',p.id,36)}${p.smart?'🔒 ':''}${esc(p.title)}${SESSION ? `<button class="play" data-ppl="${p.id}" title="Play playlist">▶</button>` : ''}</span><small>${p.count} tracks · ${fmtTime(p.duration)}</small></div>`).join('')
+    `<div class="pli ${PL.cur&&PL.cur.id===p.id?'on':''}" data-id="${p.id}"><span style="display:flex;gap:8px;align-items:center">${cov('playlist',p.id,36)}<span data-pc="playlist:${p.id}" title="Right-click: name, description, image …">${p.smart?'🔒 ':''}${esc(p.title)}</span>${SESSION ? `<button class="play" data-ppl="${p.id}" title="Play playlist">▶</button>` : ''}</span><small>${p.count} tracks · ${fmtTime(p.duration)}</small></div>`).join('')
     || '<div class="empty">No playlists</div>';
   $('pllist').querySelectorAll('.pli').forEach(el => el.onclick = () => { PL.creating = false; openPlaylist(el.dataset.id); });
   $('pllist').querySelectorAll('button[data-ppl]').forEach(b => b.onclick = ev => { ev.stopPropagation(); playPlaylistById(b.dataset.ppl); });
@@ -1019,15 +1045,15 @@ function searchBox(host, onPick){
 function renderDetail(){
   const p = PL.cur, d = $('pldetail'), ro = p.smart;
   d.innerHTML = `
-    <div class="plbar">${cov('playlist',p.id,64)}<h2 style="margin:0;flex:1;font-size:16px">${p.smart?'🔒 ':''}${esc(p.title)}</h2>
+    <div class="plbar">${cov('playlist',p.id,64)}<h2 style="margin:0;flex:1;font-size:16px" data-pc="playlist:${p.id}" title="Right-click: name, description, image …">${p.smart?'🔒 ':''}${esc(p.title)}</h2>
       <button id="d-play" class="primary" ${SESSION && PL.items.length ? '' : 'disabled'}>▶ Play playlist</button><button id="d-ren" ${ro?'disabled':''}>Rename</button></div>
-    ${ro?'<div class="hint" style="margin-bottom:8px">Smart playlist – maintained by Plex based on rules and read-only here. To change the rules, name or entries, use the Plex Web App.</div>':''}
+    ${ro?'<div class="hint" style="margin-bottom:8px">Smart playlist – maintained by Plex according to rules; its entries are read-only here. Name, description, image and rules: right-click the name.</div>':''}
     <div class="plbar"><input type="search" id="d-q" placeholder="Search this playlist (track, artist, album) …" style="flex:1;max-width:520px" value="${esc(PL.q || '')}"><span class="hint" id="d-qn"></span></div>
     <table><thead><tr><th>#</th><th></th><th>Tracks</th><th>Artists</th><th>Album</th><th>Duration</th><th>Rating</th><th></th></tr></thead><tbody>
     ${PL.items.map((it,i)=>`<tr data-i="${i}"><td>${ro ? i+1 : `<input type="number" class="pos" min="1" max="${PL.items.length}" value="${i+1}" data-i="${i}" title="Enter a position and press Enter to move the track there">`}</td><td>${cov('album',it.alb,32)}</td><td>${it.rk ? TRLNK('data-pl', i, it.title, it.rk) : esc(it.title)}</td><td>${aLnk(it.artist)}</td><td>${bLnk(it.album, null, it.aartist || it.artist)}</td><td>${fmtTime(it.duration)}</td><td>${stars('t', it.rk, it.r)}</td>
       <td class="act">${it.rk ? HBT('data-th', i) : ''} ${scBtn(it.rk, it.title, it.duration)}${ro?'':`<button data-a="up" data-i="${i}" ${i===0?'disabled':''}>↑</button> <button data-a="down" data-i="${i}" ${i===PL.items.length-1?'disabled':''}>↓</button> <button class="danger" data-a="rm" data-i="${i}">✕</button>`}</td></tr>`).join('')
       || '<tr><td colspan="7" class="empty">Empty</td></tr>'}</tbody></table>
-    ${ro?'':'<div class="hint" style="margin-top:8px">Tip: rows can be reordered by drag &amp; drop.</div><h2 style="margin-top:16px">Add tracks</h2><div id="d-search"></div>'}`;
+    ${ro?'':'<div class="hint" style="margin-top:8px">Tip: rows can be reordered by drag &amp; drop.</div><h2 style="margin-top:16px">Add tracks</h2><div id="d-search"></div>'}${plHelp(false)}`;
   d.querySelectorAll('a[data-pl]').forEach(a => a.onclick = ev => { ev.preventDefault(); clickTrack(PL.items.map(it => ({rk:it.rk, title:it.title, artist:it.artist, dur:it.duration, alb:it.alb, r:it.r})), +a.dataset.pl); });
   d.querySelectorAll('button[data-th]').forEach(b => b.onclick = () => { const it = PL.items[+b.dataset.th]; trackHistory({rk: it.rk, name: it.title, sub: it.artist}); });
   const applyQ = () => {      /* Suche in der Playlist: Zeilen nur ausblenden, damit die Positionen (und Verschieben) unveraendert bleiben */
@@ -1079,23 +1105,155 @@ function renderDetail(){
     } catch(e){ alert('Error: ' + e.message); } });
   searchBox($('d-search'), async tr => { try { await call('POST', `/api/playlists/${p.id}/add`, {rks:[tr.rk]}); note(`Added “${tr.title}”.`); await loadPlaylists(true); } catch(e){ alert('Error: ' + e.message); } });
 }
-function renderNew(){
-  PL.cur = null; PL.creating = true; renderPlList();
-  const d = $('pldetail');
-  d.innerHTML = `<h2>New playlist</h2><input type="text" id="n-title" placeholder="Playlist name">
-    <label>Select at least one track</label><div id="n-search"></div>
-    <div class="chips" id="n-chips"></div><button id="n-go" class="primary">Create playlist</button>`;
-  PL.staged = [];
-  const chips = () => { $('n-chips').innerHTML = PL.staged.map((t,i)=>`<span class="chip" data-i="${i}" title="Click to remove">${esc(t.title)} ✕</span>`).join('');
-    $('n-chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { PL.staged.splice(+c.dataset.i,1); chips(); }); };
-  searchBox($('n-search'), tr => { if(!PL.staged.some(x=>x.rk===tr.rk)) PL.staged.push(tr); chips(); });
-  $('n-go').onclick = async () => { const title = $('n-title').value.trim();
-    if(!title) return alert('Please enter a name.'); if(!PL.staged.length) return alert('Please select at least one track.');
-    try { const r = await call('POST','/api/playlists/create',{title, rks: PL.staged.map(t=>t.rk)}); PL.creating = false; await loadPlaylists(); openPlaylist(r.id); }
-    catch(e){ alert('Error: ' + e.message); } };
+/* ---------- Playlists/Collections: Erstellen-Fenster, Bearbeiten-Popup (Rechtsklick auf den Namen), Smart-Anleitung ---------- */
+const reloadPC = async kind => { if(kind === 'playlist') await loadPlaylists(true); else await loadCollections(true); HOME_SEQ++; };
+let PLEXWEB = null;
+async function plexWebInit(){
+  if(!SESSION) return;
+  try { if(!PLEXWEB) PLEXWEB = (await call('GET', '/api/plexweb')).url; ['plsmart', 'colsmart'].forEach(i => { $(i).href = PLEXWEB; }); } catch(e){}
 }
+['plsmart', 'colsmart'].forEach(i => { $(i).onclick = ev => { if($(i).getAttribute('href') === '#'){ ev.preventDefault(); note('The Plex Web App address could not be determined.', 4000); } }; });
+function plHelp(open){
+  return `<details class="colhelp"${open ? ' open' : ''}><summary>How do I create a smart playlist? – Guide</summary>
+    <h4>Creating a smart playlist in the Plex Web App</h4>
+    <p>Plex fills a smart playlist itself according to rules, for example “all tracks rated at least 4 stars in the genre Rock”, and keeps it up to date. You set the rules in the Plex Web App. The button “Create smart playlist” above the list is the way in.</p>
+    <ol><li>Open your music library in the Plex Web App and switch to the track view (“Tracks”).</li>
+      <li>Set filters at the top, for example genre, rating or release year.</li>
+      <li>If needed, choose the sort order, for example <b>Randomly</b> (Random).</li>
+      <li>In the filter bar menu choose “Save as Smart Playlist” and give it a name.</li>
+      <li>Here in the dashboard click “Update” or reopen the tab.</li></ol>
+    <p class="hint">The exact menu labels can differ slightly depending on your Plex version. The playlist then appears in the list on the left (with 🔒, because smart playlists are read-only here). You can see its rules with a right-click on the name; they are changed in Plex.</p>
+  </details>`;
+}
+const fileB64 = f => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => rej(new Error('File could not be read.')); fr.readAsDataURL(f); });
+function itemSearchBox(host, onPick, only){
+  host.innerHTML = '<input type="search" placeholder="Search album or artist in your library …"><div class="res" hidden></div>';
+  const inp = host.querySelector('input'), res = host.querySelector('.res'); let t;
+  inp.oninput = () => { clearTimeout(t); t = setTimeout(async () => {
+    const q = inp.value.trim(); if(q.length < 2){ res.hidden = true; return; }
+    try { const r = await call('GET', '/api/search-items?q=' + encodeURIComponent(q)), o = only(), rows = [];
+      if(o !== 'artist') r.albums.forEach(x => rows.push({type: 'album', id: x.id, title: x.title, artist: x.artist}));
+      if(o !== 'album') r.artists.forEach(x => rows.push({type: 'artist', id: x.id, title: x.title, artist: ''}));
+      res.hidden = false;
+      res.innerHTML = rows.map((x, i) => `<div><span>${esc(x.title)} <small class="hint">${x.type === 'album' ? 'Album' + (x.artist ? ' · ' + esc(x.artist) : '') : 'Artist'}</small></span><button data-i="${i}">+</button></div>`).join('') || '<div class="empty">Nothing found</div>';
+      res.querySelectorAll('button').forEach(b => b.onclick = () => onPick(rows[+b.dataset.i]));
+    } catch(e){ res.hidden = false; res.innerHTML = `<div class="empty">${esc(e.message)}</div>`; } }, 350); };
+}
+function openCreate(kind){
+  const isP = kind === 'playlist';
+  document.getElementById('pcm')?.remove();
+  const d = document.createElement('div'); d.id = 'pcm';
+  d.innerHTML = `<div class="box"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><h3 style="margin:0;font-size:15px;flex:1">${isP ? 'Create playlist' : 'Create collection'}</h3><button id="cr-x">✕</button></div>
+    <input type="text" id="cr-t" placeholder="${isP ? 'Playlist name' : 'Name of the collection'}">
+    <h4>Description (optional)</h4><textarea id="cr-s"></textarea>
+    <h4>Image (optional)</h4><div class="row"><input type="file" id="cr-f" accept="image/*"><a class="lnk" id="cr-g" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?tbm=isch">Open Google image search ↗</a></div>
+    <div class="hint" style="margin-top:4px">Without your own image Plex shows its default grid. Save an image from Google first, then select it here.</div>
+    <h4>${isP ? 'Select at least one track' : 'Choose at least one album or artist'}</h4><div id="cr-search"></div>
+    <div class="chips" id="cr-chips"></div>
+    <div class="row" style="margin-top:10px"><button id="cr-go" class="primary">${isP ? 'Create playlist' : 'Create the collection'}</button><button id="cr-no">Cancel</button></div></div>`;
+  document.body.appendChild(d);
+  const close = () => d.remove(); d.onclick = ev => { if(ev.target === d) close(); }; $('cr-x').onclick = close; $('cr-no').onclick = close;
+  $('cr-g').onclick = () => { $('cr-g').href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent($('cr-t').value.trim()); };
+  const staged = [];
+  const chips = () => { $('cr-chips').innerHTML = staged.map((t, i) => `<span class="chip" data-i="${i}" title="Click to remove">${esc(t.title)}${t.artist ? ' – ' + esc(t.artist) : ''} ✕</span>`).join('');
+    $('cr-chips').querySelectorAll('.chip').forEach(c => c.onclick = () => { staged.splice(+c.dataset.i, 1); chips(); }); };
+  const sid = x => isP ? x.rk : x.id;
+  const pick = x => { if(!isP && staged.length && staged[0].type !== x.type) return note('A collection contains only albums or only artists.', 4000);
+    if(!staged.some(y => sid(y) === sid(x))) staged.push(x); chips(); };
+  if(isP) searchBox($('cr-search'), pick); else itemSearchBox($('cr-search'), pick, () => staged.length ? staged[0].type : '');
+  $('cr-go').onclick = async () => { const title = $('cr-t').value.trim();
+    if(!title) return alert('Please enter a name.');
+    if(!staged.length) return alert(isP ? 'Please select at least one track.' : 'Please choose at least one album or artist.');
+    $('cr-go').disabled = true;
+    try {
+      const f = $('cr-f').files[0], img = f ? await fileB64(f) : null, summary = $('cr-s').value.trim();
+      const r = isP ? await call('POST', '/api/playlists/create', {title, summary, rks: staged.map(sid)})
+                    : await call('POST', '/api/collections/create', {kind: staged[0].type, title, summary, rks: staged.map(sid)});
+      if(img){ try { await call('POST', `/api/pc/${kind}/${r.id}/image`, {data: img}); } catch(e){ note('Could not set the image: ' + e.message, 6000); } }
+      close(); HOME_SEQ++;
+      if(isP){ PL.creating = false; await loadPlaylists(); openPlaylist(r.id); }
+      else { const k = staged[0].type; await loadCollections(); openCollection(r.id, k); }
+    } catch(e){ $('cr-go').disabled = false; alert('Error: ' + e.message); } };
+}
+$('plnew').onclick = () => openCreate('playlist');
+$('colnew').onclick = () => openCreate('collection');
+/* Lesbare Anzeige der Filterregeln einer Smart Playlist/Collection (Uebersetzung der Plex-Filteradresse; Unbekanntes bleibt als Rohwert stehen) */
+const PCF = {genre: 'Genre', style: 'Style', mood: 'Mood', year: 'Year', title: 'Name', userRating: 'Rating', addedAt: 'Added', lastViewedAt: 'Recently played',
+  viewCount: 'Plays', skipCount: 'Skipped', country: 'Country', label: 'Label', collection: 'Collection', originallyAvailableAt: 'Release date', duration: 'Duration', lastRatedAt: 'Last rated'};
+const PCL = {artist: 'Artist', album: 'Album', track: 'Tracks'};
+const PCO = {eq: 'is', ne: 'is not', gte: 'at least', lte: 'at most', contains: 'contains', ncontains: 'does not contain', is: 'is exactly'};
+const PCU = {d: 'days', w: 'weeks', m: 'months', y: 'years'};
+function pcRulesHtml(f){
+  let depth = 0, h = '';
+  const line = t => `<div class="${depth ? 'in' : ''}">${t}</div>`;
+  for(const r of f.rules){
+    if(r.t === 'open'){ h += line('('); depth++; }
+    else if(r.t === 'close'){ depth = Math.max(0, depth - 1); h += line(')'); }
+    else if(r.t === 'or') h += line('<b>OR</b>');
+    else if(r.t === 'and') h += line('<b>AND</b>');
+    else {
+      const m = /^-(\d+)([dwmy])$/.exec(r.v || ''), rel = m && r.op === 'gte';
+      const lbl = (PCF[r.f] || r.f) + (r.level ? ` (${PCL[r.level] || r.level})` : '');
+      h += line(`${esc(lbl)} <b>${rel ? 'in the last' : esc(PCO[r.op] || r.op)}</b> ${rel ? esc(m[1]) + ' ' + esc(PCU[m[2]]) : esc(r.v)}`);
+    }
+  }
+  if(!h) h = '<div class="hint">No rules recognised.</div>';
+  const so = f.sort ? (f.sort === 'random' ? 'Randomly' : (() => { const [a, b] = f.sort.split(':'); return (PCF[a] || a) + (b === 'desc' ? ' descending' : ' ascending'); })()) : '';
+  const ty = {artist: 'Artists', album: 'Albums', track: 'Tracks'}[f.type];
+  return `<div class="rules">${h}</div><div class="hint">${ty ? 'Filtered: ' + ty : ''}${so ? (ty ? ' · ' : '') + 'Sort order: ' + esc(so) : ''}${f.limit ? ' · Limit: ' + esc(f.limit) : ''}</div>`
+    + `<details style="margin-top:4px"><summary class="hint" style="cursor:pointer">Raw value of the filter address</summary><code style="font-size:11px;word-break:break-all">${esc(f.raw)}</code></details>`;
+}
+async function openPcMenu(kind, id){
+  document.getElementById('pcm')?.remove();
+  const d = document.createElement('div'); d.id = 'pcm'; d.innerHTML = '<div class="box"><div class="hint">Loading …</div></div>';
+  document.body.appendChild(d);
+  const close = () => d.remove(); d.onclick = ev => { if(ev.target === d) close(); };
+  const box = d.firstChild, isP = kind === 'playlist', k = encodeURIComponent(SESSION);
+  let info;
+  try { info = await call('GET', `/api/pc/${kind}/${id}`); } catch(e){ box.innerHTML = `<div class="empty">${esc(e.message)}</div><button id="pc-x">✕</button>`; $('pc-x').onclick = close; return; }
+  const head = isP ? (info.smart ? 'Edit smart playlist' : 'Edit playlist') : (info.smart ? 'Edit smart collection' : 'Edit collection');
+  box.innerHTML = `<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><h3 style="margin:0;font-size:15px;flex:1">${head}</h3><button id="pc-x">✕</button></div>
+    <div class="row" style="align-items:flex-start"><img class="pcov" id="pc-cov" src="/img/${kind}/${id}?k=${k}&w=256&v=${Date.now()}" alt="">
+      <div style="flex:1;min-width:220px"><h4 style="margin-top:0">Name</h4><input type="text" id="pc-t" value="${esc(info.title)}"><h4>Description</h4><textarea id="pc-s">${esc(info.summary)}</textarea></div></div>
+    <div class="row" style="margin-top:10px"><button id="pc-save" class="primary">Save</button><button id="pc-img">Change image …</button></div>
+    <div id="pc-imgbox" hidden></div>
+    ${info.smart ? `<h4>Rules</h4>${pcRulesHtml(info.filter)}<div class="row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(info.web)}">Edit in Plex ↗</a></div>
+      <div class="hint" style="margin-top:4px">Opens the page in the Plex Web App; change the rules there via the “…” menu → “Edit”. The exact labels can differ depending on the Plex version.</div>` : ''}
+    <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><button id="pc-del" class="danger">Delete …</button><div id="pc-warn"></div></div>`;
+  $('pc-x').onclick = close;
+  $('pc-save').onclick = async () => { const title = $('pc-t').value.trim(); if(!title) return alert('Please enter a name.');
+    try { await call('POST', `/api/pc/${kind}/${id}/save`, {title, summary: $('pc-s').value}); close(); await reloadPC(kind); note('Saved.'); }
+    catch(e){ alert('Error: ' + e.message); } };
+  $('pc-del').onclick = () => {
+    $('pc-warn').innerHTML = `<div class="warn"><b>Really delete “${esc(info.title)}”?</b><br>${isP ? 'The tracks stay in your library.' : 'The albums or artists stay in your library.'} Only the ${isP ? 'Playlist' : 'Collection'} itself is removed. This cannot be undone.
+      <div class="row" style="margin-top:8px"><button id="pc-del2" class="danger">Delete permanently</button><button id="pc-no">Cancel</button></div></div>`;
+    $('pc-no').onclick = () => { $('pc-warn').innerHTML = ''; };
+    $('pc-del2').onclick = async () => { $('pc-del2').disabled = true;
+      try { await call('POST', `/api/pc/${kind}/${id}/delete`, {}); close();
+        if(isP && PL.cur && PL.cur.id === id){ PL.cur = null; $('pldetail').innerHTML = '<div class="empty">Select a playlist on the left.</div>' + plHelp(true); }
+        await reloadPC(kind); note('Deleted.'); }
+      catch(e){ $('pc-del2').disabled = false; alert('Error: ' + e.message); } }; };
+  $('pc-img').onclick = async () => {
+    const ib = $('pc-imgbox'); if(!ib.hidden){ ib.hidden = true; return; } ib.hidden = false; ib.innerHTML = '<div class="hint">Loading suggestions …</div>';
+    const apply = async payload => { ib.innerHTML = '<div class="hint">Applying image …</div>';
+      try { await call('POST', `/api/pc/${kind}/${id}/image`, payload); note('Image changed.'); await reloadPC(kind); $('pc-cov').src = `/img/${kind}/${id}?k=${k}&w=256&v=${Date.now()}`; ib.hidden = true; }
+      catch(e){ ib.innerHTML = ''; note('Could not set the image: ' + e.message, 6000); ib.hidden = true; } };
+    let r; try { r = await call('GET', `/api/pc/${kind}/${id}/images`); } catch(e){ r = {plex: [], plex_err: e.message}; }
+    ib.innerHTML = '<h4>Images from Plex</h4>' + (r.plex && r.plex.length ? '<div class="grid">' + r.plex.map((x, i) => x.thumb ? `<button class="cand${x.selected ? ' sel' : ''}" data-pk="${i}" title="${x.std ? 'Plex default grid' : 'Use this image'}"><img src="/imgp?k=${k}&p=${encodeURIComponent(x.thumb)}" alt=""></button>` : '').join('') + '</div>'
+        : '<div class="hint">' + (r.plex_err ? 'Not available: ' + esc(r.plex_err) : 'No suggestions available.') + '</div>')
+      + '<h4>Your own image</h4><div class="row"><input type="file" id="pc-file" accept="image/*"><a class="lnk" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(info.title) + '">Open Google image search ↗</a></div>'
+      + '<div class="row" style="margin-top:6px"><input type="text" id="pc-url" placeholder="Paste image address (https://…)" style="flex:1;min-width:200px"><button id="pc-go">Use address</button></div>'
+      + '<div class="hint" style="margin-top:4px">On Google, right-click the image you want → “Copy image address” and paste it here – or save the image and select it above. You choose the default grid from Plex in the list above.</div>';
+    ib.querySelectorAll('button[data-pk]').forEach(b => b.onclick = () => apply({key: r.plex[+b.dataset.pk].key}));
+    $('pc-file').onchange = async ev => { const f = ev.target.files[0]; if(f) apply({data: await fileB64(f)}); };
+    $('pc-go').onclick = () => { const u = $('pc-url').value.trim(); if(u) apply({url: u}); };
+  };
+}
+document.addEventListener('keydown', ev => { if(ev.key === 'Escape') document.getElementById('pcm')?.remove(); });
+document.addEventListener('contextmenu', ev => { const e = ev.target.closest && ev.target.closest('[data-pc]'); if(!e || !SESSION) return;
+  ev.preventDefault(); const [k, id] = e.dataset.pc.split(':'); openPcMenu(k, id); });
 $('plfilter').oninput = renderPlList;
-$('plnew').onclick = renderNew;
+$('pldetail').innerHTML = '<div class="empty">Select a playlist on the left.</div>' + plHelp(true);
 
 /* ---------- Collections (Album und Artist; intelligente nur lesbar) ---------- */
 const COL = {list: {album: [], artist: []}, cur: null, items: [], sel: new Set(), q: '', last: -1};
@@ -1112,10 +1270,37 @@ function colHelp(open){
       <li>Set the sort order to <b>Randomly</b> (Random).</li>
       <li>In the filter bar menu choose “Save as Smart Collection” and give it a name that contains the search term above (e.g. “New releases”).</li>
       <li>Here in the dashboard click “Update” or reload the home page.</li></ol>
+    <p>The button “Create smart collection” above the list is the way in.</p>
     <p class="hint">The exact menu labels can differ slightly depending on your Plex version. The collection then also appears in the list on the left (with 🔒, because smart collections are read-only here). You maintain their rules in Plex.</p>
   </details>`;
 }
+const COPYICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+function colTips(k, title){      /* Anleitung unter einer fehlenden Startseiten-Collection: eine Regel je Zeile, in Klammern UND/ODER */
+  const y = new Date().getFullYear();
+  const yn = '<div class="hint">Plex does not update the years by itself: edit the Smart Collection in Plex at the turn of each year.</div>';
+  const rules = k === 'neu' ? `<li>Year is <b>${y}</b> (AND)${yn}</li><li>Added: in the last <b>2 months</b> (AND)</li>`
+    : k === 'fav' ? `<li>Rating: at least <b>4 stars</b> (AND)</li>`
+    : `<li>Select years:<ul>${[0, 1, 2, 3, 4, 5].map(i => `<li>Year is <b>${y - 5 * i}</b> (OR)</li>`).join('')}<li>Year is <b>(any other year you consider an anniversary)</b> (OR)</li></ul>${yn}</li>`;
+  return `<details class="colhelp" open><summary>Tips for creating it</summary><ul>
+    <li>Collection title: <b>${esc(title)}</b> <button class="cpy" data-copy="${esc(title)}" title="Copy title to clipboard">${COPYICON}</button></li>
+    ${rules}
+    <li>Hide singles (optional):<ul><li>Album type (called “Format” in some Plex versions) is not “Single” (OR)</li><li>if your albums are tagged that way: Title does not contain “(Single)” (OR)</li><li>Title does not contain “- Single” (OR)</li></ul>
+    <div class="hint">You can also change album types by hand here in the app. That applies to CrateLens only until you start the transfer to Plex with the “Albumtype” button at the top. This can take a while.</div></li>
+    <li>Sort order: <b>Random</b>, so the home page stays varied.</li></ul></details>`;
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest && ev.target.closest('button[data-copy]'); if(!b) return;
+  const t = b.dataset.copy;
+  try { await navigator.clipboard.writeText(t); }
+  catch(e){ const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(e2){} ta.remove(); }
+  note('Title copied: ' + t, 2500);
+});
+async function homeSmartLinks(el){
+  await plexWebInit();
+  el.querySelectorAll('a.hcsmart').forEach(a => { if(PLEXWEB) a.href = PLEXWEB; a.onclick = ev => { if(a.getAttribute('href') === '#'){ ev.preventDefault(); note('The Plex Web App address could not be determined.', 4000); } }; });
+}
 async function loadCollections(keep, swr){
+  plexWebInit();
   const warm = !!swr && (COL.list.album.length + COL.list.artist.length) > 0;
   if(warm) renderColList();      /* Oeffnen des Reiters: alten Stand sofort zeigen, danach auffrischen */
   try { COL.list = await call('GET', '/api/collections-all'); }
@@ -1131,7 +1316,7 @@ function renderColList(){
   for(const k of ['album', 'artist']){
     const l = COL.list[k].filter(c => c.title.toLowerCase().includes(q));
     h += `<div class="colh">${COLKIND[k]} (${l.length})</div>`
-      + (l.map(c => `<div class="pli ${COL.cur && COL.cur.id === c.id ? 'on' : ''}" data-id="${c.id}" data-k="${k}"><span>${c.smart ? '🔒 ' : ''}${esc(c.title)}</span><small>${c.count} ${k === 'album' ? 'albums' : 'artists'}</small></div>`).join('')
+      + (l.map(c => `<div class="pli ${COL.cur && COL.cur.id === c.id ? 'on' : ''}" data-id="${c.id}" data-k="${k}"><span data-pc="collection:${c.id}" title="Right-click: name, description, image …">${c.smart ? '🔒 ' : ''}${esc(c.title)}</span><small>${c.count} ${k === 'album' ? 'albums' : 'artists'}</small></div>`).join('')
         || '<div class="empty">No collections</div>');
   }
   $('collist').innerHTML = h;
@@ -1149,8 +1334,8 @@ function colRowsOk(it, q){ return !q || `${it.title} ${it.artist || ''}`.toLower
 function renderColDetail(){
   const c = COL.cur, d = $('coldetail'), ro = c.smart, isA = c.kind === 'album';
   d.innerHTML = `
-    <div class="plbar"><h2 style="margin:0;flex:1;font-size:16px">${ro ? '🔒 ' : ''}${esc(c.title)} <small class="hint">${COL.items.length} ${isA ? 'albums' : 'artists'}</small></h2></div>
-    ${ro ? '<div class="hint" style="margin-bottom:8px">Smart collection – maintained by Plex according to rules and read-only here. To change the rules, name or entries, use the Plex Web App.</div>' : ''}
+    <div class="plbar"><h2 style="margin:0;flex:1;font-size:16px" data-pc="collection:${c.id}" title="Right-click: name, description, image …">${ro ? '🔒 ' : ''}${esc(c.title)} <small class="hint">${COL.items.length} ${isA ? 'albums' : 'artists'}</small></h2></div>
+    ${ro ? '<div class="hint" style="margin-bottom:8px">Smart collection – maintained by Plex according to rules; its entries are read-only here. Name, description, image and rules: right-click the name.</div>' : ''}
     <div class="plbar"><input type="search" id="c-q" placeholder="In dieser Collection suchen …" style="flex:1;max-width:520px" value="${esc(COL.q || '')}"><span class="hint" id="c-qn"></span>
       ${ro ? '' : '<span style="flex:1"></span><button id="c-del" class="danger" disabled>Remove selected</button>'}</div>
     <table><thead><tr>${ro ? '' : '<th style="width:28px"><input type="checkbox" id="c-all" title="Select all shown"></th>'}<th></th><th>${isA ? 'Album' : 'Artist'}</th>${isA ? '<th>Artists</th><th>Year</th><th>Tracks</th>' : '<th>Albums</th>'}<th></th></tr></thead><tbody>
@@ -1208,13 +1393,24 @@ const cov = (kind, id, size, round) => (SESSION && id)
   ? `<img class="cov${round?' round':''}" width="${size}" height="${size}" style="width:${size}px;height:${size}px" data-src="/img/${kind}/${id}?k=${encodeURIComponent(SESSION)}&w=${size*2}" alt="">` : '';
 const covq = (kind, o, size, round) => SESSION
   ? `<img class="cov${round?' round':''}" width="${size}" height="${size}" style="width:${size}px;height:${size}px" data-src="/img/q/${kind}?k=${encodeURIComponent(SESSION)}&w=${size*2}${o.n != null ? '&n=' + encodeURIComponent(o.n) : ''}${o.s ? '&s=' + encodeURIComponent(o.s) : ''}${o.rk ? '&rk=' + o.rk : ''}" alt="">` : '';
+/* Fehlt ein Bild ganz (Plex hat keins, bei Artists auch kein Cover eines Releases als Ersatz), erscheint als allerletzte Rueckfallebene ein Symbolbild. Es bleibt dasselbe img-Element mit data-src: Linksklick oeffnet die Seite, Rechtsklick die Bildauswahl. */
+const PH_SVG = {
+  artist: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#8a8f98" fill-opacity=".18"/><circle cx="50" cy="38" r="17" fill="#8a8f98" fill-opacity=".75"/><path d="M16 92c0-20 15-33 34-33s34 13 34 33z" fill="#8a8f98" fill-opacity=".75"/></svg>',
+  album: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#8a8f98" fill-opacity=".18"/><circle cx="50" cy="50" r="36" fill="#8a8f98" fill-opacity=".75"/><circle cx="50" cy="50" r="24" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><circle cx="50" cy="50" r="11" fill="#fff" fill-opacity=".55"/><circle cx="50" cy="50" r="3" fill="#8a8f98"/></svg>'};
+function phCover(im){
+  im.onerror = null; const k = /\/img\/(?:q\/)?artist\b/.test(im.dataset.src || '') ? 'artist' : 'album';
+  im.style.visibility = ''; im.classList.add('ph');
+  if(/\/img\/(?:q\/)?(?:artist|album|track)\b/.test(im.dataset.src || '')) im.title = 'No picture – click: open page, right-click: choose picture';
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PH_SVG[k]);
+}
+function reloadCov(im){ im.classList.remove('ph'); im.removeAttribute('title'); im.style.visibility = ''; im.onerror = () => phCover(im); im.src = im.dataset.src + '&v=' + Date.now(); }
 /* Bilder werden nur bei Sichtbarkeit und hoechstens 4 gleichzeitig geladen, damit die Seite nie blockiert */
 const IMGQ = []; let imgActive = 0;
 function pumpImg(){
   while(imgActive < 6 && IMGQ.length){
     const im = IMGQ.shift(); if(!im.isConnected || im.getAttribute('src') || (im.dataset.pre && $('yir').hidden)) continue; imgActive++;
     const done = () => { imgActive--; pumpImg(); };
-    im.onload = done; im.onerror = () => { im.style.visibility = 'hidden'; done(); };
+    im.onload = done; im.onerror = () => { im.onload = null; phCover(im); done(); };
     im.src = im.dataset.src; }
 }
 const imgIO = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ imgIO.unobserve(e.target); IMGQ.push(e.target); pumpImg(); } }), {rootMargin: '150px'});
@@ -1228,7 +1424,7 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if(n.node
 function refreshImgNow(kind, id){
   if(!SESSION || id == null) return;
   call('POST', '/api/image/refresh', {kind, id}).then(() => {
-    document.querySelectorAll(`img.cov[data-src*="/img/${kind}/${id}?"]`).forEach(im => { im.style.visibility = ''; im.src = im.dataset.src + '&v=' + Date.now(); });
+    document.querySelectorAll(`img.cov[data-src*="/img/${kind}/${id}?"]`).forEach(im => reloadCov(im));
   }).catch(() => {});
 }
 async function openArtistImg(e, kind = 'artist'){
@@ -1243,7 +1439,7 @@ async function openArtistImg(e, kind = 'artist'){
     b.className = 'hint'; b.textContent = 'Applying image …';
     try{
       await call('POST', AL ? '/api/album/image' : '/api/artist/image', Object.assign({id: e.art}, payload));
-      document.querySelectorAll(`img.cov[data-src*="/img/${kind}/${e.art}?"]`).forEach(im => { im.style.visibility = ''; im.src = im.dataset.src + '&v=' + Date.now(); });
+      document.querySelectorAll(`img.cov[data-src*="/img/${kind}/${e.art}?"]`).forEach(im => reloadCov(im));
       if(!AL) document.getElementById('aimgw')?.classList.remove('fb'); note(AL ? 'Cover changed.' : 'Artist image changed.'); close();
     }catch(err){ b.className = ''; note('Could not set the image: ' + err.message, 5000); openArtistImg(e); }
   };
@@ -1261,7 +1457,7 @@ async function openArtistImg(e, kind = 'artist'){
   
   if(r.newest && !AL) h += `<h4>Last resort</h4><div style="display:flex;gap:10px;align-items:center"><button class="cand" data-nw="1" title="Upload cover as artist image to Plex" style="padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer"><img src="/img/album/${r.newest.id}?k=${k}&w=256" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:6px;display:block"></button><span>Cover of the latest release${r.newest.name ? ' („' + esc(r.newest.name) + '“)' : ''} use as artist image in Plex</span></div>`;
   const gq = encodeURIComponent(AL ? (r.query || r.name || e.name) : (r.name || e.name));
-  h += '<h4>Your own image</h4><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="text" id="aid-url" placeholder="Paste image URL (https://…)" style="flex:1;min-width:240px;font-size:14px;padding:6px 10px"><button id="aid-go">Use URL</button></div>'
+  h += '<h4>Your own image</h4><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="text" id="aid-url" placeholder="Paste image address (https://…)" style="flex:1;min-width:240px;font-size:14px;padding:6px 10px"><button id="aid-go">Use address</button></div>'
      + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input type="file" id="aid-file" accept="image/*"><a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=' + gq + '">Open Google image search ↗</a></div>'
      + '<div class="hint" style="margin-top:6px">Google offers no freely usable interface. On Google, right-click the image you want → “Copy image address” and paste it here – or save the image and select it above.</div>';
   b.className = ''; b.innerHTML = h;
@@ -1466,7 +1662,11 @@ async function loadLSort(){      /* im Programm gespeichert (Datei), ausserhalb 
   try { if(SESSION) { const pr = await call('GET', '/api/prefs'); applyLSort(pr.libsort); } else applyLSort(JSON.parse(localStorage.getItem('libsort'))); } catch(e){}
 }
 let HOMEHIDE = false;
-async function loadHomePref(){ try { if(SESSION) HOMEHIDE = !!(await call('GET', '/api/prefs')).homehide; else HOMEHIDE = localStorage.getItem('homehide') === '1'; } catch(e){} $('homehide').checked = HOMEHIDE; $('homebody').classList.toggle('hideempty', HOMEHIDE); }
+async function loadHomePref(){ try { if(SESSION){ const pf = await call('GET', '/api/prefs'); HOMEHIDE = !!pf.homehide; YTIPHIDE = +pf.ytiphide || 0; } else { HOMEHIDE = localStorage.getItem('homehide') === '1'; YTIPHIDE = +localStorage.getItem('ytiphide') || 0; } } catch(e){} applyYTip(); $('homehide').checked = HOMEHIDE; $('homebody').classList.toggle('hideempty', HOMEHIDE); }
+let YTIPHIDE = 0;
+const yTipWindow = () => { const d = new Date(); return d.getMonth() === 0 && d.getDate() >= 7; };      /* 7.–31. Januar: Jahresfilter der Smart Collections in Plex anpassen */
+function applyYTip(){ const w = yTipWindow(); $('ytipwrap').style.display = w ? 'flex' : 'none'; $('ytiphide').checked = YTIPHIDE === new Date().getFullYear(); $('homebody').classList.toggle('showytip', w && !$('ytiphide').checked); }
+$('ytiphide').onchange = () => { YTIPHIDE = $('ytiphide').checked ? new Date().getFullYear() : 0; applyYTip(); try { if(SESSION) call('POST', '/api/prefs', {ytiphide: YTIPHIDE}).catch(() => {}); else localStorage.setItem('ytiphide', String(YTIPHIDE)); } catch(e){} };
 $('homehide').onchange = () => { HOMEHIDE = $('homehide').checked; $('homebody').classList.toggle('hideempty', HOMEHIDE); try { if(SESSION) call('POST', '/api/prefs', {homehide: HOMEHIDE}).catch(() => {}); else localStorage.setItem('homehide', HOMEHIDE ? '1' : '0'); } catch(e){} };
 const saveLSort = () => { try { if(SESSION) call('POST', '/api/prefs', {libsort: LSORT}).catch(() => {}); else localStorage.setItem('libsort', JSON.stringify(LSORT)); } catch(e){} };
 const libHide = () => { try { return localStorage.getItem('libhide') === '1'; } catch(e){ return false; } };
@@ -2596,7 +2796,7 @@ async function refreshThumbs(manual, silent){
   try {
     const r = await call('POST', '/api/thumbs/refresh', {});
     if(r.artists || r.albums){
-      document.querySelectorAll('img.cov[src]').forEach(im => { const u = im.getAttribute('src').replace(/&_r=\d+/, ''); im.src = u + '&_r=' + Date.now(); });
+      document.querySelectorAll('img.cov[src]').forEach(im => { if(im.classList.contains('ph')) return reloadCov(im); const u = im.getAttribute('src').replace(/&_r=\d+/, ''); im.src = u + '&_r=' + Date.now(); });
     }
     if(manual && !silent) note(r.busy ? 'Update already in progress' : (r.artists || r.albums) ? `${r.artists} artist images and ${r.albums} covers updated` : 'All images are up to date', 4000);
     return r;
@@ -2758,9 +2958,10 @@ async function renderHome(){
   const HCN = {neu: 'new release', fav: 'favorite album', jub: 'anniversar'};
 
   const rowH = (k, label, hc) => { const c = (hc.coll || {})[k] || {items: []};
-    return `<h3>${esc(c.title || label)}</h3>` + (c.items.length
+    return `<h3>${esc(c.title || label)}${c.title && k !== 'fav' ? `<a class="yfix" href="${esc(c.web || '#')}" target="_blank" rel="noopener noreferrer" title="Open the collection in the Plex Web App">Edit year filter in Plex</a>` : ''}</h3>` + (c.items.length
       ? `<div class="hgrid">${c.items.map(a => `<div class="simc">${cov('album', a.alb, 220)}${TPLAY(a.bid)}<div class="simt">${bLnk(a.album, a.bid)}</div><div class="sims">${aLnk(a.artist)}${a.year ? ' · ' + a.year : ''}</div></div>`).join('')}</div>`
-      : `<div class="empty">${c.title ? 'The collection is empty.' : `No collection “${esc(label)}” found in Plex.<br>The home page looks for an album collection whose name contains “${HCN[k]}”. You can create one in the library’s album view via the plus, or – for changing entries – as a smart collection with random sort order in the Plex Web App (guide in the “Collections” tab).`}</div>`) ; };
+      : c.title ? '<div class="empty">The collection is empty.</div>'
+      : `<div class="empty">No collection “${esc(label)}” found in Plex.<br>The home page looks for an album collection whose name contains “${HCN[k]}”. The guide below shows how to create it as a smart collection.</div><div class="hcact"><a class="btn hcsmart" href="#" target="_blank" rel="noopener noreferrer">Create smart collection ↗</a></div>${colTips(k, label)}`); };
   const plH = pl => { const top5 = pl.slice(0, 5); return '<h3>Your playlists</h3>' + (top5.length
     ? `<div class="hplgrid">${top5.map(p => `<div class="hpl" data-pl="${p.id}">${cov('playlist', p.id, 48)}<span style="min-width:0;flex:1"><b>${esc(p.title)}</b><small>${p.count} Tracks</small></span><button class="play" data-hppl="${p.id}" title="Play playlist">▶</button></div>`).join('')}</div>`
     : '<div class="empty">No playlists</div>'); };
@@ -2814,7 +3015,7 @@ async function renderHome(){
   PL.list = pls.length ? pls : PL.list;
   paint('pl', plH(pls), el => { el.querySelectorAll('button[data-hppl]').forEach(b => b.onclick = ev => { ev.stopPropagation(); playPlaylistById(b.dataset.hppl); }); el.querySelectorAll('.hpl').forEach(e2 => e2.onclick = async () => { showTab('pl'); await loadPlaylists(); PL.creating = false; openPlaylist(e2.dataset.pl); }); });
   if(hc.err){ ['neu', 'fav', 'jub'].forEach(k => fail(k, hc.err)); }
-  else { ['neu', 'fav', 'jub'].forEach(k => paint(k, rowH(k, {neu: 'New releases', fav: 'Favorite albums', jub: 'Anniversaries'}[k], hc)));
+  else { ['neu', 'fav', 'jub'].forEach(k => paint(k, rowH(k, {neu: 'New releases', fav: 'Favorite albums', jub: 'Anniversaries'}[k], hc), homeSmartLinks));
     const er = $('hs-err'); if(er){ er.hidden = !(hc.coll || {}).err; er.textContent = (hc.coll || {}).err ? 'Collections could not be loaded: ' + hc.coll.err : ''; } }
   yirPaintRow();
   if(!renderHome.prefs){ renderHome.prefs = true; loadHomePref(); }
@@ -2854,16 +3055,16 @@ document.body.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files
 /* ---------- Deine musikalische Reise (Jahresrückblick) ---------- */
 const YIR = {now: '', idx: {}, cur: null, sig: '', p: null};
 const YIR_MIN = 200;                   /* mindestens so viele Plays im Kalenderjahr, damit eine Kachel entsteht */
-const YT = {head: 'Your musical journey', stand: 'As of', recalc: 'Recalculate', exp: 'Export as JPG', back: '← Back',
-  all: 'Overall', allsub: 'all release years', newsub: 'New releases', art: 'Artists', rel: 'Releases', trk: 'Tracks',
-  plays: 'Plays', time: 'Listening time', artists: 'Artists', tracks: 'Tracks', albums: 'Album', avg: 'Ø plays/day',
+const YT = {head: 'My Musical Journey', mid: 'Now and Then: Top Picks by Period', stand: 'As of', recalc: 'Recalculate', exp: 'Export as JPG', back: '← Back',
+  all: 'Overall', art: 'Top Artists', rel: 'Top Releases', trk: 'Top Tracks', relk: 'Releases',
+  plays: 'Plays', time: 'Listening time', artists: 'Artists', tracks: 'Tracks', avg: 'Ø plays/day',
   heat: 'When do you listen? (weekday × time of day)', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], more: 'more', dec: 's',
-  noyear: 'plays without release year', gone: 'No longer in Plex', none: 'No plays', busy: 'Calculating …',
+  gone: 'No longer in Plex', none: 'No plays', busy: 'Calculating …',
   expbusy: 'Creating JPG …', experr: 'Export failed', recalcok: 'Recalculated', fail: 'Your musical journey could not be loaded',
-  tip: 'Open', intro: 'Permanently saved – only plays from this calendar year'};
-const YE = {head: 'Your musical journey', stand: 'As of', all: 'Overall', allsub: 'all release years', newsub: 'new releases', art: 'Artists', rel: 'Releases', trk: 'Tracks',
-  plays: 'Plays', time: 'Listening time', artists: 'Artists', tracks: 'Tracks', albums: 'Albums', avg: 'Avg. plays/day',
-  heat: 'When do you listen? (weekday × hour)', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], dec: 's', noyear: 'plays without release year'};
+  tip: 'Open'};
+const YE = {head: 'My Musical Journey', mid: 'Now and Then: Top Picks by Period', stand: 'As of', all: 'Overall', art: 'Top Artists', rel: 'Top Releases', trk: 'Top Tracks', relk: 'Releases',
+  plays: 'Plays', time: 'Listening time', artists: 'Artists', tracks: 'Tracks', avg: 'Avg. plays/day',
+  heat: 'When do you listen? (weekday × hour)', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], dec: 's'};
 const YQR = {n: 35, d: 'M1 1h7v1h-7zM9 1h3v1h-3zM17 1h1v1h-1zM20 1h3v1h-3zM24 1h1v1h-1zM27 1h7v1h-7zM1 2h1v1h-1zM7 2h1v1h-1zM9 2h4v1h-4zM15 2h1v1h-1zM17 2h2v1h-2zM22 2h1v1h-1zM24 2h2v1h-2zM27 2h1v1h-1zM33 2h1v1h-1zM1 3h1v1h-1zM3 3h3v1h-3zM7 3h1v1h-1zM10 3h6v1h-6zM19 3h3v1h-3zM23 3h1v1h-1zM25 3h1v1h-1zM27 3h1v1h-1zM29 3h3v1h-3zM33 3h1v1h-1zM1 4h1v1h-1zM3 4h3v1h-3zM7 4h1v1h-1zM9 4h1v1h-1zM11 4h2v1h-2zM19 4h1v1h-1zM27 4h1v1h-1zM29 4h3v1h-3zM33 4h1v1h-1zM1 5h1v1h-1zM3 5h3v1h-3zM7 5h1v1h-1zM10 5h2v1h-2zM17 5h3v1h-3zM25 5h1v1h-1zM27 5h1v1h-1zM29 5h3v1h-3zM33 5h1v1h-1zM1 6h1v1h-1zM7 6h1v1h-1zM14 6h1v1h-1zM16 6h3v1h-3zM22 6h2v1h-2zM25 6h1v1h-1zM27 6h1v1h-1zM33 6h1v1h-1zM1 7h7v1h-7zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM23 7h1v1h-1zM25 7h1v1h-1zM27 7h7v1h-7zM9 8h2v1h-2zM13 8h1v1h-1zM16 8h3v1h-3zM20 8h1v1h-1zM25 8h1v1h-1zM1 9h1v1h-1zM3 9h2v1h-2zM6 9h3v1h-3zM11 9h2v1h-2zM15 9h5v1h-5zM21 9h5v1h-5zM27 9h1v1h-1zM30 9h1v1h-1zM32 9h2v1h-2zM5 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM17 10h5v1h-5zM24 10h1v1h-1zM27 10h2v1h-2zM30 10h4v1h-4zM2 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h3v1h-3zM14 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM21 11h1v1h-1zM23 11h2v1h-2zM26 11h5v1h-5zM32 11h2v1h-2zM1 12h3v1h-3zM5 12h2v1h-2zM8 12h1v1h-1zM13 12h1v1h-1zM18 12h1v1h-1zM20 12h2v1h-2zM28 12h1v1h-1zM30 12h1v1h-1zM33 12h1v1h-1zM2 13h1v1h-1zM7 13h2v1h-2zM10 13h1v1h-1zM12 13h1v1h-1zM15 13h3v1h-3zM20 13h1v1h-1zM23 13h4v1h-4zM28 13h3v1h-3zM4 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM11 14h2v1h-2zM15 14h1v1h-1zM21 14h3v1h-3zM25 14h1v1h-1zM28 14h1v1h-1zM30 14h1v1h-1zM32 14h1v1h-1zM3 15h3v1h-3zM7 15h3v1h-3zM11 15h2v1h-2zM15 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM27 15h1v1h-1zM29 15h1v1h-1zM31 15h1v1h-1zM2 16h2v1h-2zM5 16h2v1h-2zM8 16h2v1h-2zM12 16h5v1h-5zM22 16h1v1h-1zM24 16h1v1h-1zM26 16h2v1h-2zM29 16h3v1h-3zM3 17h1v1h-1zM7 17h2v1h-2zM10 17h1v1h-1zM13 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM21 17h4v1h-4zM26 17h2v1h-2zM29 17h3v1h-3zM2 18h4v1h-4zM10 18h1v1h-1zM12 18h5v1h-5zM20 18h2v1h-2zM23 18h5v1h-5zM29 18h2v1h-2zM32 18h2v1h-2zM3 19h3v1h-3zM7 19h4v1h-4zM13 19h4v1h-4zM19 19h1v1h-1zM21 19h2v1h-2zM25 19h5v1h-5zM31 19h2v1h-2zM1 20h1v1h-1zM3 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM18 20h3v1h-3zM24 20h2v1h-2zM29 20h1v1h-1zM32 20h1v1h-1zM2 21h1v1h-1zM5 21h1v1h-1zM7 21h8v1h-8zM16 21h2v1h-2zM22 21h1v1h-1zM30 21h2v1h-2zM33 21h1v1h-1zM1 22h6v1h-6zM8 22h3v1h-3zM12 22h1v1h-1zM16 22h2v1h-2zM22 22h1v1h-1zM24 22h1v1h-1zM26 22h2v1h-2zM31 22h1v1h-1zM33 22h1v1h-1zM7 23h3v1h-3zM11 23h1v1h-1zM13 23h1v1h-1zM15 23h2v1h-2zM18 23h2v1h-2zM21 23h2v1h-2zM24 23h5v1h-5zM32 23h2v1h-2zM2 24h1v1h-1zM5 24h2v1h-2zM8 24h1v1h-1zM11 24h2v1h-2zM14 24h1v1h-1zM16 24h1v1h-1zM19 24h2v1h-2zM25 24h1v1h-1zM27 24h4v1h-4zM32 24h2v1h-2zM1 25h1v1h-1zM3 25h1v1h-1zM6 25h3v1h-3zM10 25h2v1h-2zM15 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM23 25h8v1h-8zM9 26h1v1h-1zM13 26h1v1h-1zM16 26h2v1h-2zM19 26h4v1h-4zM25 26h1v1h-1zM29 26h2v1h-2zM1 27h7v1h-7zM9 27h1v1h-1zM11 27h5v1h-5zM18 27h4v1h-4zM24 27h2v1h-2zM27 27h1v1h-1zM29 27h1v1h-1zM32 27h1v1h-1zM1 28h1v1h-1zM7 28h1v1h-1zM9 28h1v1h-1zM12 28h2v1h-2zM16 28h4v1h-4zM21 28h2v1h-2zM24 28h2v1h-2zM29 28h3v1h-3zM33 28h1v1h-1zM1 29h1v1h-1zM3 29h3v1h-3zM7 29h1v1h-1zM10 29h2v1h-2zM14 29h7v1h-7zM22 29h8v1h-8zM31 29h2v1h-2zM1 30h1v1h-1zM3 30h3v1h-3zM7 30h1v1h-1zM9 30h4v1h-4zM17 30h1v1h-1zM21 30h4v1h-4zM28 30h1v1h-1zM30 30h1v1h-1zM33 30h1v1h-1zM1 31h1v1h-1zM3 31h3v1h-3zM7 31h1v1h-1zM9 31h2v1h-2zM15 31h5v1h-5zM21 31h1v1h-1zM23 31h1v1h-1zM27 31h2v1h-2zM31 31h1v1h-1zM1 32h1v1h-1zM7 32h1v1h-1zM11 32h2v1h-2zM15 32h1v1h-1zM18 32h1v1h-1zM23 32h3v1h-3zM27 32h3v1h-3zM33 32h1v1h-1zM1 33h7v1h-7zM9 33h1v1h-1zM13 33h3v1h-3zM17 33h2v1h-2zM20 33h1v1h-1zM22 33h1v1h-1zM27 33h1v1h-1zM29 33h1v1h-1zM31 33h1v1h-1z'};
 const yirTick = () => new Promise(r => setTimeout(r, 0));
 const yirDays = (y, stand, final) => { const end = final ? `${y}-12-31` : (stand < `${y}-12-31` ? stand : `${y}-12-31`); return Math.max(1, Math.round((new Date(end + 'T00:00:00') - new Date(`${y}-01-01T00:00:00`)) / 864e5) + 1); };
@@ -2941,7 +3142,7 @@ function yirPresent(){
 function yirPageHtml(d, o){
   const X = !!o.exp, L = X ? {...YT, ...YE} : YT, loc = X ? 'en-US' : 'de-DE', nf = n => Math.round(n).toLocaleString(loc);
   const P = X ? null : yirPresent();
-  const lab = c => c.k === 'all' ? [L.all, L.allsub] : c.k === 'y' ? [String(c.from), L.newsub] : [c.from === c.to ? String(c.from) : (c.to === c.from + 9 ? `${c.from}${L.dec}` : `${c.from}–${c.to}`), ''];
+  const lab = c => c.k === 'all' ? L.all : c.k === 'y' ? String(c.from) : (c.from === c.to ? String(c.from) : (c.to === c.from + 9 ? `${c.from}${L.dec}` : `${c.from}–${c.to}`));
   const cov = (kind, o2) => X ? `<img class="cov${kind === 'artist' ? ' round' : ''}" width="34" height="34" data-src="/img/q/${kind}?k=${encodeURIComponent(SESSION)}&w=68${o2.n != null ? '&n=' + encodeURIComponent(o2.n) : ''}${o2.s ? '&s=' + encodeURIComponent(o2.s) : ''}${o2.rk ? '&rk=' + o2.rk : ''}" alt="">` : covq(kind, o2, 34, kind === 'artist');
   const li = (e, i, kind, cm) => {
     const max = cm[0].n || 1, name = esc(e.name), sub = e.sub ? esc(e.sub) : '';
@@ -2953,16 +3154,15 @@ function yirPageHtml(d, o){
   };
   const box = (c, ci, kind, title) => `<div class="ybox"><h4>${title}</h4><ol>${c[kind].map((e, i) => li(e, i, kind, c[kind])).join('')}</ol>${X || !c[kind].length ? '' : `<a href="#" class="ymore" data-yc="${ci}" data-yk="${kind}">${L.more}</a>`}</div>`;
   const ds = new Date(d.stand + 'T00:00:00'), dstr = X ? ds.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : ds.toLocaleDateString('en-GB');
-  const k = d.kpi, kp = [[L.plays, nf(k.plays)], [L.time, k.ms ? fmtTime(k.ms) : '–'], [L.artists, nf(k.artists)], [L.tracks, nf(k.tracks)], [L.albums, nf(k.albums)], [L.avg, k.avg.toFixed(1).replace('.', X ? '.' : ',')]];
-  const cols = d.cols.map((c, ci) => { const [t, s] = lab(c); return `<section class="ycol"><h3>${t}${s ? `<span>${s}</span>` : ''}</h3>${box(c, ci, 'art', L.art)}${box(c, ci, 'rel', L.rel)}${box(c, ci, 'trk', L.trk)}</section>`; });
+  const k = d.kpi, kp = [[L.plays, nf(k.plays)], [L.time, k.ms ? fmtTime(k.ms) : '–'], [L.artists, nf(k.artists)], [L.relk, nf(k.albums)], [L.tracks, nf(k.tracks)], [L.avg, k.avg.toFixed(1).replace('.', X ? '.' : ',')]];
+  const cols = d.cols.map((c, ci) => { const t = lab(c); return `<section class="ycol"><h3>${t}</h3>${box(c, ci, 'art', L.art)}${box(c, ci, 'rel', L.rel)}${box(c, ci, 'trk', L.trk)}</section>`; });
   const {per, sizes} = yirSizes(cols.length); let pos = 0, rows = '';
   for(const sz of sizes){ rows += `<div class="yrow">${cols.slice(pos, pos + sz).join('')}</div>`; pos += sz; }
   const hmx = Math.max(1, ...d.heat.flat());
   let heat = '<div></div>' + Array.from({length: 24}, (_, i) => `<div class="h">${i % 3 === 0 ? i : ''}</div>`).join('');
   L.days.forEach((dn, i) => { heat += `<div class="d">${dn}</div>` + d.heat[i].map(v => `<div class="c" style="opacity:${v ? Math.max(.08, v / hmx).toFixed(2) : .04}"></div>`).join(''); });
-  const nyr = d.noyear ? `<div class="ynote">${nf(d.noyear)} ${L.noyear}</div>` : '';
-  const head = X ? '' : `<div class="ybar"><button id="yback">${YT.back}</button><span class="hint">${YT.intro}</span><span style="flex:1"></span><button id="yrecalc">${YT.recalc}</button><button id="yexp" class="primary">${YT.exp}</button></div>`;
-  return head + `<div class="yh"><h1>${L.head} ${d.year}</h1><span>${L.stand}${X ? ' ' : ': '}${dstr}</span></div><div class="ykpis">${kp.map(([l, v]) => `<div class="ykpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div><div class="ycols" style="--per:${per}">${rows}</div><div class="yheat"><h4>${L.heat}</h4><div class="heat">${heat}</div></div>${nyr}`;
+  const head = X ? '' : `<div class="ybar"><button id="yback">${YT.back}</button><span style="flex:1"></span><button id="yrecalc">${YT.recalc}</button><button id="yexp" class="primary">${YT.exp}</button></div>`;
+  return head + `<div class="yh"><h1>${L.head} ${d.year}</h1><span>${L.stand}${X ? ' ' : ': '}${dstr}</span></div><div class="yheat"><h4>${L.heat}</h4><div class="heat">${heat}</div></div><div class="ykpis">${kp.map(([l, v]) => `<div class="ykpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div><h2 class="ymid">${L.mid}</h2><div class="ycols" style="--per:${per}">${rows}</div>`;
 }
 const YIR_CSS = `
 .yw{color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -2970,9 +3170,13 @@ const YIR_CSS = `
 .yw .yh{display:flex;align-items:baseline;gap:18px;margin:6px 0 4px;flex-wrap:wrap}
 .yw .yh h1{margin:0;font-size:46px;font-style:italic;letter-spacing:.5px;display:block}
 .yw .yh span{color:var(--mute);font-size:17px}
-.yw .ykpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:16px 0 26px}
+.yw .ykpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:14px 0 26px}
 .yw .ykpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .yw .ykpi b{display:block;font-size:24px}.yw .ykpi span{color:var(--mute);font-size:13px}
+.yw .ykpi{background:color-mix(in srgb,var(--acc) 24%,var(--card));border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.yw .ykpi:nth-child(3n+2){background:color-mix(in srgb,#9b6bd6 24%,var(--card));border-color:color-mix(in srgb,#9b6bd6 45%,var(--line))}
+.yw .ykpi:nth-child(3n){background:color-mix(in srgb,#e0805a 24%,var(--card));border-color:color-mix(in srgb,#e0805a 45%,var(--line))}
+.yw .ymid{text-align:center;font-size:26px;font-style:italic;font-weight:600;margin:6px 0 18px}
 .yw .ycols{display:flex;flex-direction:column;gap:6px}
 .yw .yrow{display:flex;justify-content:center;gap:18px;align-items:flex-start;flex-wrap:wrap}
 .yw .ycol{flex:0 0 calc((100% - (var(--per) - 1) * 18px) / var(--per));min-width:0}
@@ -2991,11 +3195,10 @@ const YIR_CSS = `
 .yw .ybox .nm small{display:block;color:var(--mute);font-size:12px;margin:0;overflow:hidden;text-overflow:ellipsis}
 .yw .ybox .ct{font-weight:600;font-variant-numeric:tabular-nums;font-size:14px}
 .yw .ymore{display:block;text-align:right;font-size:12px;padding:2px 6px 0;color:var(--acc)}
-.yw .yheat{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.yw .yheat{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .yw .yheat h4{margin:0 0 10px;font-size:14px}
 .yw .heat{display:grid;grid-template-columns:34px repeat(24,1fr);gap:3px;font-size:11px;color:var(--mute)}
 .yw .heat .c{height:24px;border-radius:3px;background:var(--acc)}.yw .heat .h{text-align:center}.yw .heat .d{align-self:center}
-.yw .ynote{margin-top:14px;color:var(--mute);font-size:13px}
 .yw .ybar{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
 @media(max-width:1000px){.yw .ykpis{grid-template-columns:repeat(3,1fr)}.yw .ycol{flex-basis:100%}}
 .yw.yx{padding:44px 56px 40px}
@@ -3820,6 +4023,199 @@ def coll_create(kind, title, rks):
         coll_add(cid, rks[50:])
     _TTL.clear()
     return {"id": cid}
+
+
+# ---------- Playlists und Collections: Popup (Name, Beschreibung, Bild, Regeln, Loeschen) und Erstellen-Fenster ----------
+_PC_KINDS = ("playlist", "collection")
+_SF_LEVEL = {"artist": 8, "album": 9, "track": 10}
+_SF_TAGS = ("genre", "style", "mood", "country", "label", "collection")
+
+
+def _pc_meta(kind, id_):
+    b, t = conn()
+    if kind not in _PC_KINDS:
+        raise RuntimeError("Unbekannte Art.")
+    path = f"/playlists/{int(id_)}" if kind == "playlist" else f"/library/metadata/{int(id_)}"
+    m = (api(b, t, path).get("Metadata") or [None])[0]
+    if not m:
+        raise RuntimeError("Eintrag nicht gefunden.")
+    return b, t, m
+
+
+def smart_rules(content, sec=None):
+    """Filterregeln einer Smart Playlist/Collection aus der Filter-Adresse von Plex in eine lesbare Liste uebersetzen.
+    Unbekanntes bleibt als Rohwert stehen (nichts erfinden). Rueckgabe: {'type','sort','limit','rules':[...]}."""
+    q = content.split("?", 1)[1] if content and "?" in content else ""
+    out = {"type": None, "sort": None, "limit": None, "rules": [], "raw": content or ""}
+    tags = {}
+    def tagname(level, field, val):
+        key = (level, field)
+        if key not in tags:
+            tags[key] = {}
+            try:
+                b, t = conn()
+                for d in api(b, t, f"/library/sections/{sec or STATE['section']}/{field}", type=_SF_LEVEL.get(level, 8)).get("Directory", []):
+                    tags[key][str(d.get("key"))] = d.get("title", "")
+            except Exception:
+                pass
+        return tags[key].get(str(val), str(val))
+    for k, v in urllib.parse.parse_qsl(q, keep_blank_values=True):
+        if k == "type":
+            out["type"] = {"8": "artist", "9": "album", "10": "track"}.get(v, v)
+        elif k == "sort":
+            out["sort"] = v
+        elif k == "limit":
+            out["limit"] = v
+        elif k == "push":
+            out["rules"].append({"t": "open"})
+        elif k == "pop":
+            out["rules"].append({"t": "close"})
+        elif k in ("and", "or"):
+            out["rules"].append({"t": k})
+        elif k in ("includeCollections", "includeExternalMedia", "includeGuids", "includeAdvanced", "X-Plex-Token"):
+            continue
+        else:
+            op = "eq"
+            for suf, o in ((">>", "gte"), ("<<", "lte"), ("!", "ne")):
+                if k.endswith(suf):
+                    k, op = k[:-len(suf)], o
+                    break
+            level, field = (k.split(".", 1) if "." in k else ("", k))
+            vals = [x for x in v.split(",") if x != ""] or [v]
+            if field in _SF_TAGS:
+                vals = [tagname(level or out["type"] or "artist", field, x) for x in vals]
+            if field in ("title", "summary"):       # Textfelder: einfaches "=" bedeutet bei Plex "enthaelt", "==" genau
+                if op == "eq":
+                    op = "is" if v.startswith("=") else "contains"
+                elif op == "ne":
+                    op = "ncontains"
+                vals = [v[1:] if v.startswith("=") else v]
+            out["rules"].append({"t": "rule", "level": level, "f": field, "op": op, "v": ", ".join(vals)})
+    return out
+
+
+def pc_info(kind, id_):
+    b, t, m = _pc_meta(kind, id_)
+    smart = str(m.get("smart") or "0") in ("1", "true")
+    res = {"kind": kind, "id": str(int(id_)), "title": m.get("title", ""), "summary": m.get("summary", "") or "", "smart": smart}
+    if smart:
+        res["filter"] = smart_rules(m.get("content") or m.get("key") or "")
+    res["web"] = plexweb_url(kind, id_)
+    return res
+
+
+def pc_save(kind, id_, title=None, summary=None):
+    b, t, m = _pc_meta(kind, id_)
+    id_ = int(id_)
+    if title is not None and not title.strip():
+        raise RuntimeError("Leerer Name.")
+    if kind == "playlist":
+        ensure_backup()
+        kw = {}
+        if title is not None and title.strip() != m.get("title", ""):
+            kw["title"] = title.strip()
+        if summary is not None and summary != (m.get("summary") or ""):
+            kw["summary"] = summary
+        if kw:
+            api(b, t, f"/playlists/{id_}", method="PUT", **kw)
+    else:
+        kw = {"type": 18, "id": id_}
+        if title is not None and title.strip() != m.get("title", ""):
+            kw.update({"title.value": title.strip(), "title.locked": 1})
+        if summary is not None and summary != (m.get("summary") or ""):
+            kw.update({"summary.value": summary, "summary.locked": 1})
+        if len(kw) > 2:
+            api(b, t, f"/library/sections/{STATE['section']}/all", method="PUT", **kw)
+    _pc_changed(kind, id_)
+    return {"ok": True}
+
+
+def _pc_changed(kind, id_):
+    _TTL.clear()
+    HOME_PRE["pl"] = None
+    try:
+        for k in [k for k in PL_POSTER if k[0] == str(int(id_))]:
+            PL_POSTER.pop(k, None)
+        STATE["thumbs"].get("playlist", {}).pop(str(int(id_)), None)
+        for f in IMG_DIR.glob(f"{kind}_{int(id_)}_*.bin"):
+            f.unlink()
+    except Exception:
+        pass
+    IMG_FAIL.pop((kind, int(id_)), None)
+
+
+def pc_images(kind, id_):
+    b, t, m = _pc_meta(kind, id_)
+    plex, err = [], None
+    try:
+        mc = api(b, t, f"/library/metadata/{int(id_)}/posters")
+        for x in mc.get("Metadata") or mc.get("Directory") or []:
+            key = str(x.get("ratingKey") or x.get("key") or "")
+            th = x.get("thumb") or (x.get("key") if str(x.get("key") or "").startswith("/") else None)
+            plex.append({"key": key, "thumb": th, "selected": str(x.get("selected", "0")).lower() in ("1", "true"),
+                         "std": "composite" in key or "generated" in key})
+    except Exception as e:
+        err = str(e)
+    return {"name": m.get("title", ""), "plex": plex, "plex_err": err}
+
+
+def pc_set_image(kind, id_, key=None, url=None, data_b64=None):
+    b, t, m = _pc_meta(kind, id_)
+    _poster_put(b, t, id_, key, url, data_b64)
+    _pc_changed(kind, id_)
+    return {"ok": True, "v": int(time.time())}
+
+
+def pc_delete(kind, id_):
+    """Playlist bzw. Collection loeschen. Die Titel/Alben/Kuenstler*innen bleiben in der Bibliothek; Plex entfernt nur die Zusammenstellung."""
+    b, t, m = _pc_meta(kind, id_)
+    id_ = int(id_)
+    if kind == "playlist":
+        bk = ensure_backup()
+        api(b, t, f"/playlists/{id_}", method="DELETE")
+    else:
+        bk = None
+        api(b, t, f"/library/collections/{id_}", method="DELETE")
+    _pc_changed(kind, id_)
+    return {"ok": True, "backup": bk}
+
+
+def plexweb_url(kind=None, id_=None):
+    """Adresse in der Plex Web App (ohne Anmeldedaten): Detailseite eines Eintrags bzw. die Musikbibliothek."""
+    b, t = conn()
+    if not STATE["mid"]:
+        STATE["mid"] = api(b, t, "/")["machineIdentifier"]
+    root = b.rstrip("/") + "/web/index.html#!/server/" + STATE["mid"]
+    if kind == "playlist" and id_ is not None:
+        return root + "/details?key=" + urllib.parse.quote(f"/playlists/{int(id_)}", safe="")
+    if kind == "collection" and id_ is not None:
+        return root + "/details?key=" + urllib.parse.quote(f"/library/metadata/{int(id_)}", safe="")
+    return b.rstrip("/") + "/web/index.html#!/media/" + STATE["mid"] + "/com.plexapp.plugins.library?source=" + str(STATE["section"])
+
+
+def search_items(q):
+    """Suche nach Alben und Artists fuer das Erstellen-Fenster einer Collection (aus dem Bibliotheksindex im Speicher)."""
+    q = (q or "").strip().lower()
+    if len(q) < 2:
+        return {"albums": [], "artists": []}
+    ix = ensure_index(); lib = ix["lib"]
+    albs, arts = [], []
+    for (n, s), k in ix["bidx"].items():
+        if q in (n or "").lower() or q in (s or "").lower():
+            i = lib[ix["by_b"][k][0]].get("alb")
+            if i is not None:
+                albs.append({"id": str(i), "title": n or "", "artist": s or ""})
+                if len(albs) >= 30:
+                    break
+    for n, k in ix["aidx"].items():
+        if q in (n or "").lower():
+            i = lib[ix["by_a"][k][0]].get("art")
+            if i is not None:
+                arts.append({"id": str(i), "title": n or ""})
+                if len(arts) >= 30:
+                    break
+    albs.sort(key=lambda x: (x["title"].lower(), x["artist"].lower())); arts.sort(key=lambda x: x["title"].lower())
+    return {"albums": albs, "artists": arts}
 
 
 _PARTS = {}
@@ -6636,7 +7032,11 @@ def home_data(body):
                     items.append({"bid": bi, "alb": t.get("alb"), "album": t["album"], "artist": t["artist"], "year": t.get("year")})
                     if len(items) >= 8:
                         break
-                colls[name] = {"title": c.get("title"), "items": items}
+                try:
+                    web_ = plexweb_url("collection", int(c["ratingKey"]))
+                except Exception:
+                    web_ = ""
+                colls[name] = {"title": c.get("title"), "items": items, "web": web_}
         except Exception as e:
             colls["err"] = str(e)
     return {"tracks": tracks, "albums": albums, "artists": artists, "coll": colls, "tod": tod_info, "season": season_info}
@@ -7192,7 +7592,7 @@ def snap_on_exit():
 
 def handle(method, path, query, body):
     p = [x for x in path.split("/") if x]
-    if method != "GET" and p[:2] in (["api", "playlists"], ["api", "playlist-order"]):
+    if method != "GET" and p[:2] in (["api", "playlists"], ["api", "playlist-order"], ["api", "pc"]):
         HOME_PRE["pl"] = None      # Playlists geaendert: vorbereitete Liste der Startseite verwerfen
     if WARM_P1["on"] and p[:2] in (["api", "home"], ["api", "track"], ["api", "library"], ["api", "mix"]) and p not in (["api", "library", "update"],):
         wait_warm()
@@ -7233,6 +7633,11 @@ def handle(method, path, query, body):
             d["libsort"] = {v: {"k": str((ls.get(v) or {}).get("k") or "")[:20], "rev": bool((ls.get(v) or {}).get("rev"))} for v in ("trk", "alb", "art")}
         if "homehide" in body:
             d["homehide"] = bool(body.get("homehide"))
+        if "ytiphide" in body:      # Jahresfilter-Hinweis auf der Startseite: Jahr, fuer das er ausgeblendet wurde
+            try:
+                d["ytiphide"] = int(body.get("ytiphide") or 0)
+            except Exception:
+                d["ytiphide"] = 0
         if "clickq" in body:
             d["clickq"] = bool(body.get("clickq"))
         if body.get("clickm") in ("next", "end", "play"):      # Klick auf einen Titel: als Naechstes / ans Ende / sofort
@@ -7434,7 +7839,10 @@ def handle(method, path, query, body):
     if method == "POST" and p == ["api", "collections", "add"]:
         return coll_add(body["id"], [int(x) for x in body.get("rks") or []])
     if method == "POST" and p == ["api", "collections", "create"]:
-        return coll_create("artist" if body.get("kind") == "artist" else "album", body.get("title"), [int(x) for x in body.get("rks") or []])
+        r = coll_create("artist" if body.get("kind") == "artist" else "album", body.get("title"), [int(x) for x in body.get("rks") or []])
+        if (body.get("summary") or "").strip():
+            pc_save("collection", r["id"], None, body["summary"].strip())
+        return r
     if method == "GET" and p == ["api", "mix", "opts"]:
         return tod_mix_opts((query.get("kind") or ["tod"])[0] if isinstance(query, dict) else "tod")
     if method == "POST" and p == ["api", "mix", "opts"]:
@@ -7513,7 +7921,26 @@ def handle(method, path, query, body):
         home_prefetch_async()      # Startseite fuer den naechsten Besuch im Hintergrund vorbereiten
         return {"ok": True, "play": live_play(rk, dur)}
     if method == "POST" and p == ["api", "playlists", "create"]:
-        return pl_create(body.get("title"), body.get("rks") or [])
+        r = pl_create(body.get("title"), body.get("rks") or [])
+        if (body.get("summary") or "").strip():
+            pc_save("playlist", r["id"], None, body["summary"].strip())
+        return r
+    if method == "GET" and p == ["api", "plexweb"]:
+        return {"url": plexweb_url()}
+    if method == "GET" and p == ["api", "search-items"]:
+        return search_items(query.get("q", [""])[0])
+    if len(p) >= 4 and p[:2] == ["api", "pc"] and p[2] in _PC_KINDS:
+        k, i = p[2], p[3]
+        if method == "GET" and len(p) == 4:
+            return pc_info(k, i)
+        if method == "GET" and len(p) == 5 and p[4] == "images":
+            return pc_images(k, i)
+        if method == "POST" and len(p) == 5 and p[4] == "save":
+            return pc_save(k, i, body.get("title"), body.get("summary"))
+        if method == "POST" and len(p) == 5 and p[4] == "image":
+            return pc_set_image(k, i, body.get("key"), body.get("url"), body.get("data"))
+        if method == "POST" and len(p) == 5 and p[4] == "delete":
+            return pc_delete(k, i)
     if method == "POST" and len(p) == 4 and p[:2] == ["api", "playlists"]:
         pid, act = str(int(p[2])), p[3]
         b, t = conn()
@@ -7617,7 +8044,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(403, {"error": "Not authorised"})
             try:
                 _, kind, id_ = u.path.strip("/").split("/")
-                if kind not in ("album", "artist", "playlist"):
+                if kind not in ("album", "artist", "playlist", "collection"):
                     raise ValueError("Art")
                 return self.image(kind, id_, q.get("w", ["96"])[0])
             except Exception as e:
@@ -7772,9 +8199,8 @@ def artist_images(aid):
     return res
 
 
-def item_set_image(kind, aid, key=None, url=None, data_b64=None, alb=None):
-    """Bild eines Artists oder Albums in Plex setzen (Plex-Vorschlag, Adresse, Datei oder Cover eines Albums als Artist-Bild)."""
-    b, t = conn()
+def _poster_put(b, t, aid, key=None, url=None, data_b64=None, alb=None):
+    """Poster eines Eintrags in Plex setzen: Plex-Vorschlag (key), Cover eines Albums, Bildadresse (url) oder hochgeladene Datei (data_b64)."""
     aid = int(aid)
     if key:
         api(b, t, f"/library/metadata/{aid}/poster", method="PUT", url=key)
@@ -7801,6 +8227,13 @@ def item_set_image(kind, aid, key=None, url=None, data_b64=None, alb=None):
                     api(b, t, f"/library/metadata/{aid}/poster", method="PUT", url=str(up[-1].get("ratingKey") or up[-1].get("key")))
         except Exception:
             pass
+
+
+def item_set_image(kind, aid, key=None, url=None, data_b64=None, alb=None):
+    """Bild eines Artists oder Albums in Plex setzen (Plex-Vorschlag, Adresse, Datei oder Cover eines Albums als Artist-Bild)."""
+    b, t = conn()
+    aid = int(aid)
+    _poster_put(b, t, aid, key, url, data_b64, alb)
     try:
         for f in IMG_DIR.glob(f"{kind}_{aid}_*.bin"):
             f.unlink()
@@ -8140,7 +8573,7 @@ def image_refresh(kind, id_):
 
 def _image(self, kind, id_, w):
     data, ctype = fetch_image(kind, id_, w)
-    if kind in ("artist", "album"):        # Bilder koennen sich aendern: Browser prueft jedes Mal kurz nach (ETag), statt eine Stunde das alte Bild zu zeigen
+    if kind in ("artist", "album", "playlist", "collection"):        # Bilder koennen sich aendern: Browser prueft jedes Mal kurz nach (ETag), statt eine Stunde das alte Bild zu zeigen
         import zlib
         etag = '"%08x-%d"' % (zlib.crc32(data), len(data))
         if self.headers.get("If-None-Match") == etag:
