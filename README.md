@@ -9,6 +9,16 @@ An unofficial, single-file tool (Python 3, no extra packages) for your own Plex 
 
 *Click the picture to watch the demo video on YouTube.*
 
+## New in 1.5.8
+- **Group albums.** Releases with the same title that differ only by additions such as “Deluxe Edition”, “Re-Issue” or “Remastered” become one entry (not for singles; albums and EPs stay separate). A click asks which version to open. It works on artist pages, in the library's Albums view, in the statistics and in “Heavy rotation” on the home page; the “Group albums” switch changes it everywhere, and groups can be adjusted by hand.
+- **New album page.** Next to the cover you now see the album artist with picture, then album, info and rating. On the right, “Participating artists” show picture and name (up to eight, more in a pop-up); this works for singles, too.
+- **Merge artists (CrateLens only).** The chain symbol next to an artist name links other artists (for example another spelling) to this one. Its page then shows the releases, tracks, plays, “Appears on” and collaborations of all of them. The names on the releases stay as they are, nothing changes in Plex, and chains are not possible.
+- **History: “Only duplicates”.** A new button hides every row that is not marked as a duplicate; “Select all” and Shift-click work on the visible rows only.
+- **Right-click for similar releases and artists.** On an album name it lists similar albums, on an artist name similar artists.
+- **Home page.** A button for the current year at “Most played releases” and “Most played tracks”, and the random mix button on the rows for new releases, favorite albums and anniversaries.
+- **Statistics.** The genre box shows all genres in the same size, with a scroll bar.
+- **Pink for what plays.** The running track, its album and its artist are pink in every view.
+
 ## New in 1.5.7
 - **The player remembers your queue.** When you close CrateLens, the queue, the current track and its position are saved. At the next start the track waits, paused, at the old place. It is counted only once overall, and the first click on a track after opening always plays it immediately.
 - **Time left of the queue.** The queue symbol in the player bar shows how long the queue still runs, including the rest of the current track; hovering also shows when it ends.
@@ -134,8 +144,8 @@ Not tags, but read from Plex: star ratings, date added, play history, playlists,
 
 ## Library
 - Tracks, Albums and Artists views with instant search, filters for genre, year, rating and type, a remembered sort order per view and endless scrolling over very large libraries.
-- **Artist pages:** latest and most played releases, all releases grouped by type (albums, EPs, singles, “Appears on” with an optional singles filter, mixtapes, remix albums, compilations, demos, live albums, soundtracks), list or row view, similar artists and frequent collaborations.
-- **Album pages:** tracks with plays and ratings, singles with tracks from the album, related releases (all types except singles, for example a “Deluxe Edition” or a live version), similar releases (or similar tracks for singles), play album, scrobble as vinyl, “Refresh release”.
+- **Artist pages:** latest and most played releases, all releases grouped by type (albums, EPs, singles, “Appears on” with an optional singles filter, mixtapes, remix albums, compilations, demos, live albums, soundtracks), list or row view, similar artists and frequent collaborations; releases that differ only by additions such as “Deluxe Edition” can be grouped; other artists can be merged with one artist (CrateLens only).
+- **Album pages:** album artist and participating artists with pictures, tracks with plays and ratings, singles with tracks from the album, related releases (all types except singles, for example a “Deluxe Edition” or a live version), similar releases (or similar tracks for singles), play album, scrobble as vinyl, “Refresh release”.
 - **Release types:** taken from your manual choice, then Plex's “Format” field, then estimated from the track count. A small icon shows the source; click it to choose another type or go back to “Automatic”. Manual choices can be sent to Plex (Format and Subformat) with the “Album types to Plex” button; your music files are never touched.
 - Star ratings (half stars) are read from and written to Plex; multi-select adds many tracks to a playlist or many albums to a collection.
 - Change artist pictures and album covers with a right-click.
